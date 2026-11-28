@@ -32,10 +32,12 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
   const rotas = dados?.chave === chave ? dados.rotas : undefined;
   const lista = useMemo(() => (rotas ? ordenar(rotas, criterio) : []), [rotas, criterio]);
 
-  // Avisos que a operação aprovou para as linhas mais prováveis. O detector e a triagem só rodam no replay: no ao vivo não há aviso.
+  // Avisos que a operação aprovou para as linhas das rotas mais prováveis. O detector e a triagem só rodam no replay: no ao vivo não há aviso.
   useEffect(() => {
     if (!rotas || modo !== "replay") return;
-    Promise.all(ordenar(rotas, "rapida").slice(0, 5).map((r) => buscarAvisos(r.servico, r.embarque.stop_id).then((a) => [r.servico, a] as const).catch(() => [r.servico, []] as const)))
+    const pernas = ordenar(rotas, "rapida").slice(0, 5).flatMap((r) => r.pernas);
+    const unicas = [...new Map(pernas.map((p) => [p.servico, p.embarque.stop_id])).entries()];
+    Promise.all(unicas.map(([servico, stop]) => buscarAvisos(servico, stop).then((a) => [servico, a] as const).catch(() => [servico, []] as const)))
       .then((pares) => setAvisos({ chave, porLinha: Object.fromEntries(pares) }));
   }, [rotas, modo, chave]);
 
@@ -53,8 +55,8 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
   if (rotas.length === 0) {
     return (
       <div className="rounded-cartao border border-dashed border-azul-ceu bg-white p-6 text-center">
-        <p className="text-lg font-semibold">Não achei ônibus direto a caminho entre esses dois lugares agora</p>
-        <p className="mt-1 text-cinza-texto">Pode ser que não passe linha direta, ou que ainda não haja ônibus no ar por perto. Tente outro destino ou veja os ônibus por linha.</p>
+        <p className="text-lg font-semibold">Não achei ônibus a caminho entre esses dois lugares agora</p>
+        <p className="mt-1 text-cinza-texto">Pode ser que as linhas não se encontrem, ou que ainda não haja ônibus no ar por perto. Tente outro destino ou veja os ônibus por linha.</p>
         <button type="button" onClick={onPorLinha} className="mt-4 min-h-12 rounded-p bg-azul-rio px-5 py-2 font-semibold text-white hover:bg-azul-noite">Ver os ônibus por linha</button>
       </div>
     );
@@ -63,7 +65,7 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
   return (
     <section aria-labelledby="titulo-rotas">
       <h2 id="titulo-rotas" className="text-lg font-semibold">{rotas.length === 1 ? "1 opção de rota" : `${rotas.length} opções de rota`}</h2>
-      <p className="text-sm text-cinza-texto">Só rotas diretas, sem trocar de ônibus, com ônibus a caminho agora.</p>
+      <p className="text-sm text-cinza-texto">Rotas diretas e com uma troca de ônibus, só com ônibus a caminho agora.</p>
       <div role="radiogroup" aria-label="Ordenar as rotas" className="mt-3 inline-flex flex-wrap rounded-p border border-linha bg-white p-0.5 text-sm">
         {CRITERIOS.map((c) => (
           <button key={c.id} type="button" role="radio" aria-checked={criterio === c.id} onClick={() => setCriterio(c.id)}
@@ -83,7 +85,7 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
         {lista.map((r) => (
           <CartaoRota key={r.shape_id} rota={r} vitorias={vitorias(rotas, r)} selecionada={r === mapa}
             minutosAteEmbarque={agora !== undefined ? minutosAte(r.onibus[0].chega_embarque, agora) : r.onibus[0].minutos_ate_embarque}
-            avisos={avisos?.chave === chave ? avisos.porLinha[r.servico] ?? [] : []} onVerNoMapa={() => setEscolhida(r.shape_id)} />
+            avisos={avisos?.chave === chave ? avisos.porLinha : {}} onVerNoMapa={() => setEscolhida(r.shape_id)} />
         ))}
       </ul>
     </section>

@@ -50,3 +50,63 @@ def test_sem_rota_quando_o_sentido_nao_serve():
     assert planejar(p, perto(1000, 5000), perto(3000), 2030) == []             # origem longe de qualquer ponto
     assert planejar(p, perto(1000), perto(3000), 2030 + 301 + 30) == []        # ônibus sem posição recente
     assert planejar(p, perto(0), perto(3000), 2030) == []                      # o ônibus já passou do P0 e não há outro
+
+
+# ---- baldeação: duas linhas que se cruzam num ponto (X) --------------------------------------------------------
+def modelo_com_cruzamento():
+    """S1 anda para o leste (lat fixa), S2 anda para o norte; as duas passam pelo ponto X a 1500 m do início de cada uma."""
+    n = 31
+    lat1, lon1 = np.full(n, -22.9), -43.2 + np.linspace(0, 3000, n) / 102500
+    lat2, lon2 = -22.9 - 1500 / 110540 + np.linspace(0, 3000, n) / 110540, np.full(n, -43.2 + 1500 / 102500)
+    shp = {}
+    for s, (la, lo) in {"S1": (lat1, lon1), "S2": (lat2, lon2)}.items():
+        x, y = xy(la, lo); d = np.concatenate([[0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))])
+        shp[s] = (x, y, d)
+    at = lambda s, m: float(np.interp(m, shp[s][2], shp[s][2]))
+    pontos = {"S1": [("A0", at("S1", 500)), ("X", at("S1", 1500)), ("A3", at("S1", 3000))],
+              "S2": [("B0", at("S2", 0)), ("X", at("S2", 1500)), ("B3", at("S2", 3000))]}
+    chegadas = {("V0", s): [(1000 + 180 * i, sid) for i, (sid, _) in enumerate(pts)] for s, pts in pontos.items()}
+    perfis = treina({s: (shp[s], pontos[s]) for s in shp}, chegadas)
+    cat = {"nomes": {"A0": "Início A", "X": "Cruzamento", "A3": "Fim A", "B0": "Início B", "B3": "Fim B"},
+           "linhas": {"100": {"S1": "Fim A"}, "200": {"S2": "Fim B"}}}
+    p = Previsor({"shapes": shp, "pontos": pontos, "perfis": perfis, "catalogo": cat})
+    # ônibus da 100 a 200 m do início (o ponto A0 fica a 500 m); ônibus da 200 a 100 m do início (X fica a 1500 m): chega ao cruzamento logo depois do da 100
+    def registros(s, m, lat0, lon0):
+        la, lo = coordenada_no_shape(shp[s], m); return [(1990, la, lo, s, 1980), (2000, la, lo, s, 1980)]
+    p.gps["V100"], p.servico["V100"] = registros("S1", 200, 0, 0), "100"
+    p.gps["V200"], p.servico["V200"] = registros("S2", 100, 0, 0), "200"
+    return p, shp
+
+
+def test_baldeacao_conecta_duas_linhas_no_cruzamento():
+    from app.previsao.baldeacao import planejar_com_troca
+    p, shp = modelo_com_cruzamento()
+    origem, destino = coordenada_no_shape(shp["S1"], 500), coordenada_no_shape(shp["S2"], 3000)
+    assert planejar(p, origem, destino, 2030) == []                                 # nenhuma linha leva direto
+    rotas = planejar_com_troca(p, origem, destino, 2030)
+    assert len(rotas) == 1
+    r = rotas[0]
+    assert r["trocas"] == 1 and r["servico"] == "100 + 200"
+    a, b = r["pernas"]
+    assert (a["servico"], a["embarque"]["stop_id"], a["desembarque"]["stop_id"]) == ("100", "A0", "X")
+    assert (b["servico"], b["embarque"]["stop_id"], b["desembarque"]["stop_id"]) == ("200", "X", "B3")
+    assert r["troca"]["metros"] == 0 and 0 <= r["troca"]["espera_min"] < 1
+    # o segundo ônibus só vale se chegar ao cruzamento depois do primeiro
+    assert ts(b["onibus"][0]["chega_embarque"]) >= ts(a["onibus"][0]["chega_destino"]) - 20
+    assert r["minutos_total"] == round((ts(b["onibus"][0]["chega_destino"]) - 2030) / 60, 1)
+    assert len(r["trecho"]) >= 4 and r["caminhada_m"] < 5
+
+
+def test_baldeacao_nao_inventa_rota_sem_segundo_onibus():
+    from app.previsao.baldeacao import planejar_com_troca
+    p, shp = modelo_com_cruzamento()
+    del p.gps["V200"]                                                                # sem ônibus da 200 no ar
+    assert planejar_com_troca(p, coordenada_no_shape(shp["S1"], 500), coordenada_no_shape(shp["S2"], 3000), 2030) == []
+
+
+def test_baldeacao_recusa_segundo_onibus_que_ja_passou_pelo_cruzamento():
+    from app.previsao.baldeacao import planejar_com_troca
+    p, shp = modelo_com_cruzamento()
+    la, lo = coordenada_no_shape(shp["S2"], 1000)                                    # o da 200 já está perto do cruzamento
+    p.gps["V200"] = [(1990, la, lo, "S2", 1980), (2000, la, lo, "S2", 1980)]
+    assert planejar_com_troca(p, coordenada_no_shape(shp["S1"], 500), coordenada_no_shape(shp["S2"], 3000), 2030) == []   # chegaria antes

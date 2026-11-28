@@ -94,9 +94,10 @@ def planejar(p, origem, destino, T, limite=8, onibus_por_rota=3):
             if len(onibus) >= onibus_por_rota: break
         if not onibus: continue
         d_emb, d_des = pts[i][1], pts[j][1]
-        rotas.append({"servico": servico, "destino": destino_linha, "shape_id": s,
-                      "embarque": parada(embarque, perto_o[embarque]), "desembarque": parada(desembarque, perto_d[desembarque]),
-                      "caminhada_m": round(perto_o[embarque] + perto_d[desembarque]), "minutos_total": onibus[0]["minutos_total"],
-                      "trecho": trecho(p.shapes[s], d_emb, d_des), "onibus": onibus})
+        rota = {"servico": servico, "destino": destino_linha, "shape_id": s,
+                "embarque": parada(embarque, perto_o[embarque]), "desembarque": parada(desembarque, perto_d[desembarque]),
+                "caminhada_m": round(perto_o[embarque] + perto_d[desembarque]), "minutos_total": onibus[0]["minutos_total"],
+                "trecho": trecho(p.shapes[s], d_emb, d_des), "onibus": onibus}
+        rotas.append({"trocas": 0, **rota, "pernas": [{k: rota[k] for k in ("servico", "destino", "shape_id", "embarque", "desembarque", "trecho", "onibus")}]})
     rotas.sort(key=lambda r: r["minutos_total"])
     return rotas[:limite]

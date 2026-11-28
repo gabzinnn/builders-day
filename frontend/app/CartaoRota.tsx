@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 import { BotaoOuvir } from "@/components/BotaoOuvir";
 import type { Aviso, Rota } from "@/lib/api";
 import { textoDistancia } from "@/lib/geo";
@@ -5,19 +6,25 @@ import { horaRio } from "@/lib/hora";
 import { CRITERIOS, falaDaRota, type Criterio } from "@/lib/rotas";
 import { AvisosDaOperacao } from "./AvisosDaOperacao";
 
-// Uma opção de rota: pegue tal linha em tal ponto, o ônibus chega em N min, desça aqui, você chega às HH:MM.
+const selo = "rounded-p bg-amarelo-sol px-2 py-1 font-mono text-sm font-semibold text-azul-noite";
+
+// Uma opção de rota, direta ou com uma troca: pegue tal linha em tal ponto, o ônibus chega em N min, desça aqui, você chega às HH:MM.
 export function CartaoRota({ rota, minutosAteEmbarque, vitorias, selecionada, avisos, onVerNoMapa }: {
-  rota: Rota; minutosAteEmbarque: number; vitorias: Criterio[]; selecionada: boolean; avisos: Aviso[]; onVerNoMapa: () => void;
+  rota: Rota; minutosAteEmbarque: number; vitorias: Criterio[]; selecionada: boolean; avisos: Record<string, Aviso[]>; onVerNoMapa: () => void;
 }) {
-  const primeiro = rota.onibus[0];
-  const depois = rota.onibus.slice(1);
+  const [a, b] = rota.pernas;
+  const primeiro = a.onibus[0];
+  const depois = a.onibus.slice(1);
   const defasagem = (primeiro.minutos_ate_embarque - minutosAteEmbarque) * 60_000; // quanto o relógio andou desde a consulta
-  const chegaDestino = new Date(new Date(primeiro.chega_destino).getTime() + defasagem).toISOString();
+  const chegaDestino = new Date(new Date((b ?? a).onibus[0].chega_destino).getTime() + defasagem).toISOString();
+  const caminhaTroca = rota.troca?.metros ?? 0;
   return (
     <li className={`overflow-hidden rounded-cartao border bg-white ${selecionada ? "border-azul-rio" : "border-linha"}`}>
       <div className="flex flex-wrap items-center gap-2 bg-azul-noite px-5 py-3 text-white">
-        <span className="rounded-p bg-amarelo-sol px-2 py-1 font-mono text-sm font-semibold text-azul-noite">{rota.servico}</span>
+        <span className={selo}>{a.servico}</span>
+        {b && <><ArrowRight size={16} strokeWidth={1.5} aria-label="depois" /><span className={selo}>{b.servico}</span></>}
         <span className="font-semibold">rumo a {rota.destino}</span>
+        <span className="rounded-full bg-white/15 px-2 py-0.5 text-xs font-semibold">{b ? "1 troca" : "Direto"}</span>
         {vitorias.map((v) => (
           <span key={v} className="rounded-full bg-white/15 px-2 py-0.5 text-xs font-semibold">{CRITERIOS.find((c) => c.id === v)?.nome}</span>
         ))}
@@ -36,16 +43,27 @@ export function CartaoRota({ rota, minutosAteEmbarque, vitorias, selecionada, av
           </p>
         </div>
         <ol className="mt-4 grid gap-3 text-sm">
-          <li><b>1. Ande até o ponto {rota.embarque.nome}</b>, a {textoDistancia(rota.embarque.metros)} de você.</li>
-          <li><b>2. Pegue a {rota.servico}</b>: {Math.round(primeiro.minutos_no_onibus)} min no ônibus <span className="font-mono text-cinza-texto">({primeiro.id_veiculo})</span>.</li>
-          <li><b>3. Desça em {rota.desembarque.nome}</b>, a {textoDistancia(rota.desembarque.metros)} do seu destino.</li>
+          <li><b>1. Ande até o ponto {a.embarque.nome}</b>, a {textoDistancia(a.embarque.metros)} de você.</li>
+          <li><b>2. Pegue a {a.servico}</b>: {Math.round(primeiro.minutos_no_onibus)} min no ônibus <span className="font-mono text-cinza-texto">({primeiro.id_veiculo})</span>{b && <>, até <b>{a.desembarque.nome}</b></>}.</li>
+          {b ? (
+            <>
+              <li>
+                <b>3. Troque de ônibus.</b> {caminhaTroca > 0 ? <>Ande {textoDistancia(caminhaTroca)} até o ponto <b>{b.embarque.nome}</b> e espere</> : <>No mesmo ponto, espere</>} a linha {b.servico}
+                {(rota.troca?.espera_min ?? 0) >= 1 && <> (cerca de {Math.round(rota.troca!.espera_min)} min de espera)</>}.
+              </li>
+              <li><b>4. Pegue a {b.servico}</b>: {Math.round(b.onibus[0].minutos_no_onibus)} min no ônibus <span className="font-mono text-cinza-texto">({b.onibus[0].id_veiculo})</span>.</li>
+              <li><b>5. Desça em {b.desembarque.nome}</b>, a {textoDistancia(b.desembarque.metros)} do seu destino.</li>
+            </>
+          ) : (
+            <li><b>3. Desça em {a.desembarque.nome}</b>, a {textoDistancia(a.desembarque.metros)} do seu destino.</li>
+          )}
         </ol>
-        {depois.length > 0 && (
+        {depois.length > 0 && !b && (
           <p className="mt-3 text-sm text-cinza-texto">
             Se perder, depois vêm: {depois.map((o) => `${Math.max(1, Math.round(o.minutos_ate_embarque - (primeiro.minutos_ate_embarque - minutosAteEmbarque)))} min`).join(" e ")}.
           </p>
         )}
-        {avisos.length > 0 && <div className="mt-4"><AvisosDaOperacao servico={rota.servico} avisos={avisos} /></div>}
+        {rota.pernas.map((p) => (avisos[p.servico]?.length ? <div key={p.servico} className="mt-4"><AvisosDaOperacao servico={p.servico} avisos={avisos[p.servico]} /></div> : null))}
         <div className="mt-4 flex flex-wrap gap-2">
           <BotaoOuvir texto={falaDaRota(rota, minutosAteEmbarque)} />
           <button type="button" aria-pressed={selecionada} onClick={onVerNoMapa}
