@@ -1,6 +1,6 @@
 """Planejador de rotas diretas: traçado reto de 3 km, pontos a cada 1 km, trecho típico de 120 s (como em test_previsao)."""
 import numpy as np
-from app.previsao.modelo import Previsor, coordenada_no_shape, treina, xy
+from app.previsao.modelo import Previsor, coordenada_no_shape, treina, ts, xy
 from app.previsao.rotas import paradas_perto, planejar
 
 lat = np.full(31, -22.9); lon = -43.2 + np.linspace(0, 3000, 31) / 102500
@@ -39,7 +39,7 @@ def test_rota_direta_com_onibus_chegando():
     assert (r["embarque"]["stop_id"], r["desembarque"]["stop_id"]) == ("P1", "P3")
     assert 45 <= r["embarque"]["metros"] <= 55 and 95 <= r["desembarque"]["metros"] <= 105
     o = r["onibus"][0]
-    assert o["id_veiculo"] == "V1" and abs(o["chega_embarque"] - 2060) < 2 and abs(o["minutos_no_onibus"] - 4) < 0.1
+    assert o["id_veiculo"] == "V1" and abs(ts(o["chega_embarque"]) - 2060) < 2 and o["chega_destino"].endswith("Z") and abs(o["minutos_no_onibus"] - 4) < 0.1
     assert r["trecho"][0] != r["trecho"][-1] and len(r["trecho"]) >= 2
     assert abs(o["minutos_total"] - (o["minutos_ate_embarque"] + o["minutos_no_onibus"] + 100 / 1.2 / 60)) < 0.2
 
