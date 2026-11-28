@@ -10,7 +10,7 @@ python -m pytest                      # roda tudo e mostra a cobertura por arqui
 
 A configuração está em `backend/pytest.ini` (pasta `tests/`, cobertura de `app/`). O GitHub Actions roda o mesmo comando em todo PR que mexe no backend (`.github/workflows/testes-backend.yml`).
 
-Em 28/11/2026: **135 testes, ~5 s, 84% de cobertura**.
+Em 28/11/2026: **180 testes, ~6 s, 85% de cobertura**.
 
 ## Regras dos testes
 
