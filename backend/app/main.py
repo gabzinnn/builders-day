@@ -18,7 +18,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.previsao.aovivo import AoVivo
 from app.previsao.modelo import Previsor, ts, iso
 from app.config import DATA_DIR as DATA, MODELO
-from app.routes import bora, operador, previsao
+from app.routes import bora, conta, operador, previsao
+from app.conta import Contas
 from app.registro import Registro
 from app.operacao import Operacao
 
@@ -35,10 +36,11 @@ class Replay:
 
 
 app = FastAPI(title="Monitor Inteligente da Mobilidade")
-app.add_middleware(CORSMiddleware, allow_origins=os.getenv("FRONTEND_URL", "http://localhost:3000").split(","), allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])
+app.add_middleware(CORSMiddleware, allow_origins=os.getenv("FRONTEND_URL", "http://localhost:3000").split(","), allow_methods=["GET", "POST", "PUT", "DELETE"], allow_headers=["Authorization", "Content-Type"])
 app.include_router(previsao.router)
 app.include_router(operador.router)
 app.include_router(bora.router)
+app.include_router(conta.router)
 
 
 @app.on_event("startup")
@@ -60,6 +62,7 @@ def carrega():
     app.state.padrao = os.getenv("MODO", "aovivo") if os.getenv("MODO", "aovivo") in modos else "aovivo"
     threading.Thread(target=aquece_transito, daemon=True).start()
     app.state.registro = Registro()
+    app.state.contas = Contas()   # conta opcional do passageiro (rotina e preferências)
     if "replay" in modos:   # ponytail: detector e triagem seguem só no replay; ligar no ao vivo é outra tarefa
         app.state.previsor, app.state.replay = modos["replay"]
         app.state.operacao = Operacao(*modos["replay"], app.state.registro)   # detector + triagem em segundo plano

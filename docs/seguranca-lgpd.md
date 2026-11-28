@@ -41,7 +41,12 @@ Regras:
 
 - **Colete o mínimo.** Do operador, só um identificador (ex.: "Gabriel (time)"). Nada de CPF, e-mail ou telefone.
 - **Diga para que serve.** A tela do operador informa que a decisão e o nome ficam registrados para auditoria.
-- **Passageiro é anônimo.** A consulta de previsão não pede login nem guarda quem consultou.
+- **Passageiro é anônimo por padrão.** A consulta de previsão, as rotas e o Bora não pedem login nem guardam quem consultou.
+- **Conta do passageiro é opcional** (liberada pelo Gabriel em 28/11, pedido repassado por Antonio), só para salvar rotina e preferências:
+  - e-mail e senha ficam **só no Supabase Auth**; a nossa tabela (`contas_passageiro`, `backend/migrations/002`) guarda só o id da conta, a data do consentimento, as preferências e a rotina (pontos, dias e horário; nunca a coordenada do aparelho);
+  - **consentimento explícito antes de guardar qualquer dado** (`POST /conta/consentimento`), com o texto do que é guardado e para quê;
+  - a pessoa **vê e apaga** os próprios dados quando quiser: "Apagar minha conta" (`DELETE /conta`) apaga a linha e o login do Auth, sem volta;
+  - conta de passageiro **não** é conta de operador: as rotas do operador continuam exigindo `app_metadata.papel = "operador"`.
 - **Bora:** a conversa não é guardada no servidor (o histórico vem do navegador a cada pergunta). A posição do aparelho é opcional, pedida só quando a pessoa toca no botão, usada só naquela resposta e nunca enviada ao modelo. Preferências (linhas a evitar, caminhada) ficam no navegador. Áudio é transcrito no próprio navegador: nenhum áudio chega ao servidor.
 - **Não mande dado pessoal para a IA.** O prompt de triagem leva o evento e a evidência, não o nome do operador.
 - **Logs** não guardam IP completo nem dado pessoal além do necessário.

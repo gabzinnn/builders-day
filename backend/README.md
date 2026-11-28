@@ -75,3 +75,12 @@ A API roda o detector (`app/eventos/`) a cada 30 s do replay e manda cada evento
 `POST /bora` (público, exceção em `docs/seguranca-lgpd.md`): `{"mensagem": "quero ir da Praça Seca para a Tiradentes", "historico": [{"papel": "cidadao|bora", "texto": "..."}], "preferencias": {"evitar_linhas": [], "caminhada_max_m": 600, "prioridade": "mais_rapido|menos_caminhada"}, "posicao": {"lat": -22.9, "lng": -43.3}, "modo": "aovivo|replay"}`. Só `mensagem` é obrigatória.
 
 O Claude Haiku 5.5 (`MODELO_BORA`) escolhe entre `buscar_lugar`, `rotas_diretas` (o planejador de `app/previsao/rotas.py`), `rotas_com_baldeacao` (uma troca, `app/previsao/baldeacao.py`), `proximos_onibus` e `avisos_da_linha`, e pergunta de volta quando o lugar é ambíguo. A resposta passa pela autoconferência da triagem (número sem fonte volta para correção; linha que não veio das ferramentas de rota sai). Devolve `{resposta, pergunta_de_volta, opcoes, rotas (com o trecho para o mapa), passos, modelo, situacao}`. A posição nunca vai para o modelo. Teto global: `BORA_MAX_POR_HORA`.
+
+## Conta do passageiro (opcional)
+
+Login pelo Supabase Auth (qualquer conta; guard `cidadao`). Nada é guardado antes do consentimento explícito. Tabela em `migrations/002_conta_passageiro.sql` (aplicar uma vez, como a 001).
+
+- `POST /conta/consentimento {"aceito": true}` · `GET /conta` · `DELETE /conta` (apaga dados e login)
+- `PUT /conta/preferencias` (mesmo formato das preferências do Bora)
+- `PUT /conta/rotinas {"rotinas": [{"nome": "Trabalho", "origem": {"stop_id": "...", "nome": "..."}, "destino": {...}, "linha": "371", "dias": ["seg","ter"], "hora": "07:40", "minutos_ate_o_ponto": 5}]}` (até 10; `linha` opcional)
+- `GET /conta/agora?modo=replay`: para cada rotina, o próximo ônibus no ponto de origem (da linha da rotina ou de qualquer linha direta até o destino), `sair_em_min` e uma frase para ler em voz alta ("Saia em 4 minutos").

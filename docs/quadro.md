@@ -13,5 +13,6 @@ Uma pessoa por área. Antes de criar uma branch, olhe aqui e no GitHub (ver "Ant
 | Supabase: banco, login do operador, papel no guard | gaabrielpereiraa | `feat/supabase-operador` | | tabelas `eventos`, `triagens` e `decisoes` com RLS; `Registro` grava no Supabase; guard exige papel de operador; operador de teste criado |
 | Rotas origem → destino (extra 2.3): planejador no backend e a tela "onde você está / para onde vai" | juuj-carneiro | `feat/previsao-rotas` (#31, feita), `feat/frontend-rotas` | | rotas diretas e a tela feitas (#31, #33); baldeação de uma troca em andamento (`feat/previsao-baldeacao`, depois a tela); pedido do juuj-carneiro |
 | Bora (agente do cidadão, chat e voz) | antoniolenzcesar | `feat/bora` | | backend; tela do chat com o juuj |
+| Conta do passageiro (rotina e "quando sair") | antoniolenzcesar | `feat/conta-passageiro` | | backend e tela de criar conta/entrar |
 | Deploy | gaabrielpereiraa | `chore/modelo-versionado` | | Railway e Vercel publicam sozinhos da `main`; modelo versionado (D-004) |
 | Debug geral do produto no ar (passageiro e operador) | gaabrielpereiraa | `fix/abre-no-replay-sem-gps` | #38 | tela abre no replay quando a API da SMTR não manda GPS; falta a ANTHROPIC_API_KEY no Railway (triagem indisponível no ar) |
