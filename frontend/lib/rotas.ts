@@ -1,6 +1,9 @@
 import type { Rota } from "./api";
 import { textoDistancia } from "./geo";
 
+// Minutos que faltam até um horário ISO, pelo relógio do modo (o simulado no replay). Nunca negativo.
+export const minutosAte = (iso: string, agora: number) => Math.max(0, (new Date(iso).getTime() - agora) / 60_000);
+
 export type Criterio = "rapida" | "primeiro" | "pouca-caminhada" | "menos-trocas";
 
 export const CRITERIOS: { id: Criterio; nome: string }[] = [

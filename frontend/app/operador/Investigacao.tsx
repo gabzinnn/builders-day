@@ -1,4 +1,5 @@
 import { Eye } from "lucide-react";
+import { PassosDoAgente } from "@/components/PassosDoAgente";
 import type { Alerta } from "@/lib/tipos";
 
 const pct = (v: number | null | undefined) => `${Math.round((v ?? 0) * 100)}%`;
@@ -29,19 +30,7 @@ export function Investigacao({ alerta }: { alerta: Alerta }) {
           )}
         </div>
       )}
-      {passos.length > 0 && (
-        <details className="rounded-cartao border border-linha bg-white p-4 text-sm">
-          <summary className="cursor-pointer font-semibold">O que o agente investigou ({passos.length} {passos.length === 1 ? "passo" : "passos"})</summary>
-          <ol className="mt-3 grid gap-2">
-            {passos.map((p) => (
-              <li key={p.ordem} className="flex gap-3">
-                <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-azul-claro text-xs font-semibold">{p.ordem}</span>
-                <span><span className="font-mono">{p.ferramenta}</span>{p.erro && <b className="text-critico"> (falhou)</b>}<br /><span className="text-cinza-texto">{p.resumo_saida}</span></span>
-              </li>
-            ))}
-          </ol>
-        </details>
-      )}
+      <PassosDoAgente passos={passos} />
     </div>
   );
 }

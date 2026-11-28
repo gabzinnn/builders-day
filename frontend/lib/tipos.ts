@@ -1,3 +1,5 @@
+import type { Rota } from "./api";
+
 // Formato dos alertas do backend (backend/app/routes/operador.py, `_alerta`) e do eventos.csv/decisoes.csv.
 // Identificadores são sempre texto.
 
@@ -61,5 +63,19 @@ export type CasoCaos = {
   veiculos_removidos: string[]; inicio: string; volta: number; pedido_por: string;
   buraco_previsto_vezes_o_normal: number; intervalo_normal_min: number;
   buraco_aparece_em_min: number; // em minutos de horário simulado
+};
+
+// Bora, o agente do cidadão (POST /bora, público). O servidor não guarda a conversa: o histórico vem a cada pergunta.
+export type TurnoBora = { papel: "cidadao" | "bora"; texto: string };
+export type PreferenciasBora = { evitar_linhas: string[]; caminhada_max_m: number; prioridade: "mais_rapido" | "menos_caminhada" };
+export type OpcaoBora = { servico: string; embarque: string; desembarque: string; minutos_ate_onibus: number; minutos_total: number };
+export type RespostaBora = {
+  situacao: "ok" | "indisponivel" | "limite" | "texto_reprovado";
+  resposta: string;              // texto para ler em voz alta; em "indisponivel" e "limite" já vem a mensagem certa
+  pergunta_de_volta: boolean;    // true: o Bora está perguntando algo
+  opcoes: OpcaoBora[];           // servico pode ser "371 + 638" quando há baldeação
+  rotas: Rota[];                 // mesmo formato de GET /previsao/rotas, com o trecho para o mapa
+  passos: Passo[];               // o que o agente consultou
+  modelo: string; modo: string; fonte: string;
 };
 

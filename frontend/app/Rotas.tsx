@@ -3,13 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { buscarAvisos, buscarRotas, type Aviso, type Modo, type Rota } from "@/lib/api";
 import type { Lugar } from "@/lib/geocodificar";
-import { CRITERIOS, ordenar, vitorias, type Criterio } from "@/lib/rotas";
+import { CRITERIOS, minutosAte, ordenar, vitorias, type Criterio } from "@/lib/rotas";
 import { Atualizado } from "@/components/Atualizado";
 import { CartaoRota } from "./CartaoRota";
 import { MapaRotasCarregavel } from "./MapaRotasCarregavel";
 
 const ATUALIZA_MS = 30_000; // o desafio pede atualização a cada ~30 s
-const minutosAte = (iso: string, agora: number) => Math.max(0, (new Date(iso).getTime() - agora) / 60_000);
 
 // Passo 3: as opções de rota entre os dois lugares, com os ônibus que estão chegando.
 export function Rotas({ origem, destino, modo, agora, onPorLinha }: {

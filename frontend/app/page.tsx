@@ -3,11 +3,13 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { IconeEvento } from "@/components/IconeEvento";
 import { RelogioSimulado } from "@/components/RelogioSimulado";
+import { MessageCircle } from "lucide-react";
 import { buscarEstado, type Estado, type Modo } from "@/lib/api";
 import type { Lugar } from "@/lib/geocodificar";
 import { useRelogioSimulado } from "@/lib/relogio";
 import calcadao from "../identidade/elementos/calcadao.svg";
 import simbolo from "../identidade/logo/simbolo-negativo.svg";
+import { Bora } from "./Bora";
 import { Destino } from "./Destino";
 import { Origem } from "./Origem";
 import { PorLinha } from "./PorLinha";
@@ -23,7 +25,7 @@ export default function Passageiro() {
   const agora = useRelogioSimulado(infoModo?.horario);
   const [origem, setOrigem] = useState<Lugar>();
   const [destino, setDestino] = useState<Lugar>();
-  const [porLinha, setPorLinha] = useState(false);
+  const [tela, setTela] = useState<"rotas" | "linha" | "bora">("rotas");   // rotas: onde estou e pra onde vou; linha: já sei a minha linha; bora: conversar com o agente
   const [erro, setErro] = useState<string>();
 
   useEffect(() => {
@@ -86,18 +88,29 @@ export default function Passageiro() {
       {erro && !estado && <p role="alert" className="mt-4 rounded-cartao bg-critico-fundo p-4 text-critico">{erro}</p>}
 
       <div className="mt-4 grid gap-4">
-        {porLinha ? (
+        {tela === "bora" ? (
           <>
-            <button type="button" onClick={() => setPorLinha(false)} className="min-h-10 justify-self-start rounded-p px-1 text-sm font-semibold text-azul-rio underline underline-offset-4">
+            <button type="button" onClick={() => setTela("rotas")} className="min-h-10 justify-self-start rounded-p px-1 text-sm font-semibold text-azul-rio underline underline-offset-4">
+              Voltar: dizer onde estou e pra onde vou
+            </button>
+            {modo && <Bora key={modo} modo={modo} agora={agora} />}
+          </>
+        ) : tela === "linha" ? (
+          <>
+            <button type="button" onClick={() => setTela("rotas")} className="min-h-10 justify-self-start rounded-p px-1 text-sm font-semibold text-azul-rio underline underline-offset-4">
               Voltar: dizer onde estou e pra onde vou
             </button>
             {modo && <PorLinha key={modo} modo={modo} agora={agora} />}
           </>
         ) : (
           <>
-            <Origem local={origem} onLocal={setOrigem} onPorLinha={() => setPorLinha(true)} />
+            <button type="button" onClick={() => setTela("bora")} className="flex min-h-14 items-center gap-3 rounded-cartao border border-azul-ceu bg-azul-claro p-4 text-left hover:brightness-95">
+              <MessageCircle size={24} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-azul-rio" />
+              <span><b className="block">Perguntar ao Bora</b><span className="text-sm text-cinza-texto">Prefere conversar? Diga pra onde vai, por texto ou por voz, e o Bora acha a rota.</span></span>
+            </button>
+            <Origem local={origem} onLocal={setOrigem} onPorLinha={() => setTela("linha")} />
             {origem && <Destino local={destino} onLocal={setDestino} />}
-            {origem && destino && modo && <Rotas origem={origem} destino={destino} modo={modo} agora={agora} onPorLinha={() => setPorLinha(true)} />}
+            {origem && destino && modo && <Rotas origem={origem} destino={destino} modo={modo} agora={agora} onPorLinha={() => setTela("linha")} />}
           </>
         )}
       </div>
