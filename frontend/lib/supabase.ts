@@ -5,3 +5,8 @@ const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const chave = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 export const supabase = url && chave ? createClient(url, chave) : null;
+
+// Operador = conta com app_metadata.papel = "operador" (só a service role muda isso). A tela usa para redirecionar;
+// quem barra de verdade é o guard do backend (403).
+export const ehOperador = (usuario: { app_metadata?: Record<string, unknown> } | null | undefined) => usuario?.app_metadata?.papel === "operador";
+export const SEM_ACESSO = "/operador/login?sem-acesso=1";
