@@ -48,6 +48,7 @@ export type Alerta = {
   confianca: number; // 0 a 1, do detector
   modelo_detector: string;
   situacao_triagem: "na_fila" | "ok" | "texto_reprovado" | "indisponivel";
+  motivo_sem_parecer?: string; // por que a IA não respondeu (ex.: chave não configurada, sem crédito)
   triagem: Triagem | null; // null enquanto a IA não respondeu
   precisa_olho_humano: boolean;
   passos: Passo[]; // "O que o agente investigou"

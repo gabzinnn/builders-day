@@ -18,13 +18,15 @@ import urllib.request
 
 import anthropic
 
+from app import llm
+
 from app.previsao.modelo import iso
 from app.previsao.baldeacao import planejar_com_troca
 from app.previsao.rotas import indice, paradas_perto, planejar
 from app.triagem import ferramentas, guarda
 from app import bora_blocos
 
-MODELO_BORA = os.getenv("MODELO_BORA", "claude-haiku-5-5")
+MODELO_BORA = llm.modelo("bora")   # muda com LLM_PROVIDER (app/llm.py)
 MAX_FERRAMENTAS = 7
 LIMITE_RESPOSTA = 400
 MAX_POR_HORA = int(os.getenv("BORA_MAX_POR_HORA", "300"))   # teto global de chamadas à IA (custo)
@@ -251,8 +253,9 @@ def conversar(mensagem: str, historico: list[dict], preferencias: dict, fontes: 
     """Uma rodada: devolve {resposta, pergunta_de_volta, opcoes, rotas, passos, modelo, situacao}."""
     passos, saidas = [], [{"mensagem_da_pessoa": mensagem}]
     base = {"opcoes": [], "rotas": [], "blocos": [], "passos": passos, "modelo": MODELO_BORA, "pergunta_de_volta": False}
-    if cliente is None and not (os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN")):
-        return base | {"situacao": "indisponivel", "motivo": "chave da IA não configurada no servidor",
+    if cliente is None and llm.motivo_indisponivel():
+        print("bora indisponível:", llm.motivo_indisponivel())
+        return base | {"situacao": "indisponivel", "motivo": llm.motivo_indisponivel(),
                        "resposta": "O Bora está fora do ar agora. Use a busca de rotas da tela."}
     if not _pode_chamar():
         return base | {"situacao": "limite", "resposta": "Muita gente usando o Bora agora. Tente de novo em alguns minutos."}
@@ -266,7 +269,7 @@ def conversar(mensagem: str, historico: list[dict], preferencias: dict, fontes: 
                                        output_config={"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}})
     for tentativa in range(3):
         try:
-            cliente = cliente or anthropic.Anthropic(timeout=30.0, max_retries=1)
+            cliente = cliente or llm.cliente(timeout=30.0)
             resposta = ferramentas.investigar(chamar, mensagens, fontes, passos, saidas, MAX_FERRAMENTAS, NOMES)
         except anthropic.AnthropicError as e:
             print("bora indisponível:", repr(e))
