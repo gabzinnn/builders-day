@@ -8,7 +8,8 @@ Avisos por e-mail (docs/seguranca-lgpd.md):
 - um e-mail por marco ("saia em 5 min", "saia em 3 min"...), uma vez por dia; o e-mail da pessoa é lido do Supabase Auth
   na hora de enviar e não é guardado na nossa tabela;
 - só no modo ao vivo (horário real). O replay é um sábado gravado com horário simulado: não manda e-mail de verdade.
-- envio pelo Resend (RESEND_API_KEY no Railway). Sem a chave, os avisos ficam desligados e a tela diz isso.
+- envio pelo Resend (padrão, RESEND_API_KEY) ou pelo Brevo (EMAIL_PROVEDOR=brevo, BREVO_API_KEY), com EMAIL_REMETENTE.
+  Sem a chave do provedor escolhido, os avisos ficam desligados e a tela diz isso. No log, o e-mail vai mascarado.
 """
 import datetime as dt
 import json
@@ -210,31 +211,89 @@ def marco_da_vez(sair_em: int, marcos: list[int], enviados: set[int]) -> int | N
     return None if m in enviados else m
 
 
-# --- e-mail (Resend) ---
-def email_configurado() -> bool: return bool(os.getenv("RESEND_API_KEY"))
+# --- e-mail (Resend ou Brevo, escolhido por EMAIL_PROVEDOR) ---
+RODAPE = ("\n\n—\nNo Ponto, protótipo do Desafio Rio (não é serviço oficial da Prefeitura). "
+          "Dados: SMTR, Prefeitura do Rio de Janeiro. Para parar os avisos, desligue na sua agenda ou apague a conta.")
+CHAVES = {"resend": "RESEND_API_KEY", "brevo": "BREVO_API_KEY"}
 
 
-def enviar_email(para: str, assunto: str, texto: str) -> None:
-    """Envia pelo Resend. Levanta RuntimeError se não estiver configurado ou se o serviço recusar."""
-    chave = os.getenv("RESEND_API_KEY")
-    if not chave: raise RuntimeError("Envio de e-mail não configurado no servidor.")
-    corpo = {"from": os.getenv("EMAIL_REMETENTE", "No Ponto <onboarding@resend.dev>"), "to": [para], "subject": assunto,
-             "text": texto + "\n\n—\nNo Ponto, protótipo do Desafio Rio (não é serviço oficial da Prefeitura). "
-                             "Dados: SMTR, Prefeitura do Rio de Janeiro. Para parar os avisos, desligue na sua agenda ou apague a conta."}
-    req = urllib.request.Request("https://api.resend.com/emails", data=json.dumps(corpo).encode(), method="POST",
-                                 headers={"Authorization": f"Bearer {chave}", "Content-Type": "application/json", "User-Agent": "no-ponto/1.0"})
+def provedor_email() -> str:
+    """resend (padrão) ou brevo. Valor desconhecido cai no resend, para não quebrar o que já funcionava."""
+    p = os.getenv("EMAIL_PROVEDOR", "resend").strip().lower()
+    return p if p in CHAVES else "resend"
+
+
+def email_configurado() -> bool: return bool(os.getenv(CHAVES[provedor_email()]))
+
+
+def mascarar(email: str) -> str:
+    """LGPD: no log vai só a primeira letra e o domínio (g***@gmail.com), nunca o endereço inteiro."""
+    nome, _, dominio = email.partition("@")
+    return f"{nome[:1]}***@{dominio}" if dominio else "***"
+
+
+def separar_remetente(texto: str) -> tuple[str, str]:
+    """'No Ponto <eu@gmail.com>' -> ('No Ponto', 'eu@gmail.com'). Só o e-mail também vale."""
+    texto = texto.strip()
+    if "<" in texto and texto.endswith(">"):
+        nome, email = texto[:-1].split("<", 1)
+        return nome.strip().strip('"') or "No Ponto", email.strip()
+    return "No Ponto", texto
+
+
+def _post(url: str, corpo: dict, cabecalhos: dict) -> None:
+    """POST JSON com timeout de 10 s. Deixa HTTPError subir; rede fora vira RuntimeError com texto claro."""
+    req = urllib.request.Request(url, data=json.dumps(corpo).encode(), method="POST",
+                                 headers={**cabecalhos, "Content-Type": "application/json", "Accept": "application/json",
+                                          "User-Agent": "no-ponto/1.0"})
     try:
         with urllib.request.urlopen(req, timeout=10) as r: r.read()
+    except urllib.error.HTTPError: raise
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        raise RuntimeError("Não foi possível falar com o serviço de e-mail. Tente de novo em alguns minutos.") from e
+
+
+def _enviar_brevo(chave: str, para: str, assunto: str, texto: str) -> None:
+    remetente = os.getenv("EMAIL_REMETENTE", "").strip()
+    if not remetente:
+        raise RuntimeError("Falta EMAIL_REMETENTE no servidor (o e-mail verificado no Brevo, ex.: No Ponto <time@gmail.com>).")
+    nome, email = separar_remetente(remetente)
+    corpo = {"sender": {"name": nome, "email": email}, "to": [{"email": para}], "subject": assunto, "textContent": texto}
+    try:
+        _post("https://api.brevo.com/v3/smtp/email", corpo, {"api-key": chave})
     except urllib.error.HTTPError as e:
-        motivo = e.read().decode(errors="replace")[:300]
+        motivo = e.read().decode(errors="replace")[:200].replace(para, mascarar(para))
+        print("e-mail recusado pelo Brevo:", e.code, motivo, "para", mascarar(para))   # sem a chave e sem o e-mail inteiro
+        if e.code in (401, 403):
+            raise RuntimeError("O Brevo recusou o envio: a chave de API é inválida, o IP do servidor está bloqueado "
+                               "(Security → Authorised IPs) ou o remetente ainda não foi verificado.") from e
+        if e.code == 400:
+            raise RuntimeError("O Brevo recusou o e-mail (dados inválidos). Confira se EMAIL_REMETENTE é o e-mail verificado.") from e
+        if e.code == 429:
+            raise RuntimeError("O Brevo atingiu o limite de envios. Tente de novo mais tarde.") from e
+        raise RuntimeError(f"O serviço de e-mail recusou o envio (HTTP {e.code}).") from e
+
+
+def _enviar_resend(chave: str, para: str, assunto: str, texto: str) -> None:
+    corpo = {"from": os.getenv("EMAIL_REMETENTE", "No Ponto <onboarding@resend.dev>"), "to": [para], "subject": assunto, "text": texto}
+    try:
+        _post("https://api.resend.com/emails", corpo, {"Authorization": f"Bearer {chave}"})
+    except urllib.error.HTTPError as e:
+        motivo = e.read().decode(errors="replace")[:300].replace(para, mascarar(para))
         print("e-mail recusado pelo Resend:", e.code, motivo)   # o motivo exato fica no log (sem a chave)
         if e.code == 403 and "resend.dev" in corpo["from"]:
             # Sem domínio verificado, o Resend só entrega no e-mail do dono da conta dele.
             raise RuntimeError("O envio de e-mail está em modo de teste e só chega ao e-mail do time. "
                                "Para receber no seu, falta verificar um domínio no serviço de e-mail.") from e
         raise RuntimeError(f"O serviço de e-mail recusou o envio (HTTP {e.code}).") from e
-    except (urllib.error.URLError, TimeoutError) as e:
-        raise RuntimeError("Não foi possível falar com o serviço de e-mail.") from e
+
+
+def enviar_email(para: str, assunto: str, texto: str) -> None:
+    """Envia pelo provedor de EMAIL_PROVEDOR. Levanta RuntimeError (texto em português, sem a chave) se falhar."""
+    provedor = provedor_email()
+    chave = os.getenv(CHAVES[provedor])
+    if not chave: raise RuntimeError("Envio de e-mail não configurado no servidor.")
+    (_enviar_brevo if provedor == "brevo" else _enviar_resend)(chave, para, assunto, texto + RODAPE)
 
 
 def texto_do_aviso(info: dict, r: dict) -> tuple[str, str]:
@@ -291,6 +350,6 @@ class Avisos:
 
     def iniciar(self):
         if not email_configurado():
-            print("avisos da agenda desligados: falta RESEND_API_KEY")
+            print(f"avisos da agenda desligados: falta {CHAVES[provedor_email()]} (EMAIL_PROVEDOR={provedor_email()})")
             return
         threading.Thread(target=self._laco, daemon=True).start()

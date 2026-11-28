@@ -15,7 +15,8 @@ Variáveis de ambiente:
   LLM_PROVIDER                      claude (padrão) ou gemini: provedor da IA (triagem, revisor, Bora, Pergunte aos dados)
   ANTHROPIC_API_KEY / GEMINI_API_KEY  chave do provedor escolhido (sem ela, os alertas chegam como "triagem indisponível")
   GEMINI_MODELO_*, LLM_MAX_CHAMADAS_HORA   modelos e teto de chamadas por hora (ver app/llm.py)
-  RESEND_API_KEY, EMAIL_REMETENTE   aviso por e-mail da agenda do passageiro (sem a chave, os avisos ficam desligados)
+  EMAIL_PROVEDOR                    resend (padrão) ou brevo: quem envia o aviso por e-mail da agenda
+  RESEND_API_KEY / BREVO_API_KEY, EMAIL_REMETENTE   chave do provedor e remetente (sem a chave, os avisos ficam desligados)
   MAX_TRIAGENS_POR_HORA             teto de chamadas à IA (padrão 60)
 """
 import os, pickle, threading, time
