@@ -14,7 +14,14 @@ DECISOES = ["id_evento", "avaliado_em", "modelo_triagem", "confianca_triagem", "
 
 def selecionar(reg) -> tuple[list[dict], list[dict]]:
     """(eventos, decisões) que entram nas entregas, em ordem de horário."""
-    eventos = sorted((e for e in reg.eventos.values() if not e.get("caos")), key=lambda e: e["detectado_em"])
+    # Cada deploy reinicia o replay e detecta o mesmo evento de novo com outro id: fica uma cópia por evento,
+    # de preferência a que tem decisão humana, depois a que a IA triou.
+    unicos = {}
+    for e in (e for e in reg.eventos.values() if not e.get("caos")):
+        chave = tuple(e.get(c, "") for c in ("detectado_em", "tipo", "servico", "id_veiculo", "stop_id"))
+        nota = (e["id_evento"] in reg.decisoes, (reg.triagens.get(e["id_evento"]) or {}).get("situacao") == "ok")
+        if chave not in unicos or nota > unicos[chave][0]: unicos[chave] = (nota, e)
+    eventos = sorted((e for _, e in unicos.values()), key=lambda e: e["detectado_em"])
     validos = {e["id_evento"] for e in eventos}
     decisoes = sorted((d for d in reg.decisoes.values() if d["id_evento"] in validos), key=lambda d: d["decidido_em"])
     return eventos, decisoes
