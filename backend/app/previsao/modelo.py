@@ -86,6 +86,16 @@ def carrega_gtfs(caminho):
     return out
 
 
+def carrega_catalogo(caminho):
+    """Nomes dos pontos e traçados de cada linha, para a tela escolher linha e ponto."""
+    z = zipfile.ZipFile(caminho)
+    rd = lambda n: csv.DictReader(io.TextIOWrapper(z.open(n), "utf-8-sig"))
+    nomes = {r["stop_id"]: r["stop_name"] for r in rd("stops.txt")}
+    linhas = collections.defaultdict(dict)   # servico -> {shape_id: destino}
+    for r in rd("trips.txt"): linhas[r["trip_short_name"]].setdefault(r["shape_id"], r["trip_headsign"])
+    return {"nomes": nomes, "linhas": dict(linhas)}
+
+
 def le_chegadas(caminhos):
     """{(id_veiculo, shape_id): [(t, stop_id), ...]} ordenado por tempo."""
     out = collections.defaultdict(list)
@@ -130,6 +140,7 @@ class Previsor:
             with open(modelo, "rb") as f: modelo = pickle.load(f)
         self.shapes, self.pontos, self.perfis = modelo["shapes"], modelo["pontos"], modelo["perfis"]
         self.correcao = modelo.get("correcao", {})
+        self.catalogo = modelo.get("catalogo", {"nomes": {}, "linhas": {}})
         self.gps = collections.defaultdict(list)   # id_veiculo -> [(t, lat, lon, shape, minuto)]
         self._cache = {}
         self._shapes_do_ponto = None
@@ -177,6 +188,27 @@ class Previsor:
                 prev = d; traj.append((run[q][0], d))
         if not traj or off > 60: return None
         return s, traj
+
+    def linhas_ativas(self):
+        """Serviços com veículo no GPS carregado e traçado conhecido."""
+        return sorted(set(self.servico.values()) & set(self.catalogo["linhas"]))
+
+    def sugestao(self, T):
+        """Uma linha, sentido e ponto com ônibus chegando em poucos minutos, para a tela já abrir com resposta."""
+        for v in sorted(self.gps):   # ordem fixa: a mesma sugestão para o mesmo T
+            serv = self.servico.get(v)
+            pos = self.posicao(v, T) if serv in self.catalogo["linhas"] else None
+            if pos is None or pos[0] not in self.catalogo["linhas"][serv]: continue
+            s, traj = pos
+            frente = [sid for sid, d in self.pontos[s] if d > traj[-1][1] + 30]
+            if len(frente) >= 6: return {"servico": serv, "shape_id": s, "stop_id": frente[5]}
+        return None
+
+    def pontos_da_linha(self, servico):
+        """[{shape_id, destino, pontos: [{stop_id, nome}]}] de cada sentido da linha."""
+        nomes = self.catalogo["nomes"]
+        return [{"shape_id": s, "destino": destino, "pontos": [{"stop_id": sid, "nome": nomes.get(sid, sid)} for sid, _ in self.pontos[s]]}
+                for s, destino in self.catalogo["linhas"].get(servico, {}).items() if s in self.pontos]
 
     def proximos(self, stop_id, T, horizonte=1800):
         """[(chegada, id_veiculo, servico)] dos veículos que passam no ponto em até `horizonte` s."""

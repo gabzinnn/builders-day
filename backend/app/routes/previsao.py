@@ -1,6 +1,6 @@
 """Rotas públicas de previsão de chegada (Nível 1). Só validam e respondem; a conta está em app/previsao."""
 import datetime as dt
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from app.guards import rate_limit
 from app.previsao.modelo import iso
 
@@ -34,3 +34,18 @@ def proximos(request: Request, stop_id: str = Query(**ID), feita_em: str | None 
     chegadas = request.app.state.previsor.proximos(stop_id, T)[:limite]
     return {"feita_em": iso(T), "stop_id": stop_id, "fonte": "SMTR, Prefeitura do Rio de Janeiro",
             "chegadas": [{"id_veiculo": v, "servico": serv, "chegada_prevista": iso(t), "minutos": round((t - T) / 60, 1)} for t, v, serv in chegadas]}
+
+
+@router.get("/linhas")
+def linhas(request: Request):
+    """Linhas com ônibus no replay, e uma sugestão de ponto com ônibus chegando para a tela abrir."""
+    p = request.app.state.previsor
+    return {"linhas": p.linhas_ativas(), "sugestao": p.sugestao(request.app.state.replay.agora())}
+
+
+@router.get("/linhas/{servico}")
+def pontos_da_linha(request: Request, servico: str = Path(**ID)):
+    """Sentidos da linha e os pontos de cada um, na ordem do trajeto."""
+    sentidos = request.app.state.previsor.pontos_da_linha(servico)
+    if not sentidos: raise HTTPException(404, "Linha não encontrada.")
+    return {"servico": servico, "sentidos": sentidos}
