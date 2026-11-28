@@ -17,7 +17,10 @@ api.interceptors.response.use(
   },
 );
 
-export type Estado = { ok: boolean; horario_simulado: string; modo: string };
+// "aovivo": GPS atual da SMTR e relógio real. "replay": sábado gravado com horário simulado. A tela sempre mostra qual está ligado.
+export type Modo = "aovivo" | "replay";
+export type EstadoModo = { horario: string; simulado?: boolean; ultimo_minuto?: string | null; veiculos?: number; erro?: string | null };
+export type Estado = { ok: boolean; modo: Modo; modos: Partial<Record<Modo, EstadoModo>> };
 // lat, lng, trajeto e a posição do veículo são opcionais: o mapa só aparece quando o backend os manda.
 export type Ponto = { stop_id: string; nome: string; lat?: number; lng?: number };
 export type Sentido = { shape_id: string; destino: string; pontos: Ponto[]; trajeto?: [number, number][] };
@@ -30,16 +33,16 @@ export async function buscarEstado() {
 
 export type Sugestao = { servico: string; shape_id: string; stop_id: string } | null;
 
-export async function buscarLinhas() {
-  return (await api.get<{ linhas: string[]; sugestao: Sugestao }>("/previsao/linhas")).data;
+export async function buscarLinhas(modo: Modo) {
+  return (await api.get<{ linhas: string[]; sugestao: Sugestao }>("/previsao/linhas", { params: { modo } })).data;
 }
 
 export async function buscarSentidos(servico: string) {
   return (await api.get<{ servico: string; sentidos: Sentido[] }>(`/previsao/linhas/${encodeURIComponent(servico)}`)).data.sentidos;
 }
 
-export async function buscarChegadas(stopId: string) {
-  return (await api.get<ChegadasNoPonto>("/previsao/ponto", { params: { stop_id: stopId, limite: 30 } })).data;
+export async function buscarChegadas(stopId: string, modo: Modo) {
+  return (await api.get<ChegadasNoPonto>("/previsao/ponto", { params: { stop_id: stopId, limite: 30, modo } })).data;
 }
 
 // Operador (Níveis 2 e 3). Rotas ainda não existem no backend; formato esperado em lib/tipos.ts.

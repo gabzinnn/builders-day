@@ -2,6 +2,13 @@
 
 Toda decisão grande fica aqui, da mais nova para a mais antiga. Formato: data, decisão, motivo, quem aprovou.
 
+## D-005 · Modo ao vivo com o GPS da SMTR, replay como alternativa · 28/11/2026
+
+**Decisão:** o backend sobe dois modos com o mesmo modelo treinado nos sábados do histórico. `aovivo` busca cada minuto fechado da API de GPS da SMTR (`its.mobilidade.rio/v1/geolocalizacao/veiculos`, só ônibus, páginas de 5.000, 4 req/s) e guarda os últimos ~40 min. `replay` continua como estava. O padrão vem de `MODO` (padrão `aovivo`) e cada rota de previsão aceita `?modo=`. A tela mostra sempre o modo ativo e o horário (real ou simulado), e tem um seletor para trocar.
+**Limpeza:** a mesma do replay (`modelo.registro`: sem posição, relógio fora de −10/+2 min do minuto de recebimento). Diferença do dado ao vivo: ~40% da frota (fornecedor Zirix) vem sem `shape_id`; deduzimos o traçado pela linha e pelo sentido em que o ônibus anda sobre ele (`aovivo.infere_shape`). Ônibus parado sem histórico fica sem previsão até andar. Traçados mais novos que o nosso GTFS (~3% dos registros) ficam sem previsão.
+**Formato:** `GET /` passou a devolver `{ok, modo, modos: {aovivo: {horario, ultimo_minuto, veiculos, erro}, replay: {horario, simulado}}}`. Nenhum dado ao vivo vai para as entregas nem para os casos do desafio.
+**Pedido por:** Gabriel, 28/11/2026.
+
 ## D-004 · Modelo de previsão versionado, sem treino no deploy · 28/11/2026
 
 **Decisão:** o modelo pronto (`backend/modelo/modelo-previsao.pkl`, ~12 MB) vai para o Git. O build do Railway só baixa o GPS do replay e não treina mais.

@@ -8,4 +8,5 @@ Uma pessoa por área. Antes de criar uma branch, olhe aqui e no GitHub (ver "Ant
 | Frontend: componentes, operador, visual da tela do passageiro (mapa da rota pendente) | juuj-carneiro | `feat/frontend-mapa-rota` | | #13 e #14 feitos; mapa da rota em andamento (precisa do back mandar coordenadas) |
 | Detector de eventos (Nível 2) | antoniolenzcesar | `feat/detector-eventos` | | buraco e comboio por regras, validados nos 5 exemplos; falta rota e ligar à triagem |
 | Triagem (Nível 3) | antoniolenzcesar | `feat/triagem-agente` | | agente com ferramentas e autoconferência; falta ligar ao detector e ao banco |
+| Modo ao vivo (GPS da SMTR) na previsão e na tela | gaabrielpereiraa | `feat/previsao-ao-vivo` | | em revisão |
 | Deploy | gaabrielpereiraa | `chore/modelo-versionado` | | Railway e Vercel publicam sozinhos da `main`; modelo versionado (D-004) |

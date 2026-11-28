@@ -2,7 +2,7 @@
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RelogioSimulado } from "@/components/RelogioSimulado";
-import { buscarChegadas, buscarEstado, buscarLinhas, buscarSentidos, type Chegada, type Sentido, type Sugestao } from "@/lib/api";
+import { buscarChegadas, buscarEstado, buscarLinhas, buscarSentidos, type Chegada, type Estado, type Modo, type Sentido, type Sugestao } from "@/lib/api";
 import { useRelogioSimulado } from "@/lib/relogio";
 import simbolo from "../identidade/logo/simbolo-negativo.svg";
 import { CartaoProximo } from "./CartaoProximo";
@@ -12,11 +12,14 @@ import { SeletorSentido } from "./SeletorSentido";
 const ATUALIZA_MS = 30_000; // o desafio pede atualização a cada ~30 s
 
 const falaMinutos = (m: number) => (m < 1 ? "chegando agora" : `em ${Math.round(m)} ${Math.round(m) === 1 ? "minuto" : "minutos"}`);
+const NOME_MODO: Record<Modo, string> = { aovivo: "Ao vivo", replay: "Replay" };
 const campo = "mt-1 block min-h-12 w-full rounded-p border border-linha bg-white px-3 py-2 text-azul-noite";
 
 export default function Passageiro() {
-  const [simulado, setSimulado] = useState<string>();
-  const agora = useRelogioSimulado(simulado);
+  const [estado, setEstado] = useState<Estado>();
+  const [modo, setModo] = useState<Modo>();
+  const infoModo = modo ? estado?.modos[modo] : undefined;
+  const agora = useRelogioSimulado(infoModo?.horario);
   const [linhas, setLinhas] = useState<string[]>([]);
   const [servico, setServico] = useState("");
   const [busca, setBusca] = useState("");
@@ -30,17 +33,21 @@ export default function Passageiro() {
   const falha = (e: { mensagem?: string }) => setErro(e.mensagem ?? "Algo deu errado. Tenta de novo daqui a pouco.");
 
   useEffect(() => {
-    const atualiza = () => buscarEstado().then((e) => setSimulado(e.horario_simulado)).catch(falha);
+    const atualiza = () => buscarEstado().then((e) => { setEstado(e); setModo((m) => m ?? e.modo); }).catch(falha);
     atualiza();
-    buscarLinhas().then(({ linhas, sugestao }) => {
+    const id = setInterval(atualiza, ATUALIZA_MS);
+    return () => clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    if (!modo) return;
+    buscarLinhas(modo).then(({ linhas, sugestao }) => {
       setLinhas(linhas);
       alvo.current = sugestao;
       setServico(sugestao?.servico ?? linhas[0] ?? "");
       setBusca(sugestao?.servico ?? linhas[0] ?? "");
     }).catch(falha);
-    const id = setInterval(atualiza, ATUALIZA_MS);
-    return () => clearInterval(id);
-  }, []);
+  }, [modo]);
 
   useEffect(() => {
     if (!servico) return;
@@ -57,12 +64,12 @@ export default function Passageiro() {
   }, [servico]);
 
   useEffect(() => {
-    if (!stopId) return;
-    const atualiza = () => buscarChegadas(stopId).then((r) => { setResposta({ stopId, chegadas: r.chegadas }); setErro(undefined); }).catch(falha);
+    if (!stopId || !modo) return;
+    const atualiza = () => buscarChegadas(stopId, modo).then((r) => { setResposta({ stopId, chegadas: r.chegadas }); setErro(undefined); }).catch(falha);
     atualiza();
     const id = setInterval(atualiza, ATUALIZA_MS);
     return () => clearInterval(id);
-  }, [stopId]);
+  }, [stopId, modo]);
 
   // Minutos que faltam, recalculados a cada segundo com o relógio simulado.
   const chegadas = useMemo(() => {
@@ -71,6 +78,12 @@ export default function Passageiro() {
       .map((c) => ({ ...c, minutos: (new Date(c.chegada_prevista).getTime() - agora) / 60_000 }))
       .filter((c) => c.minutos > -0.5);
   }, [resposta, stopId, agora]);
+
+  // Ao vivo sem minuto novo há mais de 5 min: a API da SMTR está fora ou atrasada. Avisamos em vez de fingir.
+  const ultimo = infoModo?.ultimo_minuto ? new Date(infoModo.ultimo_minuto).getTime() : undefined;
+  const semDados = modo !== "aovivo" || !estado ? undefined
+    : !ultimo ? "· carregando dados da SMTR…"
+    : agora !== undefined && agora - ultimo > 5 * 60_000 ? "· sem dados novos da SMTR, troque para o replay" : undefined;
 
   const sentido = sentidos.find((s) => s.shape_id === shape);
   const ponto = sentido?.pontos.find((p) => p.stop_id === stopId);
@@ -102,7 +115,19 @@ export default function Passageiro() {
         <Image src={simbolo} alt="" aria-hidden="true" className="pointer-events-none absolute -right-4 -top-4 w-28 opacity-20 sm:w-40" />
         <h1 className="relative text-3xl font-semibold leading-tight sm:text-4xl">Quando o ônibus chega?</h1>
         <p className="relative mt-2 max-w-md text-azul-claro">Diz a linha e o ponto onde você está que a gente mostra, em tempo real.</p>
-        <div className="relative mt-4"><RelogioSimulado ms={agora} escuro /></div>
+        <div className="relative mt-4 flex flex-wrap items-center gap-3">
+          <RelogioSimulado ms={agora} modo={modo} aviso={semDados} escuro />
+          {estado && Object.keys(estado.modos).length > 1 && (
+            <div role="radiogroup" aria-label="Fonte dos dados" className="inline-flex rounded-p border border-azul-claro/40 p-0.5 text-sm">
+              {(Object.keys(estado.modos) as Modo[]).map((m) => (
+                <button key={m} type="button" role="radio" aria-checked={m === modo} onClick={() => { setResposta(undefined); setModo(m); }}
+                  className={`min-h-9 rounded-p px-3 ${m === modo ? "bg-white font-medium text-azul-noite" : "text-azul-claro hover:text-white"}`}>
+                  {NOME_MODO[m]}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       <form className="mt-4 grid gap-4 rounded-cartao border border-linha bg-white p-5 sm:grid-cols-[9rem_1fr]" onSubmit={(e) => e.preventDefault()}>
@@ -165,7 +190,9 @@ export default function Passageiro() {
       )}
 
       <p className="mt-8 rounded-p bg-azul-claro p-3 text-sm text-azul-noite">
-        Isto é um replay de um sábado de manhã (10h às 11h10), com a previsão calculada ao vivo pelo servidor. O relógio acima é o horário simulado.
+        {modo === "replay"
+          ? "Isto é um replay de um sábado de manhã (10h às 11h10), com a previsão calculada ao vivo pelo servidor. O relógio acima é o horário simulado."
+          : "Ao vivo: posições de GPS atuais da SMTR, buscadas a cada minuto, e previsão calculada agora pelo servidor. Fonte: SMTR, Prefeitura do Rio de Janeiro."}
       </p>
     </div>
   );
