@@ -3,6 +3,7 @@ import datetime as dt
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from app.guards import rate_limit
 from app.previsao.modelo import iso
+from app.previsao.a_pe import paradas_a_pe
 from app.previsao.aproximacao import linhas_perto
 from app.previsao.planejador import planejar_rotas
 from app.previsao.rotas import indice, paradas_perto
@@ -75,12 +76,19 @@ RAIO_AMPLIADO = (1000, 1500)   # m até o ponto e do ponto ao destino quando a b
 
 
 @router.get("/pontos-proximos")
-def pontos_proximos(request: Request, lat: float = Query(**LAT), lng: float = Query(**LNG), raio: int = Query(500, ge=50, le=1500), limite: int = Query(5, ge=1, le=20)):
-    """Pontos de ônibus perto de uma posição, do mais perto para o mais longe (qualquer linha)."""
+def pontos_proximos(request: Request, lat: float = Query(**LAT), lng: float = Query(**LNG), raio: int = Query(500, ge=50, le=5000), limite: int = Query(5, ge=1, le=20),
+                    servico: str | None = Query(None, **ID)):
+    """Pontos de ônibus perto de uma posição, do mais perto para o mais longe, em metros ANDANDO pelas ruas (app/previsao/a_pe.py):
+    um ponto do outro lado da água não conta como perto. Com `servico`, só os pontos dessa linha (raio até 5 km); sem, até 1,5 km."""
     p, _, _ = fonte(request, None)   # pontos vêm do modelo, iguais nos dois modos
     nomes, ix = p.catalogo["nomes"], indice(p)
+    if servico:
+        da_linha = {sid for s in p.catalogo["linhas"].get(servico, {}) for sid, _ in p.pontos.get(s, ())}
+        perto = [(sid, m) for sid, m in paradas_a_pe(p, lat, lng, raio) if sid in da_linha][:limite]
+    else:
+        perto = paradas_a_pe(p, lat, lng, min(raio, 1500))[:limite]
     return {"pontos": [{"stop_id": sid, "nome": nomes.get(sid, sid), "lat": ix["coords"][sid][0], "lng": ix["coords"][sid][1], "metros": round(m)}
-                       for sid, m in paradas_perto(p, lat, lng, raio, limite)]}
+                       for sid, m in perto]}
 
 
 @router.get("/rotas")
