@@ -8,7 +8,7 @@ export const FUNDO_LED = "color-mix(in srgb, var(--azul-noite) 70%, black)";
 export function Letreiro({ children, tamanho = "m", className = "", ...resto }: {
   children: ReactNode; tamanho?: "p" | "m" | "g"; className?: string; "aria-hidden"?: boolean;
 }) {
-  const texto = { p: "text-base sm:text-lg", m: "text-xl sm:text-2xl", g: "text-3xl sm:text-5xl" }[tamanho];
+  const texto = { p: "text-base sm:text-lg", m: "text-xl sm:text-2xl", g: "text-2xl sm:text-4xl" }[tamanho];
   return (
     <div className={`relative flex items-center overflow-hidden rounded-p ${className}`} style={{ background: FUNDO_LED }} {...resto}>
       <div className={`font-mono font-bold uppercase leading-tight tracking-wide text-amarelo-sol [text-shadow:0_0_12px_color-mix(in_srgb,var(--amarelo-sol)_45%,transparent)] ${texto}`}>{children}</div>
