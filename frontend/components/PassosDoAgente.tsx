@@ -4,7 +4,7 @@ import type { Passo } from "@/lib/tipos";
 export function PassosDoAgente({ passos, titulo = "O que o agente investigou" }: { passos: Passo[]; titulo?: string }) {
   if (passos.length === 0) return null;
   return (
-    <details className="rounded-cartao border border-linha bg-white p-4 text-sm">
+    <details className="rounded-cartao border border-linha bg-white shadow-sm p-4 text-sm">
       <summary className="cursor-pointer font-semibold">{titulo} ({passos.length} {passos.length === 1 ? "passo" : "passos"})</summary>
       <ol className="mt-3 grid gap-2">
         {passos.map((p) => (

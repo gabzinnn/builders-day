@@ -14,7 +14,8 @@ export function Cabecalho() {
   // A tela em que a pessoa está fica marcada (cor e traço embaixo) e é anunciada pelo leitor de tela (aria-current).
   const atual = (href: string) => (href === "/" ? rota === "/" : rota.startsWith(href));
   return (
-    <header className="border-b border-linha bg-white">
+    // No computador o cabeçalho fica fixo e translúcido ao rolar (no celular ele ocupa espaço demais para ficar fixo).
+    <header className="z-[1000] border-b border-linha bg-white sm:sticky sm:top-0 sm:bg-white/85 sm:backdrop-blur-md">
       <div className="mx-auto flex max-w-[1040px] flex-wrap items-center gap-4 px-4 py-3">
         <Link href="/" className={foco}>
           <Image src={logo} alt="No Ponto, página inicial" height={40} priority />

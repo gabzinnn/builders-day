@@ -91,7 +91,7 @@ export function Bora({ modo, agora }: { modo: Modo; agora: number | undefined })
         </div>
       </div>
 
-      <div className="grid gap-3 rounded-cartao border border-linha bg-white p-4">
+      <div className="grid gap-3 rounded-cartao border border-linha bg-white shadow-sm p-4">
         {posicao ? (
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <p>Usando a sua localização nesta conversa.</p>
@@ -132,7 +132,7 @@ export function Bora({ modo, agora }: { modo: Modo; agora: number | undefined })
               {m === ultima && (ultimaResposta?.blocos?.length ?? 0) > 0 && <BlocosBora blocos={ultimaResposta!.blocos!} />}
               {m === ultima && rotas.length > 0 && (
                 <div className="mt-3 grid gap-3">
-                  {noMapa && !ultimaResposta?.blocos?.some((b) => b.tipo === "rota") && <div className="overflow-hidden rounded-cartao border border-linha bg-white"><MapaRotasCarregavel origem={noMapa.embarque} destino={noMapa.desembarque} rota={noMapa} mostrarOrigemDestino={false} /></div>}
+                  {noMapa && !ultimaResposta?.blocos?.some((b) => b.tipo === "rota") && <div className="overflow-hidden rounded-cartao border border-linha bg-white shadow-sm"><MapaRotasCarregavel origem={noMapa.embarque} destino={noMapa.desembarque} rota={noMapa} mostrarOrigemDestino={false} /></div>}
                   <ul className="grid gap-3">
                     {rotas.map((r) => (
                       <CartaoRota key={r.shape_id} rota={r} vitorias={[]} avisos={{}} selecionada={r === noMapa} onVerNoMapa={() => setEscolhida(r.shape_id)}
@@ -144,7 +144,7 @@ export function Bora({ modo, agora }: { modo: Modo; agora: number | undefined })
               {m === ultima && rotas.length === 0 && (ultimaResposta?.opcoes.length ?? 0) > 0 && (
                 <ul className="mt-3 grid gap-2">
                   {ultimaResposta!.opcoes.map((o) => (
-                    <li key={o.servico} className="rounded-cartao border border-linha bg-white p-3 text-sm">
+                    <li key={o.servico} className="rounded-cartao border border-linha bg-white shadow-sm p-3 text-sm">
                       <SeloLinha linha={o.servico} /> {o.embarque} até {o.desembarque} · ônibus em {Math.round(o.minutos_ate_onibus)} min · {Math.round(o.minutos_total)} min no total
                     </li>
                   ))}
@@ -158,7 +158,7 @@ export function Bora({ modo, agora }: { modo: Modo; agora: number | undefined })
       {erro && <Mensagem tom="erro" compacta>{erro}</Mensagem>}
       <div ref={fim} />
 
-      <form onSubmit={(e) => { e.preventDefault(); void enviar(texto); }} className="grid gap-2 rounded-cartao border border-linha bg-white p-4">
+      <form onSubmit={(e) => { e.preventDefault(); void enviar(texto); }} className="grid gap-2 rounded-cartao border border-linha bg-white shadow-sm p-4">
         <label className="text-sm font-medium" htmlFor="pergunta-bora">Sua pergunta</label>
         <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
           <input id="pergunta-bora" ref={campoRef} className={campo} value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={MAX_PERGUNTA} autoComplete="off"
