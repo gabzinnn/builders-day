@@ -31,9 +31,14 @@ def previsao(request: Request, id_veiculo: str = Query(**ID), stop_id: str = Que
 def proximos(request: Request, stop_id: str = Query(**ID), feita_em: str | None = None, limite: int = Query(10, ge=1, le=30)):
     """Próximos veículos a chegar no ponto, em ordem de chegada (horizonte de 30 min)."""
     T = instante(request, feita_em)
-    chegadas = request.app.state.previsor.proximos(stop_id, T)[:limite]
+    p = request.app.state.previsor
+    chegadas = p.proximos(stop_id, T)[:limite]
+    def com_posicao(v):
+        pos = p.posicao_gps(v, T)
+        return {"lat": pos[0], "lng": pos[1]} if pos else {}   # para o mapa; campos opcionais
     return {"feita_em": iso(T), "stop_id": stop_id, "fonte": "SMTR, Prefeitura do Rio de Janeiro",
-            "chegadas": [{"id_veiculo": v, "servico": serv, "chegada_prevista": iso(t), "minutos": round((t - T) / 60, 1)} for t, v, serv in chegadas]}
+            "chegadas": [{"id_veiculo": v, "servico": serv, "chegada_prevista": iso(t), "minutos": round((t - T) / 60, 1), **com_posicao(v)}
+                         for t, v, serv in chegadas]}
 
 
 @router.get("/linhas")
