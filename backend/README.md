@@ -83,4 +83,7 @@ Login pelo Supabase Auth (qualquer conta; guard `cidadao`). Nada é guardado ant
 - `POST /conta/consentimento {"aceito": true}` · `GET /conta` · `DELETE /conta` (apaga dados e login)
 - `PUT /conta/preferencias` (mesmo formato das preferências do Bora)
 - `PUT /conta/rotinas {"rotinas": [{"nome": "Trabalho", "origem": {"stop_id": "...", "nome": "..."}, "destino": {...}, "linha": "371", "dias": ["seg","ter"], "hora": "07:40", "minutos_ate_o_ponto": 5}]}` (até 10; `linha` opcional)
-- `GET /conta/agora?modo=replay`: para cada rotina, o próximo ônibus no ponto de origem (da linha da rotina ou de qualquer linha direta até o destino), `sair_em_min` e uma frase para ler em voz alta ("Saia em 4 minutos").
+- `GET /conta/agora?modo=replay`: para cada rotina, o primeiro ônibus que dá para pegar no ponto de origem (da linha da rotina ou de qualquer linha direta até o destino), `sair_em_min`, `sair_as` e uma frase para ler em voz alta ("Saia em 4 minutos, às 07:31"). `avisos_por_email` diz se o envio está ligado.
+- `POST /conta/rotinas/{i}/teste?modo=`: manda agora, para o e-mail do login, o aviso que a rotina mandaria (até 3 a cada 10 min).
+
+**Aviso por e-mail** (`app/agenda.py`, algoritmo, sem IA): a cada minuto, no ao vivo, para cada rotina com `avisar` num dia marcado e perto da hora planejada (40 min antes a 10 min depois), manda um e-mail quando faltam `avisos_min` minutos para sair de casa (padrão 5 e 3), uma vez por marco por dia. O e-mail é lido do Supabase Auth na hora de enviar e não fica na nossa tabela. Envio pelo Resend: `RESEND_API_KEY` e `EMAIL_REMETENTE` no Railway (sem domínio verificado no Resend, o remetente `onboarding@resend.dev` só entrega para o e-mail dono da conta do Resend).

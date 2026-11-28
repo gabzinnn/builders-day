@@ -63,3 +63,18 @@ def test_sem_login_nega(tmp_path, monkeypatch):
     monkeypatch.setenv("SUPABASE_URL", "https://exemplo.supabase.co"); monkeypatch.setenv("SUPABASE_ANON_KEY", "x")
     c, api = montar(tmp_path); api.dependency_overrides.clear()
     assert c.get("/conta").status_code == 401
+
+
+def test_testar_aviso(tmp_path, monkeypatch):
+    c, api = montar(tmp_path)
+    c.post("/conta/consentimento", json={"aceito": True}); c.put("/conta/rotinas", json={"rotinas": [ROTINA]})
+    monkeypatch.delenv("RESEND_API_KEY", raising=False)
+    assert c.post("/conta/rotinas/0/teste").status_code == 503          # sem chave do e-mail: avisa, não finge
+    monkeypatch.setenv("RESEND_API_KEY", "teste")
+    enviados = []
+    monkeypatch.setattr(conta, "enviar_email", lambda para, assunto, texto: enviados.append((para, assunto)))
+    api.state.contas.email = lambda uid: "pessoa@exemplo.com"
+    assert c.post("/conta/rotinas/5/teste").status_code == 404
+    r = c.post("/conta/rotinas/0/teste").json()
+    assert r["enviado"] and enviados[0][0] == "pessoa@exemplo.com" and enviados[0][1].startswith("[Teste] Saia em 4 min")
+    assert c.get("/conta/agora").json()["avisos_por_email"] is True

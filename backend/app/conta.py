@@ -15,6 +15,10 @@ import urllib.request
 from app.config import DATA_DIR
 
 
+class ErroContas(RuntimeError):
+    """Falha ao ler ou gravar no Supabase; as rotas respondem 503 com esta mensagem."""
+
+
 def _agora(): return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
@@ -31,9 +35,17 @@ class Contas:
         req = urllib.request.Request(self.url + caminho, method=metodo, data=None if corpo is None else json.dumps(corpo).encode(),
                                      headers={"apikey": self.chave, "Authorization": f"Bearer {self.chave}",
                                               "Content-Type": "application/json", "Prefer": prefer})
-        with urllib.request.urlopen(req, timeout=10) as r:
-            dados = r.read()
-            return json.loads(dados) if dados else None
+        try:
+            with urllib.request.urlopen(req, timeout=10) as r:
+                dados = r.read()
+                return json.loads(dados) if dados else None
+        except urllib.error.HTTPError as e:
+            # Sem a tabela (migração 002 não aplicada) o PostgREST responde 404: diz o que fazer em vez de um 500 mudo.
+            if e.code == 404 and caminho.startswith("/rest/"):
+                raise ErroContas("A tabela de contas não existe no banco. Aplique backend/migrations/002_conta_passageiro.sql no Supabase.") from e
+            raise ErroContas(f"O banco de contas recusou o pedido (HTTP {e.code}).") from e
+        except (urllib.error.URLError, TimeoutError) as e:
+            raise ErroContas("Não foi possível falar com o banco de contas agora.") from e
 
     def _filtro(self, user_id): return "/rest/v1/contas_passageiro?user_id=eq." + urllib.parse.quote(user_id)
 
@@ -56,6 +68,22 @@ class Contas:
         else:
             with self._trava, open(self._arquivo(user_id), "w", encoding="utf-8") as f: json.dump(linha, f, ensure_ascii=False)
         return linha
+
+    def todas(self) -> list[dict]:
+        """Todas as contas com consentimento (para os avisos da agenda, só no backend)."""
+        if self.url:
+            return self._pedido("GET", "/rest/v1/contas_passageiro?select=user_id,rotinas&consentido_em=not.is.null") or []
+        contas = []
+        for nome in os.listdir(self.pasta):
+            if nome.endswith(".json"):
+                with open(os.path.join(self.pasta, nome), encoding="utf-8") as f: contas.append(json.load(f))
+        return [c for c in contas if c.get("consentido_em")]
+
+    def email(self, user_id: str) -> str | None:
+        """E-mail do login, lido do Supabase Auth na hora de avisar. Não fica guardado na nossa tabela."""
+        if not self.url: return None
+        try: return (self._pedido("GET", "/auth/v1/admin/users/" + urllib.parse.quote(user_id)) or {}).get("email")
+        except ErroContas: return None
 
     def apagar(self, user_id: str) -> None:
         """Apaga os dados e o login. Sem volta."""
