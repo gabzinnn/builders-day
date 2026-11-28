@@ -24,7 +24,7 @@ Se o guard não estiver lá, **não consuma o endpoint**: avise quem cuida do ba
 
 ## Nada de segredo no navegador
 
-- Tudo o que vai para o navegador é público, **inclusive `NEXT_PUBLIC_*`**. Aí só entram o endereço da API e a chave pública (anon) do Supabase.
+- Tudo o que vai para o navegador é público, **inclusive `NEXT_PUBLIC_*`**. Aí só entram o endereço da API, a chave pública (anon) do Supabase e a chave de navegador do mapa da CARTO (`NEXT_PUBLIC_CARTO_KEY`, pedida pelo Gabriel em 28/11). Mesmo públicas, ficam só nas variáveis da Vercel, fora do Git.
 - `ANTHROPIC_API_KEY` e `SUPABASE_SERVICE_ROLE_KEY` nunca aparecem no frontend nem na Vercel. Só no Railway.
 - O token do operador fica com o próprio Supabase Auth. Não copie para outro `localStorage`, cookie, URL ou log.
 - Nunca ponha dado na URL além do necessário para a consulta (linha, ponto).

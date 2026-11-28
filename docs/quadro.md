@@ -9,5 +9,6 @@ Uma pessoa por área. Antes de criar uma branch, olhe aqui e no GitHub (ver "Ant
 | Detector de eventos (Nível 2) | antoniolenzcesar | `feat/detector-eventos` | | buraco e comboio por regras, validados nos 5 exemplos; falta rota e ligar à triagem |
 | Triagem (Nível 3) | antoniolenzcesar | `feat/triagem-agente` | | triagem + revisor (outro modelo) rodando no replay (#20); falta Supabase e aviso ao passageiro |
 | Modo ao vivo (GPS da SMTR) na previsão e na tela | gaabrielpereiraa | `feat/previsao-ao-vivo` | #23 | feita (D-005); detector e triagem seguem no replay |
+| Mapa com fundo CARTO (chave na Vercel) | gaabrielpereiraa | `fix/mapa-carto` | #30 | feita |
 | Supabase: banco, login do operador, papel no guard | gaabrielpereiraa | `feat/supabase-operador` | | tabelas `eventos`, `triagens` e `decisoes` com RLS; `Registro` grava no Supabase; guard exige papel de operador; operador de teste criado |
 | Deploy | gaabrielpereiraa | `chore/modelo-versionado` | | Railway e Vercel publicam sozinhos da `main`; modelo versionado (D-004) |
