@@ -197,7 +197,7 @@ cd backend
 # dados oficiais do desafio, fora do Git, em ../data/oficial/
 git clone --depth 1 --filter=blob:none --sparse https://github.com/jucmaluco/builders-day-rio.git ../data/oficial
 git -C ../data/oficial sparse-checkout set mobilidade
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
+python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 cp ../.env.example ../.env    # preencha só o que for usar
 .venv/bin/uvicorn app.main:app --reload    # http://localhost:8000, usa o modelo pronto em modelo/
 ```
@@ -229,12 +229,13 @@ Só os nomes. Os valores ficam no painel do Railway, do Render e no `.env` local
 
 ```bash
 cd backend
-.venv/bin/python -m pytest -q tests
+pip install -r requirements-dev.txt
+python -m pytest
 ```
 
-Os testes ficam em [`backend/tests/`](backend/tests/), um arquivo por parte do sistema: previsão, detector de eventos, triagem e revisor, modo caos, rotas, Bora, conta, agente da Prefeitura, provedor de IA, guards do operador e Supabase. Eles rodam sem rede e sem chave de IA (os modelos são simulados nos testes).
+**127 testes em cerca de 4 s, 84% de cobertura.** Todos rodam offline e sem chaves: Supabase, SMTR e IA são trocados por versões falsas nos testes. Cobrem previsão, detector, triagem e revisor, guards e LGPD, provedor de IA, chat da Prefeitura, GTFS-realtime e rotas, e rodam no GitHub Actions em todo PR do backend. O mapa de cada parte para o seu arquivo de teste está em [`docs/testes.md`](docs/testes.md). O frontend não tem testes automatizados.
 
-Além dos testes, a validação contra os dados oficiais: `.venv/bin/python -m scripts.validar_detector` (detector) e o `avaliar_previsao.py` oficial do desafio (previsão), como em [D-003](docs/decisoes.md).
+Além dos testes, há a validação contra os dados oficiais: `python -m scripts.validar_detector` (detector) e o `avaliar_previsao.py` oficial do desafio (previsão), como em [D-003](docs/decisoes.md).
 
 ## Segurança e LGPD
 
