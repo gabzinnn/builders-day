@@ -47,6 +47,8 @@ O No Ponto prevê quando cada ônibus chega, detecta o que saiu do planejado, us
 
 ## Como testar (para o jurado)
 
+> **Roteiro da apresentação de 3 minutos** (fala, cliques, plano B e perguntas prováveis): [`docs/demo.md`](docs/demo.md).
+
 > **Use o modo Replay** (botão no topo da tela). Ele roda sobre os dados oficiais do desafio com **horário simulado visível**. O modo Ao vivo usa o GTFS-Realtime da SMTR (posições dos ônibus, atualizadas a cada 30 s); se o feed cair, a tela abre no Replay com aviso.
 
 **1. Passageiro (sem login), cerca de 1 minuto**
