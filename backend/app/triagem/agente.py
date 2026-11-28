@@ -74,7 +74,6 @@ def _ler_parecer(resposta) -> Parecer | None:
 
 def triar(evento: Evento, fontes: ferramentas.Fontes, avaliado_em: str | None = None, cliente=None) -> Triagem:
     """Investiga o evento e devolve o parecer com o registro de cada passo."""
-    cliente = cliente or _cliente()
     avaliado_em = avaliado_em or _agora_iso()
     mensagens = [{"role": "user", "content": "Triagem deste evento:\n" + evento.model_dump_json()}]
     passos: list[Passo] = []
@@ -85,10 +84,14 @@ def triar(evento: Evento, fontes: ferramentas.Fontes, avaliado_em: str | None = 
         return Triagem(id_evento=evento.id_evento, avaliado_em=avaliado_em, modelo_triagem=modelo_usado,
                        situacao=situacao, parecer=parecer, passos=passos, problemas_guarda=list(problemas))
 
+    if cliente is None and not (os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN")):
+        print("triagem indisponível: ANTHROPIC_API_KEY não configurada")
+        return encerrar("indisponivel")
     while True:
         try:
+            cliente = cliente or _cliente()
             resposta = _chamar(cliente, mensagens, sem_ferramentas=len(passos) >= MAX_FERRAMENTAS)
-        except anthropic.APIError as e:
+        except anthropic.AnthropicError as e:   # sem chave, fora do ar, limite: o humano decide sem parecer
             print("triagem indisponível:", repr(e))   # vai para a fila sem parecer; o humano decide
             return encerrar("indisponivel")
         modelo_usado = resposta.model

@@ -1,0 +1,76 @@
+"""Fluxo de ponta a ponta sem IA nem Supabase: detector no replay -> fila -> triagem (falsa) -> operador -> CSVs."""
+import csv
+from types import SimpleNamespace as NS
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+import app.operacao as operacao
+from app.guards import operador
+from app.registro import Registro
+from app.routes import operador as rotas
+from app.triagem.modelos import Parecer, Triagem
+from scripts.exportar_csvs import DECISOES, EVENTOS, exportar
+from tests.test_eventos import PONTOS, SHAPES, viagem
+
+
+class ReplayFalso:
+    def __init__(self, T): self.T = T
+    def agora(self): return self.T
+
+
+def previsor_falso(gps):
+    return NS(shapes=SHAPES, pontos=PONTOS, gps=gps, servico={v: "371" for v in gps},
+              catalogo={"nomes": {}, "linhas": {"371": {"S1": "Centro"}}}, preve=lambda v, sid, T: None,
+              proximos=lambda sid, T: [])
+
+
+def triagem_falsa(evento, fontes, avaliado_em):
+    parecer = Parecer(confianca_triagem=0.8, recomendacao="avisar", nivel_comunicacao="aviso_ativo",
+                      texto_sugerido="Linha 371 com intervalo maior que o normal.", justificativa="teste",
+                      acao_operacional="nenhuma", precisa_olho_humano=False)
+    return Triagem(id_evento=evento.id_evento, avaliado_em=avaliado_em, modelo_triagem="modelo-teste",
+                   situacao="ok", parecer=parecer, passos=[])
+
+
+def montar(tmp_path, monkeypatch):
+    monkeypatch.setattr(operacao, "triar", triagem_falsa)
+    gps = {f"V{i}": viagem(1000 + 300 * i) for i in range(8)}
+    replay = ReplayFalso(1000)
+    reg = Registro(str(tmp_path / "registro"))
+    op = operacao.Operacao(previsor_falso(gps), replay, reg)
+    for T in range(1000, 1000 + 300 * 7 + 3000, 30):
+        replay.T = T; op.tick()
+    while not op.fila.empty(): op.triar_proximo()
+    api = FastAPI(); api.include_router(rotas.router)
+    api.state.registro, api.state.replay = reg, replay
+    return api, reg
+
+
+def test_fluxo_completo_ate_os_csvs(tmp_path, monkeypatch):
+    api, reg = montar(tmp_path, monkeypatch)
+    api.dependency_overrides[operador] = lambda: "Ana (time)"
+    cliente = TestClient(api)
+    fila = cliente.get("/eventos").json()
+    assert fila and fila[0]["triagem"]["recomendacao"] == "avisar" and fila[0]["decisao"] is None
+    id_ev = fila[0]["id_evento"]
+    assert cliente.post(f"/triagem/{id_ev}", json={"decisao_humana": "ajustou", "texto_final": ""}).status_code == 422
+    r = cliente.post(f"/triagem/{id_ev}", json={"decisao_humana": "aceitou"})
+    assert r.status_code == 200 and r.json()["operador"] == "Ana (time)"
+    assert r.json()["texto_final"] == "Linha 371 com intervalo maior que o normal."
+    assert cliente.get("/eventos").json()[-1]["decisao"]["decisao_humana"] == "aceitou"
+    assert cliente.post("/triagem/nao-existe", json={"decisao_humana": "aceitou"}).status_code == 404
+
+    exportar(Registro(str(tmp_path / "registro")), str(tmp_path / "entregas"))   # relido do arquivo
+    with open(tmp_path / "entregas" / "decisoes.csv") as f: linhas = list(csv.DictReader(f))
+    assert list(linhas[0]) == DECISOES and linhas[0]["decisao_humana"] == "aceitou"
+    with open(tmp_path / "entregas" / "eventos.csv") as f: assert list(csv.DictReader(f).fieldnames) == EVENTOS
+
+
+def test_rotas_do_operador_negam_sem_login(tmp_path, monkeypatch):
+    monkeypatch.delenv("SUPABASE_URL", raising=False)
+    api, _ = montar(tmp_path, monkeypatch)
+    cliente = TestClient(api)
+    assert cliente.get("/eventos").status_code == 503                       # login não configurado: nega
+    monkeypatch.setenv("SUPABASE_URL", "https://exemplo.supabase.co"); monkeypatch.setenv("SUPABASE_ANON_KEY", "x")
+    assert cliente.get("/eventos").status_code == 401                       # sem token

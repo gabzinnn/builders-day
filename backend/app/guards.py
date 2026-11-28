@@ -14,3 +14,36 @@ def rate_limit(request: Request):
     if len(fila) >= LIMITE_POR_MINUTO:
         raise HTTPException(429, "Muitas consultas. Tente de novo em um minuto.")
     fila.append(agora)
+
+
+# --- Operador (docs/seguranca-lgpd.md: autenticação obrigatória nas rotas do operador) ---
+import json, os, urllib.error, urllib.request
+from fastapi import Header
+
+_sessoes: dict[str, tuple[float, str]] = {}   # token -> (validade, rótulo do operador)
+
+
+def _rotulo(usuario: dict) -> str:
+    """Só um identificador curto ("Ana (time)"), nunca o e-mail completo (LGPD: colete o mínimo)."""
+    nome = (usuario.get("user_metadata") or {}).get("nome") or (usuario.get("email") or "operador").split("@")[0]
+    return f"{nome[:40]} (time)"
+
+
+def operador(request: Request, authorization: str = Header(default="")) -> str:
+    """Confere o token do Supabase Auth em {SUPABASE_URL}/auth/v1/user. Nega por padrão."""
+    rate_limit(request)
+    url, chave = os.getenv("SUPABASE_URL"), os.getenv("SUPABASE_ANON_KEY")
+    if not url or not chave: raise HTTPException(503, "Login do operador não configurado no servidor.")
+    if not authorization.startswith("Bearer "): raise HTTPException(401, "Entre com a conta de operador.")
+    token = authorization[7:]
+    validade, rotulo = _sessoes.get(token, (0, ""))
+    if validade > time.monotonic(): return rotulo
+    pedido = urllib.request.Request(f"{url.rstrip('/')}/auth/v1/user", headers={"apikey": chave, "Authorization": f"Bearer {token}"})
+    try:
+        with urllib.request.urlopen(pedido, timeout=10) as r: usuario = json.load(r)
+    except urllib.error.HTTPError: raise HTTPException(401, "Sessão inválida ou expirada. Entre de novo.")
+    except (urllib.error.URLError, TimeoutError): raise HTTPException(503, "Não foi possível conferir o login agora.")
+    rotulo = _rotulo(usuario)
+    if len(_sessoes) > 1000: _sessoes.clear()
+    _sessoes[token] = (time.monotonic() + 60, rotulo)
+    return rotulo

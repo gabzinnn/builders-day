@@ -6,13 +6,18 @@ Variáveis de ambiente:
   REPLAY_INICIO    instante UTC do dado que o replay mostra quando a API sobe (padrão: 1º minuto + 15 min)
   FRONTEND_URL     origens liberadas no CORS, separadas por vírgula
   DATA_DIR         pasta dos dados (padrão: data/ na raiz do repo)
+  SUPABASE_URL, SUPABASE_ANON_KEY   login do operador (sem elas, as rotas do operador respondem 503)
+  ANTHROPIC_API_KEY                 triagem (sem ela, os alertas chegam como "triagem indisponível")
+  MAX_TRIAGENS_POR_HORA             teto de chamadas à IA (padrão 60)
 """
 import os, threading, time
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.previsao.modelo import Previsor, ts, iso
 from app.config import DATA_DIR as DATA, MODELO
-from app.routes import previsao
+from app.routes import operador, previsao
+from app.registro import Registro
+from app.operacao import Operacao
 
 
 
@@ -27,8 +32,9 @@ class Replay:
 
 
 app = FastAPI(title="Monitor Inteligente da Mobilidade")
-app.add_middleware(CORSMiddleware, allow_origins=os.getenv("FRONTEND_URL", "http://localhost:3000").split(","), allow_methods=["GET"])
+app.add_middleware(CORSMiddleware, allow_origins=os.getenv("FRONTEND_URL", "http://localhost:3000").split(","), allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])
 app.include_router(previsao.router)
+app.include_router(operador.router)
 
 
 @app.on_event("startup")
@@ -40,6 +46,9 @@ def carrega():
     ini = ts(os.environ["REPLAY_INICIO"]) if os.getenv("REPLAY_INICIO") else min(tempos) + 900
     app.state.previsor, app.state.replay = p, Replay(ini, max(tempos))
     threading.Thread(target=aquece_transito, daemon=True).start()
+    app.state.registro = Registro()
+    app.state.operacao = Operacao(p, app.state.replay, app.state.registro)   # detector + triagem em segundo plano
+    app.state.operacao.iniciar()
 
 
 def aquece_transito():
