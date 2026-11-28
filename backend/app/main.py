@@ -19,7 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.previsao.aovivo import AoVivo
 from app.previsao.modelo import Previsor, ts, iso
 from app.config import DATA_DIR as DATA, MODELO
-from app.routes import bora, conta, operador, previsao
+from app.routes import admin, bora, conta, operador, previsao
 from app.agenda import Avisos
 from app.conta import ContaIndisponivel, Contas
 from fastapi.responses import JSONResponse
@@ -44,6 +44,7 @@ app.include_router(previsao.router)
 app.include_router(operador.router)
 app.include_router(bora.router)
 app.include_router(conta.router)
+app.include_router(admin.router)
 
 
 @app.exception_handler(ContaIndisponivel)

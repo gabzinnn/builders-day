@@ -2,6 +2,13 @@
 
 Toda decisão grande fica aqui, da mais nova para a mais antiga. Formato: data, decisão, motivo, quem aprovou.
 
+
+## D-009 · Área da Prefeitura com chat em blocos verificados · 28/11/2026
+
+**Decisão:** `/admin/*` reaproveita o login e o papel do operador (o guard `exigir_admin` é o mesmo `operador`). O chat "Pergunte aos dados" responde com blocos de schema fechado (texto, numero, grafico, tabela, mapa, fontes, acao) montados por análises em Python. O Claude só escolhe qual análise responde; os números vêm do registro e são recalculados antes de ganhar o selo "verificado". Detalhes em [prefeitura.md](prefeitura.md).
+**Motivo:** número inventado por IA num painel da Prefeitura é o pior erro possível; com a IA só no roteamento, ele não acontece. Sem dependência nova.
+**Pedido por:** Antonio, 28/11/2026.
+
 ## D-008 · Deploy manual do frontend com `vercel --prod` · 28/11/2026
 
 **Problema:** às 14h45 a Vercel passou a recusar o deploy automático de cada commit na `main` ("Deployment rate limited — retry in 24 hours"). O plano gratuito aceita 100 deploys por dia, e os previews de cada PR gastaram a cota. O site ficou parado no #54 enquanto a `main` seguia (#57 a #60).
