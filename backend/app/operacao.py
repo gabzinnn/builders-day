@@ -11,7 +11,7 @@ import time
 
 from app.caos import Caos
 from app.eventos.passagens import Passagens
-from app.eventos.regras import Detector, iso
+from app.eventos.regras import Detector, carrega_frequencias, iso
 from app.triagem.agente import triar
 from app.triagem import revisor
 from app.triagem.fontes import FontesReplay
@@ -19,6 +19,7 @@ from app.triagem.fontes import FontesReplay
 TICK_S = 30
 CONFIANCA_MIN_TRIAGEM = 0.6
 MAX_TRIAGENS_POR_HORA = int(os.getenv("MAX_TRIAGENS_POR_HORA", "60"))
+FREQUENCIAS = carrega_frequencias()   # programação do GTFS para a regra de viagem que não saiu
 
 
 class Operacao:
@@ -38,7 +39,7 @@ class Operacao:
         """Uma volta do replay = um detector novo. O prefixo da volta mantém os ids únicos no registro."""
         self.caos.desfazer()   # o caos vale só até o replay recomeçar
         p = Passagens(self.prev.shapes, self.prev.pontos, self.prev.gps, self.prev.servico)
-        self.det = Detector(p, self.prev.catalogo["nomes"], previsor=self.prev)
+        self.det = Detector(p, self.prev.catalogo["nomes"], previsor=self.prev, frequencias=FREQUENCIAS)
         self.volta += 1
         self._ultimo_T = None
 
@@ -53,12 +54,15 @@ class Operacao:
             dados = ev.model_dump() | {"id_evento": f"{self.execucao}-v{self.volta}-{ev.id_evento}"}
             caos = self.caos.provocado(ev)
             if caos: dados |= {"caos": True, "descricao": dados["descricao"] + " (provocado pelo modo caos)"}
-            novo = dados["id_evento"] not in self.reg.eventos
+            anterior = self.reg.eventos.get(dados["id_evento"])
+            novo = anterior is None
+            # evento que só agora passou do corte (ex.: a segunda viagem que não saiu) também vai para a triagem
+            subiu = not novo and float(anterior.get("confianca") or 0) < CONFIANCA_MIN_TRIAGEM <= ev.confianca
             self.reg.salvar_evento(dados)
             if novo and caos: self.fila_caos.put(dados["id_evento"])
             # O primeiro tick de cada volta processa de uma vez o dado anterior ao início do replay: esse acúmulo
             # fica no eventos.csv, mas não vai para a IA (gastaria o teto da hora com eventos velhos).
-            elif novo and not primeiro and ev.confianca >= CONFIANCA_MIN_TRIAGEM: self.fila.put(dados["id_evento"])
+            elif (novo or subiu) and not primeiro and ev.confianca >= CONFIANCA_MIN_TRIAGEM: self.fila.put(dados["id_evento"])
 
     def _pode_triar(self):
         agora = time.time()

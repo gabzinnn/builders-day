@@ -10,7 +10,7 @@ python -m pytest                      # roda tudo e mostra a cobertura por arqui
 
 A configuração está em `backend/pytest.ini` (pasta `tests/`, cobertura de `app/`). O GitHub Actions roda o mesmo comando em todo PR que mexe no backend (`.github/workflows/testes-backend.yml`).
 
-Em 28/11/2026: **127 testes, ~4 s, 84% de cobertura**.
+Em 28/11/2026: **135 testes, ~5 s, 84% de cobertura**.
 
 ## Regras dos testes
 
@@ -27,6 +27,7 @@ Em 28/11/2026: **127 testes, ~4 s, 84% de cobertura**.
 | Rotas HTTP da previsão (validação, 404/422, feed em JSON marcado como simulado) | `test_api_previsao.py` |
 | GTFS-realtime: decodificador protobuf, leitura do vehicle-positions, nosso feed Trip Updates | `test_gtfsrt.py`, `test_previsao.py` |
 | Detector de eventos por regras (atraso, comboio, buraco, desvio) | `test_eventos.py` |
+| Viagem que não saiu (programação do GTFS contra as saídas no GPS) | `test_nao_saiu.py` |
 | Triagem e revisor com modelo diferente, cliente falso | `test_triagem.py`, `test_revisor.py` |
 | Fluxo de ponta a ponta: detector, fila, triagem, operador, CSVs da entrega | `test_operador.py`, `test_entregas.py` |
 | Guards e LGPD (401 sem token, 403 sem papel, 503 sem configuração, limite por IP, sem e-mail guardado) | `test_guards.py`, `test_supabase.py` |
