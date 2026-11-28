@@ -118,8 +118,9 @@ def planejar_rotas(p, origem, destino, T, limite=8, max_trocas=MAX_TROCAS, raio_
     """Rotas de `origem` a `destino` (lat, lng) em T, da melhor (porta a porta + troca) para a pior. Formato de /previsao/rotas."""
     ix = indice(p)
     tracados, por_ponto = _rede(p)
-    perto_o = dict(paradas_perto(p, *origem, raio_origem))
-    perto_d = dict(paradas_perto(p, *destino, raio_destino))
+    from app.previsao.a_pe import paradas_a_pe   # andando pelas ruas, não em linha reta (não atravessa a baía)
+    perto_o = dict(paradas_a_pe(p, *origem, raio_origem))
+    perto_d = dict(paradas_a_pe(p, *destino, raio_destino))
     if not perto_o or not perto_d: return []
     por_shape = veiculos_por_shape(p, T)
     intervalo = _intervalos(p, T, tracados, por_shape)
