@@ -1,6 +1,7 @@
 "use client";
 import { Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { Lugar } from "@/lib/geocodificar";
 import { buscarAvisos, buscarChegadas, buscarLinhas, buscarSentidos, type Aviso, type Chegada, type Modo, type Ponto, type Sentido, type Sugestao } from "@/lib/api";
 import { pontoMaisPerto, textoDistancia, type Posicao } from "@/lib/geo";
 import { Atualizado } from "@/components/Atualizado";
@@ -11,6 +12,7 @@ import { AvisosDaOperacao } from "./AvisosDaOperacao";
 import { BotaoLocalizacao } from "./BotaoLocalizacao";
 import { BuscaEndereco } from "./BuscaEndereco";
 import { CartaoProximo } from "./CartaoProximo";
+import { LinhasSugeridas, type Alvo } from "./LinhasSugeridas";
 import { MapaRotaCarregavel } from "./MapaRotaCarregavel";
 import { Passo } from "./Passo";
 import { SeletorSentido } from "./SeletorSentido";
@@ -21,7 +23,8 @@ const falaMinutos = (m: number) => (m < 1 ? "chegando agora" : `em ${Math.round(
 const campo = "mt-1 block min-h-12 w-full rounded-p border border-linha bg-white px-3 py-2 text-azul-noite";
 
 // "Já sei a minha linha": escolhe linha, sentido e ponto e vê quando o ônibus chega (o fluxo que existia antes da tela de rotas).
-export function PorLinha({ modo, agora }: { modo: Modo; agora: number | undefined }) {
+// Com origem e destino (vindos da tela de rotas), abre nas linhas que levam até lá, no ponto de embarque perto da origem.
+export function PorLinha({ modo, agora, origem: deOnde, destino: paraOnde }: { modo: Modo; agora: number | undefined; origem?: Lugar; destino?: Lugar }) {
   const [linhas, setLinhas] = useState<string[]>([]);
   const [servico, setServico] = useState("");
   const [busca, setBusca] = useState("");
@@ -30,7 +33,7 @@ export function PorLinha({ modo, agora }: { modo: Modo; agora: number | undefine
   const [stopId, setStopId] = useState("");
   const [resposta, setResposta] = useState<{ stopId: string; chegadas: Chegada[] }>();
   const [erro, setErro] = useState<string>();
-  const [voce, setVoce] = useState<Posicao>();
+  const [voce, setVoce] = useState<Posicao | undefined>(deOnde && { lat: deOnde.lat, lng: deOnde.lng });
   const [avisoLocal, setAvisoLocal] = useState<string>();
   const [perto, setPerto] = useState<{ nome: string; metros: number }>();
   // O que foi buscado de verdade (botão Buscar). A tela só mostra os ônibus depois de buscar; mexer no formulário não muda o resultado sozinho.
@@ -39,9 +42,11 @@ export function PorLinha({ modo, agora }: { modo: Modo; agora: number | undefine
   const [atualizadoEm, setAtualizadoEm] = useState<number>();
   const [carregando, setCarregando] = useState(false);
   const [avisos, setAvisos] = useState<{ chave: string; lista: Aviso[] }>();
-  const [origem, setOrigem] = useState<string>();   // endereço escolhido (vazio quando é a localização do aparelho)
+  const [origem, setOrigem] = useState<string | undefined>(deOnde?.nome);   // endereço escolhido (vazio quando é a localização do aparelho)
   const alvo = useRef<Partial<Sugestao> & { servico: string } | null>(null);
-  const voceRef = useRef<Posicao>(undefined);
+  const voceRef = useRef<Posicao | undefined>(deOnde && { lat: deOnde.lat, lng: deOnde.lng });
+  const sugerida = useRef(false);   // já abriu numa linha que leva ao destino: a sugestão genérica do backend não passa por cima
+  const mexeu = useRef(false);      // a pessoa já escolheu a linha: a sugestão automática não troca mais
   const buscaRef = useRef("");   // o que a pessoa digitou, para o intervalo das linhas ler sem recriar o efeito
   const buscarAoCarregar = useRef(false);   // clique numa "outra linha": já busca quando os sentidos chegarem
 
@@ -59,6 +64,7 @@ export function PorLinha({ modo, agora }: { modo: Modo; agora: number | undefine
     if (!modo) return;
     buscarLinhas(modo).then(({ linhas, sugestao }) => {
       setLinhas(linhas);
+      if (sugerida.current) return;
       alvo.current = sugestao;
       setServico(sugestao?.servico ?? linhas[0] ?? "");
       setBusca(sugestao?.servico ?? linhas[0] ?? "");
@@ -83,7 +89,10 @@ export function PorLinha({ modo, agora }: { modo: Modo; agora: number | undefine
       setSentidos(s);
       setShape(escolhido?.shape_id ?? "");
       const pedidoNoSentido = pedido?.stop_id && escolhido?.pontos.some((p) => p.stop_id === pedido.stop_id) ? pedido.stop_id : undefined;
-      const escolhidoStop = escolherPerto(escolhido) ?? pedidoNoSentido ?? escolhido?.pontos[0]?.stop_id ?? "";
+      // Linha sugerida para o destino: embarca no ponto da rota calculada; nos outros casos, no ponto mais perto da pessoa.
+      const daSugestao = pedido && sugerida.current ? pedidoNoSentido : undefined;
+      if (daSugestao) setPerto(undefined);
+      const escolhidoStop = daSugestao ?? escolherPerto(escolhido) ?? pedidoNoSentido ?? escolhido?.pontos[0]?.stop_id ?? "";
       setStopId(escolhidoStop);
       const p = escolhido?.pontos.find((x) => x.stop_id === escolhidoStop);
       if (buscarAoCarregar.current && escolhido && p) setConsulta({ servico, sentido: escolhido, ponto: p });
@@ -156,7 +165,26 @@ export function PorLinha({ modo, agora }: { modo: Modo; agora: number | undefine
     setConsulta({ servico, sentido, ponto });
   }
 
+  function irParaAlvo(a: Alvo, automatico: boolean) {
+    if (automatico && mexeu.current) return;
+    sugerida.current = true;
+    if (!automatico) mexeu.current = true;
+    setErro(undefined);
+    setBusca(a.servico);
+    buscaRef.current = a.servico;
+    if (a.servico === servico && sentidos.length) {   // mesma linha já carregada: só troca sentido e ponto
+      const s = sentidos.find((x) => x.shape_id === a.shape_id) ?? sentidos[0];
+      const p = s.pontos.find((x) => x.stop_id === a.stop_id) ?? s.pontos[0];
+      setShape(s.shape_id); setStopId(p.stop_id); setConsulta({ servico: a.servico, sentido: s, ponto: p });
+      return;
+    }
+    alvo.current = a;
+    buscarAoCarregar.current = true;
+    setServico(a.servico);
+  }
+
   function escolherLinha(valor: string) {
+    mexeu.current = true;
     setBusca(valor);
     buscaRef.current = valor;
     if (linhas.includes(valor) && valor !== servico) setServico(valor);
@@ -171,6 +199,7 @@ export function PorLinha({ modo, agora }: { modo: Modo; agora: number | undefine
 
   return (
     <div>
+      {deOnde && paraOnde && <LinhasSugeridas origem={deOnde} destino={paraOnde} modo={modo} onEscolher={irParaAlvo} />}
       <form className="surge mt-4 grid gap-5 sm:grid-cols-[9rem_1fr]" onSubmit={(e) => { e.preventDefault(); buscarAgora(); }}>
         <label className="min-w-0">
           <Passo n={1}>Linha</Passo>

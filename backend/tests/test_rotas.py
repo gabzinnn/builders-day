@@ -135,3 +135,22 @@ def test_planejador_diz_a_rota_em_texto_e_respeita_sem_troca():
     assert planejar_rotas(p, origem, destino, 2030, max_trocas=0) == []
     r = planejar_rotas(p, origem, destino, 2030)[0]
     assert r["explicacao"].startswith("Ande") and "pelo GPS" in r["explicacao"]
+
+
+# ---- linhas que aproximam do destino (sem rota porta a porta) ------------------------------------------------
+def test_linhas_perto_sugere_a_linha_que_chega_mais_perto():
+    from app.previsao.aproximacao import linhas_perto
+    p = previsor()
+    # destino a 1,2 km ao norte do P3: longe demais para o planejador (800 m), mas a 371 ainda é o que mais aproxima
+    lista = linhas_perto(p, perto(1000, 50), perto(3000, 1200), 2030)
+    assert [x["servico"] for x in lista] == ["371"]
+    x = lista[0]
+    assert (x["embarque"]["stop_id"], x["desembarque"]["stop_id"]) == ("P1", "P3")
+    assert 1150 <= x["desembarque"]["metros"] <= 1250 and abs(x["desembarque"]["minutos_a_pe"] - x["desembarque"]["metros"] / 1.2 / 60) < 0.1
+    assert x["onibus_no_ar"] == 1 and abs(x["minutos_no_onibus"] - 4) < 0.1
+
+
+def test_linhas_perto_ignora_sentido_que_afasta():
+    from app.previsao.aproximacao import linhas_perto
+    p = previsor()
+    assert linhas_perto(p, perto(3000, 50), perto(0, 50), 2030) == []   # o traçado só vai para o leste

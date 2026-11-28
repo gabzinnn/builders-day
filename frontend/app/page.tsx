@@ -92,7 +92,7 @@ export default function Passageiro() {
         ) : tela === "linha" ? (
           <>
             {voltar}
-            {modo && <PorLinha key={modo} modo={modo} agora={agora} />}
+            {modo && <PorLinha key={`${modo}|${origem?.lat},${origem?.lng}|${destino?.lat},${destino?.lng}`} modo={modo} agora={agora} origem={origem} destino={destino} />}
           </>
         ) : (
           <>

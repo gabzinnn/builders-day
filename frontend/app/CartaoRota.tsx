@@ -4,7 +4,7 @@ import { BotaoOuvir } from "@/components/BotaoOuvir";
 import { Letreiro } from "@/components/Letreiro";
 import { Ticket } from "@/components/Ticket";
 import type { Aviso, Rota } from "@/lib/api";
-import { textoDistancia } from "@/lib/geo";
+import { minutosAPe, textoDistancia } from "@/lib/geo";
 import { horaRio } from "@/lib/hora";
 import { CRITERIOS, falaDaRota, type Criterio } from "@/lib/rotas";
 import { AvisosDaOperacao } from "./AvisosDaOperacao";
@@ -32,7 +32,7 @@ export function CartaoRota({ rota, minutosAteEmbarque, vitorias, selecionada, av
             <p className={`font-mono text-5xl font-bold tabular-nums leading-none ${urgente && !selecionada ? "text-vermelho-carioca" : "text-azul-noite"}`}>
               {minutosAteEmbarque < 1 ? "já" : <>{Math.round(minutosAteEmbarque)}<span className="ml-1 text-xl font-medium text-cinza-texto">min</span></>}
             </p>
-            <p className="mt-2 text-sm text-cinza-texto">chega às <b className="font-mono text-azul-noite">{horaRio(chegaDestino)}</b><br />{Math.round(rota.minutos_total)} min no total · {textoDistancia(rota.caminhada_m)} a pé</p>
+            <p className="mt-2 text-sm text-cinza-texto">chega às <b className="font-mono text-azul-noite">{horaRio(chegaDestino)}</b><br />{Math.round(rota.minutos_total)} min no total · {textoDistancia(rota.caminhada_m)} a pé (~{minutosAPe(rota.caminhada_m)} min)</p>
           </div>
           <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
