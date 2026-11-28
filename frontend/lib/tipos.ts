@@ -66,7 +66,7 @@ export type CasoCaos = {
   buraco_aparece_em_min: number; // em minutos de horário simulado
   motivo?: string; categoria?: string; impacto_min?: number; aviso?: string; // motivo do operador, interpretado; `aviso` vai ao passageiro
   // tipo "ocorrencia": atraso por um motivo, sem tirar ônibus (a IA interpreta e compara com o trânsito medido)
-  tipo?: "ocorrencia"; recomendacao?: "seguir" | "considerar_outra" | "evitar_rota"; justificativa?: string; interpretado_por?: string;
+  tipo?: "ocorrencia"; modo?: "replay" | "aovivo"; recomendacao?: "seguir" | "considerar_outra" | "evitar_rota"; justificativa?: string; interpretado_por?: string;
   medicao?: { transito_vezes_o_normal?: number; minutos_a_mais_medidos?: number; viagem_tipica_min?: number };
 };
 

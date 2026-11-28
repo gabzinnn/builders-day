@@ -80,9 +80,9 @@ export async function registrarDecisao(idEvento: string, decisao: Decisao, texto
 // Modo caos (só operador, só no replay): tira do replay os ônibus a caminho de um ponto da linha para provocar um buraco.
 // O motivo é obrigatório: o backend interpreta e repassa ao passageiro (aviso da linha e status no card da rota).
 // "remover": tira os ônibus a caminho de um ponto; "atraso": lança um atraso pelo motivo, sem tirar ônibus (a IA interpreta).
-export async function provocarCaos(servico: string, motivo: string, acao: "remover" | "atraso" = "remover"): Promise<CasoCaos> {
+export async function provocarCaos(servico: string, motivo: string, acao: "remover" | "atraso" = "remover", onde: "replay" | "aovivo" = "replay"): Promise<CasoCaos> {
   if (PREVIEW) return acao === "atraso" ? ocorrenciaExemplo(servico, motivo) : casoCaosExemplo(servico, motivo);
-  return (await api.post<CasoCaos>(acao === "atraso" ? "/operador/ocorrencia" : "/operador/caos", { servico, motivo }, { timeout: 40_000 })).data;
+  return (await api.post<CasoCaos>(acao === "atraso" ? "/operador/ocorrencia" : "/operador/caos", acao === "atraso" ? { servico, motivo, modo: onde } : { servico, motivo }, { timeout: 40_000 })).data;
 }
 
 export async function buscarCaos(): Promise<CasoCaos[]> {
@@ -94,8 +94,8 @@ export async function buscarCaos(): Promise<CasoCaos[]> {
 // Avisos que uma pessoa da operação aprovou (aceitou ou ajustou). Nada sem decisão humana chega ao passageiro.
 export type Aviso = { id_evento: string; tipo: string; stop_id: string; ponto: string; texto: string; aprovado_em: string; aprovado_por_humano: boolean };
 
-export async function buscarAvisos(servico: string, stopId: string) {
-  return (await api.get<{ servico: string; modo: string; avisos: Aviso[] }>("/avisos", { params: { servico, stop_id: stopId } })).data.avisos;
+export async function buscarAvisos(servico: string, stopId: string, modo: Modo = "replay") {
+  return (await api.get<{ servico: string; modo: string; avisos: Aviso[] }>("/avisos", { params: { servico, stop_id: stopId, modo } })).data.avisos;
 }
 
 // Rotas da origem ao destino com os ônibus que estão chegando (GET /previsao/rotas): diretas ou com uma troca de linha.
@@ -104,6 +104,7 @@ export type OnibusDaRota = {
   id_veiculo: string; lat?: number; lng?: number; chega_embarque: string; minutos_ate_embarque: number;
   chega_destino: string; minutos_no_onibus: number; minutos_total?: number; // minutos_total só nas rotas diretas; nas com troca vale o da rota
   estimado?: boolean; intervalo_min?: number; // sem ônibus visível agora: horário pela frequência medida no GPS (id_veiculo vem vazio)
+  atraso_operacao_min?: number; // atraso informado pelo operador, já somado aos horários
   status?: StatusOnibus; // interpretação do backend com o que o detector e o operador registraram até agora
 };
 export type StatusOnibus = { codigo: "evitar" | "no_horario" | "transito" | "problema_veiculo" | "saiu_tarde" | "relato"; texto: string };
@@ -112,7 +113,7 @@ export type Perna = { servico: string; destino: string; shape_id: string; embarq
 export type Rota = {
   trocas: number; servico: string; destino: string; shape_id: string; embarque: Parada; desembarque: Parada;
   caminhada_m: number; minutos_total: number; trecho: [number, number][]; onibus: OnibusDaRota[];
-  pernas: Perna[]; troca?: { metros: number; espera_min: number }; explicacao?: string;
+  pernas: Perna[]; troca?: { metros: number; espera_min: number }; explicacao?: string; atraso_operacao_min?: number;
   // Só nas primeiras rotas: o caminho a pé pelas ruas (ate_embarque, troca_1, ate_destino). aproximado = linha reta, o roteador falhou.
   caminhos_a_pe?: Record<string, CaminhoAPe>;
 };

@@ -20,3 +20,27 @@ def test_texto_e_status_evitar():
             {"servico": "371", "aviso": "b", "categoria": "acidente", "motivo": "batida", "impacto_min": 20, "recomendacao": "evitar_rota"}]
     s = status_do_onibus({}, {}, "B1", "371", 0, caos)
     assert s["codigo"] == "evitar" and "batida" in s["texto"]
+
+
+def test_saiu_tarde_quando_a_espera_passa_do_intervalo():
+    s = status_do_onibus({}, {}, "B1", "371", 0, (), espera_min=25, intervalo_min=10)
+    assert s["codigo"] == "saiu_tarde" and "~25 min" in s["texto"] and "~10 min" in s["texto"]
+    assert status_do_onibus({}, {}, "B1", "371", 0, (), espera_min=12, intervalo_min=10)["codigo"] == "no_horario"
+
+
+def test_atraso_do_operador_soma_nos_minutos_e_reordena():
+    from types import SimpleNamespace
+    from app.routes.previsao import _com_status
+    caso = {"tipo": "ocorrencia", "servico": "371", "aviso": "a", "categoria": "acidente", "motivo": "batida", "impacto_min": 20,
+            "recomendacao": "evitar_rota", "expira_em": 9e12}
+    state = SimpleNamespace(ocorrencias_aovivo=[caso], registro=None)
+    req = SimpleNamespace(app=SimpleNamespace(state=state))
+    def rota(serv, total):
+        o = {"id_veiculo": "B", "chega_embarque": "2026-01-03T14:05:00Z", "chega_destino": "2026-01-03T14:30:00Z", "minutos_ate_embarque": 5.0, "minutos_total": total}
+        return {"servico": serv, "minutos_total": total, "onibus": [o], "pernas": [{"servico": serv, "onibus": [o]}]}
+    lista = _com_status(req, [rota("371", 30), rota("100", 40)], 0, "aovivo")
+    assert [r["servico"] for r in lista] == ["100", "371"]
+    r = lista[1]
+    assert r["minutos_total"] == 50 and r["pernas"][0]["onibus"][0]["chega_embarque"] == "2026-01-03T14:25:00Z"
+    assert r["pernas"][0]["onibus"][0]["status"]["codigo"] == "evitar"
+    assert lista[0]["minutos_total"] == 40                                                   # outra linha não muda
