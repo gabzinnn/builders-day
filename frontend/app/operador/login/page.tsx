@@ -36,6 +36,7 @@ export default function LoginOperador() {
 
   return (
     <PainelLogin
+      area="Área do operador"
       selo={<><ShieldCheck size={16} strokeWidth={1.5} aria-hidden="true" className="text-amarelo-sol" /> Área do operador</>}
       titulo="Entre para triar os alertas"
       descricao="Aqui você decide o que vale avisar ao passageiro."

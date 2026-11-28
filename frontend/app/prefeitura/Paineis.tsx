@@ -67,7 +67,7 @@ export function Ocorrencias({ linhaInicial = "" }: { linhaInicial?: string }) {
   const campo = "mt-1 block min-h-11 w-full rounded-p border border-linha bg-white px-3 text-base";
   return (
     <div className="grid gap-4">
-      <form className="grid gap-3 rounded-cartao bg-white shadow-sm p-4 sm:grid-cols-4" onSubmit={(e) => e.preventDefault()} aria-label="Filtrar ocorrências">
+      <form className="grid gap-3 sm:grid-cols-4" onSubmit={(e) => e.preventDefault()} aria-label="Filtrar ocorrências">
         <label className="text-sm font-medium">Linha<input className={`${campo} font-mono`} value={f.linha} maxLength={40} onChange={(e) => setF({ ...f, linha: e.target.value.replace(/[^A-Za-z0-9_-]/g, "") })} placeholder="Todas" /></label>
         <label className="text-sm font-medium">Tipo<select className={campo} value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })}>
           <option value="">Todos</option><option value="buraco">Buraco de intervalo</option><option value="atraso">Atraso</option><option value="comboio">Comboio</option><option value="desvio">Desvio</option><option value="viagem_nao_realizada">Viagem não saiu</option></select></label>
@@ -91,7 +91,7 @@ function ItemOcorrencia({ o }: { o: Ocorrencia }) {
   const rec = { avisar: "avisar o público", nao_avisar: "não avisar" } as Record<string, string>;
   return (
     <li>
-      <details className="rounded-cartao bg-white shadow-sm p-4">
+      <details className="border-b-2 border-dashed border-azul-rio/25 py-4">
         <summary className="flex cursor-pointer flex-wrap items-center gap-2">
           <span className="font-mono text-sm text-cinza-texto">{o.hora}</span><SeloLinha linha={o.linha} />
           <EtiquetaStatus status={statusDoTipo(o.tipo as TipoEvento)} />
@@ -123,7 +123,7 @@ export function Incidentes() {
   return (
     <ul className="grid gap-3">
       {lista.map((i, n) => (
-        <li key={n} className="rounded-cartao bg-white shadow-sm p-4">
+        <li key={n} className="border-b-2 border-dashed border-azul-rio/25 py-4">
           <p className="font-semibold">{i.causa_provavel}</p>
           <p className="text-sm">{i.regiao} · <b>{i.ocorrencias}</b> ocorrência(s) entre {i.inicio} e {i.fim} · gravidade {i.gravidade === "media" ? "média" : i.gravidade}</p>
           <p className="mt-2 flex flex-wrap gap-1">{i.linhas.map((l) => <SeloLinha key={l} linha={l} />)}</p>
@@ -143,7 +143,7 @@ export function Recomendacoes() {
   return (
     <ul className="grid gap-3">
       {lista.map((r, n) => (
-        <li key={n} className="rounded-cartao bg-white shadow-sm p-4">
+        <li key={n} className="border-b-2 border-dashed border-azul-rio/25 py-4">
           <p className="flex flex-wrap items-center gap-2"><span className="rounded-p bg-amarelo-sol px-2 py-0.5 text-xs font-semibold text-azul-noite">{ROTULO_ACAO[r.acao]}</span><b>{r.titulo}</b></p>
           <p className="mt-1 text-sm">{r.justificativa}</p>
           <p className="mt-1 text-xs text-cinza-texto">Fontes: ocorrências <span className="font-mono">{r.fontes.join(", ")}</span></p>

@@ -91,7 +91,7 @@ export function Bora({ modo, agora }: { modo: Modo; agora: number | undefined })
         </div>
       </div>
 
-      <div className="grid gap-3 rounded-cartao bg-white shadow-sm p-4">
+      <div className="grid gap-3 border-l-4 border-amarelo-sol py-1 pl-5">
         {posicao ? (
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <p>Usando a sua localização nesta conversa.</p>
@@ -144,7 +144,7 @@ export function Bora({ modo, agora }: { modo: Modo; agora: number | undefined })
               {m === ultima && rotas.length === 0 && (ultimaResposta?.opcoes.length ?? 0) > 0 && (
                 <ul className="mt-3 grid gap-2">
                   {ultimaResposta!.opcoes.map((o) => (
-                    <li key={o.servico} className="rounded-cartao bg-white shadow-sm p-3 text-sm">
+                    <li key={o.servico} className="border-l-2 border-amarelo-sol py-1 pl-3 text-sm">
                       <SeloLinha linha={o.servico} /> {o.embarque} até {o.desembarque} · ônibus em {Math.round(o.minutos_ate_onibus)} min · {Math.round(o.minutos_total)} min no total
                     </li>
                   ))}
@@ -158,7 +158,7 @@ export function Bora({ modo, agora }: { modo: Modo; agora: number | undefined })
       {erro && <Mensagem tom="erro" compacta>{erro}</Mensagem>}
       <div ref={fim} />
 
-      <form onSubmit={(e) => { e.preventDefault(); void enviar(texto); }} className="grid gap-2 rounded-cartao bg-white shadow-sm p-4">
+      <form onSubmit={(e) => { e.preventDefault(); void enviar(texto); }} className="grid gap-2 border-t-2 border-dashed border-azul-rio/25 pt-5">
         <label className="text-sm font-medium" htmlFor="pergunta-bora">Sua pergunta</label>
         <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
           <input id="pergunta-bora" ref={campoRef} className={campo} value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={MAX_PERGUNTA} autoComplete="off"

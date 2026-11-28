@@ -76,6 +76,7 @@ export default function EntrarConta() {
 
   return (
     <PainelLogin
+      area="Minha rotina"
       selo={<><CalendarClock size={16} strokeWidth={1.5} aria-hidden="true" className="text-amarelo-sol" /> Minha rotina</>}
       titulo="Nunca mais perca o ônibus"
       descricao="A conta é opcional: o resto do No Ponto funciona sem login."
