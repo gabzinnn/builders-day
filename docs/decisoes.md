@@ -4,7 +4,7 @@ Toda decisão grande fica aqui, da mais nova para a mais antiga. Formato: data, 
 
 ## D-002 · Bibliotecas do frontend · 28/11/2026
 
-**Decisão:** Tailwind CSS (v4) para estilo, `lucide-react` para ícones de interface e `axios` para chamar a API, sempre por um cliente central em `frontend/lib/api.ts`.
+**Decisão:** Tailwind CSS (v4) para estilo, `lucide-react` para ícones de interface, `axios` para chamar a API, sempre por um cliente central em `frontend/lib/api.ts`, e `@supabase/supabase-js` para o login do operador (só a chave pública no navegador).
 **Motivo:** escolha do Gabriel. Tailwind é rápido para o time montar telas responsivas; as cores da identidade viram classes pelo `@theme` (ver [frontend/identidade-visual.md](frontend/identidade-visual.md)). Os ícones de evento e a marca continuam os desenhados em `frontend/identidade/`.
 **Aprovado por:** Gabriel, 28/11/2026.
 
