@@ -1,7 +1,7 @@
 """API do Monitor Inteligente da Mobilidade.
 
 Variáveis de ambiente:
-  MODELO_PREVISAO  caminho do .pkl gerado por scripts/treinar_previsao.py
+  MODELO_PREVISAO  caminho do .pkl (padrão: backend/modelo/modelo-previsao.pkl, versionado)
   GPS_REPLAY       arquivos de GPS do replay, separados por vírgula
   REPLAY_INICIO    instante UTC do dado que o replay mostra quando a API sobe (padrão: 1º minuto + 15 min)
   FRONTEND_URL     origens liberadas no CORS, separadas por vírgula
@@ -11,7 +11,7 @@ import os, threading, time
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.previsao.modelo import Previsor, ts, iso
-from app.config import DATA_DIR as DATA
+from app.config import DATA_DIR as DATA, MODELO
 from app.routes import previsao
 
 
@@ -33,7 +33,7 @@ app.include_router(previsao.router)
 
 @app.on_event("startup")
 def carrega():
-    p = Previsor(os.getenv("MODELO_PREVISAO", os.path.join(DATA, "modelo-previsao.pkl")))
+    p = Previsor(os.getenv("MODELO_PREVISAO", MODELO))
     gps = os.getenv("GPS_REPLAY", os.path.join(DATA, "oficial/mobilidade/caso-principal/gps-sabado-a.jsonl.xz")).split(",")
     p.carrega_gps(gps)
     tempos = [r[4] for regs in p.gps.values() for r in regs]

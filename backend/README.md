@@ -12,8 +12,14 @@ Os dados oficiais ficam em `../data/oficial/` (fora do Git):
 git clone --depth 1 --filter=blob:none --sparse https://github.com/jucmaluco/builders-day-rio.git ../data/oficial
 git -C ../data/oficial sparse-checkout set mobilidade
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
-.venv/bin/python -m scripts.treinar_previsao          # gera ../data/modelo-previsao.pkl
-.venv/bin/uvicorn app.main:app --reload
+.venv/bin/uvicorn app.main:app --reload               # usa o modelo pronto em modelo/
+```
+
+O modelo pronto fica versionado em `modelo/modelo-previsao.pkl`. Só retreine quando mudar o código do treino ou os dados, e commite o `.pkl` novo no mesmo PR:
+
+```bash
+.venv/bin/python -m scripts.baixar_dados --treino
+.venv/bin/python -m scripts.treinar_previsao          # ~4 min, grava modelo/modelo-previsao.pkl
 ```
 
 ## Previsão (Nível 1)
@@ -26,7 +32,7 @@ Gerar os CSVs de entrega:
 
 ```bash
 M=../data/oficial/mobilidade
-.venv/bin/python -m scripts.prever_pedidos --modelo ../data/modelo-previsao.pkl \
+.venv/bin/python -m scripts.prever_pedidos --modelo modelo/modelo-previsao.pkl \
   --gps $M/caso-principal/gps-sabado-a.jsonl.xz $M/caso-principal/gps-sabado-b.jsonl.xz \
   --pedidos $M/caso-principal/pedidos-de-previsao.csv --saida ../entregas/previsoes-caso-principal.csv
 ```
@@ -36,6 +42,6 @@ Teste: `.venv/bin/python -m pytest -q tests`.
 
 ## Deploy no Railway
 
-`railway.json` define o build e o start. No build, `scripts/baixar_dados.py` baixa do repositório oficial só os arquivos necessários (commit fixo, SHA-256 conferido) e `scripts/treinar_previsao.py` treina o modelo (~2 min). Nada de `data/` entra no Git.
+O serviço publica sozinho a cada push na `main`. No build, `scripts/baixar_dados.py` baixa só o GPS do replay (commit fixo, SHA-256 conferido); o modelo já vem pronto do Git.
 
-No serviço: **Root Directory** `backend`, e as variáveis `DATA_DIR=dados` e `FRONTEND_URL=<url da Vercel>`.
+No serviço: **Root Directory** `/backend`, variáveis `DATA_DIR=dados` e `FRONTEND_URL=<url da Vercel>`. Build e start ficam gravados no próprio serviço, porque o Railway não lê o `railway.json` de subpasta; o `railway.json` serve de referência e precisa ficar igual ao serviço.

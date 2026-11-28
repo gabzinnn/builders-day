@@ -17,6 +17,8 @@ builders-day/
 │   ├── eventos.csv
 │   └── decisoes.csv
 └── data/                dados grandes baixados (fora do Git)
+
+backend/modelo/modelo-previsao.pkl   modelo de previsão pronto, versionado (exceção registrada em D-004)
 ```
 
 ## Regras

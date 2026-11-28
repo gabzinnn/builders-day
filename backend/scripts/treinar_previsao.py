@@ -1,4 +1,6 @@
-"""Treina o modelo de previsão e grava em data/modelo-previsao.pkl.
+"""Treina o modelo de previsão e grava em backend/modelo/modelo-previsao.pkl (versionado, D-004).
+
+Antes: python -m scripts.baixar_dados --treino
 
 Uso: python -m scripts.treinar_previsao [--dias 2026-11-07 2026-11-14 2026-11-21] [--saida ...]
 
@@ -9,7 +11,7 @@ Uso: python -m scripts.treinar_previsao [--dias 2026-11-07 2026-11-14 2026-11-21
 """
 import argparse, collections, csv, gzip, os, pickle
 import numpy as np
-from app.config import DATA_DIR
+from app.config import DATA_DIR, MODELO
 from app.previsao.modelo import Previsor, calibra, carrega_catalogo, carrega_gtfs, le_chegadas, treina, ts
 
 RAIZ = DATA_DIR
@@ -20,7 +22,7 @@ MIN_AMOSTRAS = 30
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--dias", nargs="+", default=["2026-11-07", "2026-11-14", "2026-11-21"])
-ap.add_argument("--saida", default=os.path.join(RAIZ, "modelo-previsao.pkl"))
+ap.add_argument("--saida", default=MODELO)
 a = ap.parse_args()
 
 cache = os.path.join(RAIZ, "gtfs-pontos.pkl")
