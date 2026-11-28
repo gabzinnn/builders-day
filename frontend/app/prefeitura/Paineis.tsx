@@ -43,18 +43,20 @@ export function VisaoGeral() {
   return (
     <div className="grid gap-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <BlocoNumero bloco={num(k.precisao_2min_pct, `Previsão dentro de 2 min (${k.precisao_amostra} passagens)`, "%")} />
-        <BlocoNumero bloco={num(k.ocorrencias_do_dia, "Ocorrências do dia")} />
-        <BlocoNumero bloco={num(k.linhas_afetadas, "Linhas afetadas")} />
-        <BlocoNumero bloco={num(k.concordancia_ia_humano_pct, `Concordância IA × humano (meta ${k.meta_concordancia_pct}%)`, "%")} />
+        {[num(k.precisao_2min_pct, `Previsão dentro de 2 min (${k.precisao_amostra} passagens)`, "%"),
+          num(k.ocorrencias_do_dia, "Ocorrências do dia"),
+          num(k.linhas_afetadas, "Linhas afetadas"),
+          num(k.concordancia_ia_humano_pct, `Concordância IA × humano (meta ${k.meta_concordancia_pct}%)`, "%"),
+        ].filter((b) => b.valor !== null && b.valor !== undefined).map((b) => <BlocoNumero key={b.rotulo} bloco={b} />)}
       </div>
-      <Grafico bloco={{ tipo: "grafico", titulo: "Ocorrências por hora", forma: "barras", unidade: "ocorrências", series: [{ nome: "Hoje", pontos: k.por_hora }],
-        alt: "Ocorrências por hora: " + k.por_hora.map((p) => `${p.rotulo}: ${p.valor}`).join(", ") }} />
-      <figure className="overflow-hidden rounded-cartao bg-white shadow-sm">
-        <figcaption className="px-4 py-3 font-semibold">Mapa de ocorrências</figcaption>
-        {k.mapa.length ? <MapaMarcadoresCarregavel marcadores={k.mapa} alt={`${k.mapa.length} ocorrências no mapa; a aba Ocorrências lista todas em texto.`} />
-          : <p className="px-4 pb-4 text-cinza-texto">Nenhuma ocorrência com local conhecido ainda.</p>}
-      </figure>
+      {k.por_hora.length > 0 && <Grafico bloco={{ tipo: "grafico", titulo: "Ocorrências por hora", forma: "barras", unidade: "ocorrências", series: [{ nome: "Hoje", pontos: k.por_hora }],
+        alt: "Ocorrências por hora: " + k.por_hora.map((p) => `${p.rotulo}: ${p.valor}`).join(", ") }} />}
+      {k.mapa.length > 0 && (
+        <figure className="overflow-hidden rounded-cartao bg-white shadow-sm">
+          <figcaption className="px-4 py-3 font-semibold">Mapa de ocorrências</figcaption>
+          <MapaMarcadoresCarregavel marcadores={k.mapa} alt={`${k.mapa.length} ocorrências no mapa; a aba Ocorrências lista todas em texto.`} />
+        </figure>
+      )}
     </div>
   );
 }
