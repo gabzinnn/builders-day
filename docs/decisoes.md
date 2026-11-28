@@ -2,6 +2,12 @@
 
 Toda decisão grande fica aqui, da mais nova para a mais antiga. Formato: data, decisão, motivo, quem aprovou.
 
+## D-010 · Modo ao vivo pelo GTFS-Realtime da SMTR · 28/11/2026
+
+**Decisão:** o modo ao vivo lê o feed GTFS-Realtime `vehicle-positions` (https://dados.mobilidade.rio/gtfs/realtime/onibus/vehicle-positions) no lugar da API JSON antiga (`its.mobilidade.rio`), que caiu. Uma consulta a cada 30 s, nunca mais rápido, e a última foto fica salva em `DATA_DIR/aovivo/`. O protobuf é lido por um decodificador pequeno em `backend/app/previsao/gtfsrt.py` (sem dependência nova). A linha sai do `route_id` pelo `routes.txt` do GTFS do desafio (`backend/modelo/linhas-por-route-id.json`), completado pelo GTFS estático atual da SMTR (baixado uma vez no início, guardado por 1 dia). O traçado sai do `trip_id` quando o modelo conhece aquele `shape_id`; senão é deduzido pela posição, como já fazíamos (`infere_shape`). A API antiga continua como alternativa com `FONTE_AOVIVO=its`.
+**Motivo:** a organização avisou em 28/11 às 14h56 que o GTFS-Realtime está no ar (cerca de 1.364 ônibus, posições com ~38 s) e que o JSON antigo de ônibus e a API centralizada estão fora. O limite é de 5 req/s por IP, dividido entre todos os times, e o pedido é consultar no máximo a cada 30 s e guardar os dados. O bônus do desafio é outra coisa (publicar o nosso próprio feed GTFS-realtime) e não é coberto por esta decisão.
+**Como cai para o replay:** se o feed falhar, `/` mostra `veiculos: 0` e o erro, e a tela abre no replay com o aviso (mesmo caminho de antes, D-005). O feed não tem `trip-updates`: a previsão de chegada continua sendo a nossa.
+**Aprovado por:** pedido do Gabriel na thread, 28/11/2026.
 
 ## D-009 · Área da Prefeitura com chat em blocos verificados · 28/11/2026
 

@@ -4,7 +4,10 @@ Variáveis de ambiente:
   MODO             modo padrão da tela: aovivo (GPS atual da API da SMTR) ou replay (padrão: aovivo)
   MODELO_PREVISAO  caminho do .pkl (padrão: backend/modelo/modelo-previsao.pkl, versionado)
   GPS_REPLAY       arquivos de GPS do replay, separados por vírgula (sem arquivo, só o ao vivo sobe)
-  SMTR_API_URL     API de GPS ao vivo (padrão: https://its.mobilidade.rio/v1/geolocalizacao/veiculos)
+  FONTE_AOVIVO     gtfsrt (padrão: GTFS-Realtime vehicle-positions da SMTR, a cada 30 s, D-010) ou its (API JSON antiga)
+  GTFS_RT_URL      feed vehicle-positions (padrão: https://dados.mobilidade.rio/gtfs/realtime/onibus/vehicle-positions)
+  GTFS_ESTATICO_URL  GTFS estático atual, para route_id e trip_id (padrão: https://dados.mobilidade.rio/gtfs/schedule)
+  SMTR_API_URL     API JSON antiga, só com FONTE_AOVIVO=its (padrão: https://its.mobilidade.rio/v1/geolocalizacao/veiculos)
   REPLAY_INICIO    instante UTC do dado que o replay mostra quando a API sobe (padrão: 1º minuto + 15 min)
   FRONTEND_URL     origens liberadas no CORS, separadas por vírgula
   DATA_DIR         pasta dos dados (padrão: data/ na raiz do repo)
