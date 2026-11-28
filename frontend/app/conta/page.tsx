@@ -149,7 +149,7 @@ export default function MinhaRotina() {
             {editando === "nova" && <EditorRotina modo={modo} onSalvar={(r) => salvar([...rotinas, r])} onCancelar={() => setEditando(null)} />}
 
             {rotinas.length === 0 && editando === null && (
-              <div className="rounded-cartao border border-dashed border-azul-ceu bg-white p-6 text-center">
+              <div className="border-l-4 border-amarelo-sol py-2 pl-6">
                 <p className="text-lg font-semibold">Sua agenda está vazia</p>
                 <p className="mt-1 text-cinza-texto">Adicione o ônibus que você pega, por exemplo: segunda a sexta, 7h30, linha 371 no ponto da sua rua.</p>
                 <Botao variante="principal" tamanho="m" className="mt-4" onClick={() => setEditando("nova")}><Plus size={18} strokeWidth={1.5} aria-hidden="true" /> Adicionar trajeto</Botao>
@@ -160,7 +160,7 @@ export default function MinhaRotina() {
               {rotinas.map((r, i) => editando === i ? (
                 <li key={i}><EditorRotina inicial={r} modo={modo} onSalvar={(nova) => salvar(rotinas.map((x, j) => (j === i ? nova : x)))} onCancelar={() => setEditando(null)} /></li>
               ) : (
-                <li key={i} className="rounded-cartao bg-white shadow-sm p-5">
+                <li key={i} className="surge border-b-2 border-dashed border-azul-rio/25 py-6">
                   <div className="flex flex-wrap items-center gap-2">
                     {r.linha && <SeloLinha linha={r.linha} />}
                     <h3 className="font-semibold">{r.nome}</h3>
@@ -191,7 +191,7 @@ export default function MinhaRotina() {
             </ul>
           </section>
 
-          <section aria-labelledby="titulo-conta" className="rounded-cartao bg-white shadow-sm p-5">
+          <section aria-labelledby="titulo-conta" className="pt-2">
             <h2 id="titulo-conta" className="font-semibold">Sua conta</h2>
             <p className="mt-1 text-sm text-cinza-texto">
               {sessao?.user.email ? <>Entrou como <b className="text-azul-noite">{nome ? `${nome} · ` : ""}{sessao.user.email}</b>{cpf && <> · CPF <span className="font-mono">{cpf}</span></>}. </> : null}

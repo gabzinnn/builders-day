@@ -18,7 +18,7 @@ export function Consentimento({ onAceitar, onSair }: { onAceitar: () => Promise<
   }
 
   return (
-    <section aria-labelledby="titulo-consentimento" className="rounded-cartao bg-white shadow-sm p-6 sm:p-8">
+    <section aria-labelledby="titulo-consentimento" className="surge border-l-4 border-amarelo-sol py-2 pl-6">
       <h2 id="titulo-consentimento" className="flex items-center gap-2 text-xl font-semibold"><ShieldCheck size={22} strokeWidth={1.5} aria-hidden="true" className="text-azul-rio" /> Antes de começar</h2>
       <p className="mt-2 max-w-prose text-cinza-texto">Para montar a sua agenda, a gente guarda:</p>
       <ul className="mt-2 grid max-w-prose list-disc gap-1 pl-5">

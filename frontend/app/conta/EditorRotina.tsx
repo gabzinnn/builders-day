@@ -91,7 +91,7 @@ export function EditorRotina({ inicial, modo, onSalvar, onCancelar }: {
   }
 
   return (
-    <form onSubmit={salvar} className="grid gap-4 rounded-cartao bg-white p-5 shadow-md ring-2 ring-azul-rio sm:grid-cols-2 sm:p-6" aria-label={inicial ? `Editar ${inicial.nome}` : "Novo trajeto"}>
+    <form onSubmit={salvar} className="surge grid gap-5 border-l-4 border-amarelo-sol py-2 pl-5 sm:grid-cols-2 sm:pl-7" aria-label={inicial ? `Editar ${inicial.nome}` : "Novo trajeto"}>
       <label className="text-sm font-medium sm:col-span-2">Nome do trajeto
         <input className={campo} value={nome} onChange={(e) => setNome(e.target.value)} maxLength={40} placeholder="Ex.: Ida para o trabalho" />
       </label>
@@ -136,7 +136,7 @@ export function EditorRotina({ inicial, modo, onSalvar, onCancelar }: {
         </select>
       </label>
 
-      <fieldset className="rounded-p bg-nevoa p-4 sm:col-span-2">
+      <fieldset className="border-t-2 border-dashed border-azul-rio/25 pt-5 sm:col-span-2">
         <legend className="sr-only">Aviso por e-mail</legend>
         <label className="flex min-h-10 items-center gap-3 font-medium">
           <input type="checkbox" checked={avisar} onChange={(e) => setAvisar(e.target.checked)} className="size-5 accent-azul-rio" />

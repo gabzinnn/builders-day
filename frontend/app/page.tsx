@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft, ChevronRight, Info, MessageCircle } from "lucide-react";
+import { ArrowLeft, Info, MessageCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Botao } from "@/components/Botao";
 import { CabecalhoDaTela } from "@/components/CabecalhoDaTela";
@@ -96,18 +96,13 @@ export default function Passageiro() {
           </>
         ) : (
           <>
-            {/* O Bora como um balão de conversa: quem prefere falar em vez de preencher. */}
-            <button type="button" onClick={() => setTela("bora")} className="group mb-4 flex items-end gap-3 justify-self-start text-left">
-              <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-azul-rio text-white"><MessageCircle size={22} strokeWidth={1.5} /></span>
-              <span className="rounded-cartao rounded-bl-none bg-azul-rio px-4 py-3 text-white shadow-sm transition-colors group-hover:bg-azul-noite">
-                <b className="block">Prefere conversar? Fale com o Bora</b>
-                <span className="text-sm text-azul-claro">Diga pra onde vai, por texto ou por voz, e ele acha a rota.</span>
-              </span>
-              <ChevronRight size={20} strokeWidth={1.5} aria-hidden="true" className="mb-3 shrink-0 text-azul-rio transition-transform group-hover:translate-x-1 motion-reduce:transform-none" />
-            </button>
             <Origem local={origem} onLocal={setOrigem} onPorLinha={() => setTela("linha")} ultima={!origem} />
             {origem && <Destino local={destino} onLocal={setDestino} />}
             {origem && destino && modo && <Rotas origem={origem} destino={destino} modo={modo} agora={agora} onPorLinha={() => setTela("linha")} />}
+            <button type="button" onClick={() => setTela("bora")} className="group mt-2 inline-flex items-center gap-2 justify-self-start text-sm text-cinza-texto hover:text-azul-noite">
+              <MessageCircle size={18} strokeWidth={1.5} aria-hidden="true" className="text-azul-rio" />
+              Prefere conversar? <span className="font-semibold text-azul-rio underline-offset-4 group-hover:underline">Fale com o Bora</span>
+            </button>
           </>
         )}
       </div>
