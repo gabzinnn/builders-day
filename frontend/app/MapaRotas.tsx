@@ -11,7 +11,9 @@ type Lugar = { nome: string; lat: number; lng: number };
 // O mapa nunca é a única informação: o cartão da rota diz tudo isso em texto.
 export default function MapaRotas({ origem, destino, rota }: { origem: Lugar; destino: Lugar; rota: Rota }) {
   const e = rota.embarque, d = rota.desembarque;
-  const foco: [number, number][] = [[origem.lat, origem.lng], [destino.lat, destino.lng], ...rota.onibus.flatMap((o): [number, number][] => (o.lat !== undefined && o.lng !== undefined ? [[o.lat, o.lng]] : []))];
+  const [a, b] = rota.pernas;
+  const onibus = rota.pernas.flatMap((p) => p.onibus);
+  const foco: [number, number][] = [[origem.lat, origem.lng], [destino.lat, destino.lng], ...onibus.flatMap((o): [number, number][] => (o.lat !== undefined && o.lng !== undefined ? [[o.lat, o.lng]] : []))];
   const bolinha = (centro: [number, number], raio: number, preenchimento: string, borda: string, dica: string, fixa = false) => (
     <CircleMarker center={centro} radius={raio} pathOptions={{ color: cor(borda), weight: 3, fillColor: cor(preenchimento), fillOpacity: 1 }}
       eventHandlers={{ add: (e) => e.target.getElement()?.setAttribute("tabindex", "-1") }}>
@@ -22,16 +24,19 @@ export default function MapaRotas({ origem, destino, rota }: { origem: Lugar; de
     <MapContainer center={[origem.lat, origem.lng]} zoom={14} scrollWheelZoom={false} className="h-72 w-full sm:h-96" aria-label="Mapa da rota, de onde você está até o destino">
       <TileLayer attribution={ATRIBUICAO} url={TILES} />
       <Enquadrar pontos={foco} />
-      <Polyline positions={rota.trecho} pathOptions={{ color: cor("--azul-ceu"), weight: 6, opacity: 0.95, interactive: false }} />
+      {rota.pernas.map((p, i) => <Polyline key={p.shape_id} positions={p.trecho} pathOptions={{ color: cor(i === 0 ? "--azul-ceu" : "--azul-rio"), weight: 6, opacity: 0.95, interactive: false }} />)}
+      {b && a.desembarque.stop_id !== b.embarque.stop_id && <Polyline positions={[[a.desembarque.lat, a.desembarque.lng], [b.embarque.lat, b.embarque.lng]]} pathOptions={{ color: cor("--azul-noite"), weight: 3, dashArray: "2 8", interactive: false }} />}
       <Polyline positions={[[origem.lat, origem.lng], [e.lat, e.lng]]} pathOptions={{ color: cor("--azul-noite"), weight: 3, dashArray: "2 8", interactive: false }} />
       <Polyline positions={[[d.lat, d.lng], [destino.lat, destino.lng]]} pathOptions={{ color: cor("--azul-noite"), weight: 3, dashArray: "2 8", interactive: false }} />
       {bolinha([origem.lat, origem.lng], 9, "--amarelo-sol", "--azul-noite", "Você está aqui")}
       {bolinha([e.lat, e.lng], 8, "--azul-rio", "--branco", `Embarque: ${e.nome}`)}
+      {b && bolinha([a.desembarque.lat, a.desembarque.lng], 8, "--amarelo-sol", "--azul-noite", `Troca: desça em ${a.desembarque.nome}`)}
+      {b && a.desembarque.stop_id !== b.embarque.stop_id && bolinha([b.embarque.lat, b.embarque.lng], 8, "--azul-rio", "--branco", `Troca: pegue a ${b.servico} em ${b.embarque.nome}`)}
       {bolinha([d.lat, d.lng], 8, "--azul-noite", "--branco", `Desembarque: ${d.nome}`)}
       {bolinha([destino.lat, destino.lng], 10, "--vermelho-carioca", "--branco", "Seu destino", true)}
-      {rota.onibus.map((o) => o.lat !== undefined && o.lng !== undefined && (
-        <Marker key={o.id_veiculo} position={[o.lat, o.lng]} icon={pinoOnibus} keyboard title={`Ônibus ${o.id_veiculo}, chega ao seu ponto em ${Math.max(1, Math.round(o.minutos_ate_embarque))} minutos`}>
-          <Tooltip direction="top" offset={[0, -14]}>{`${Math.round(o.minutos_ate_embarque)} min até o seu ponto`}</Tooltip>
+      {rota.pernas.flatMap((p) => p.onibus.map((o) => ({ ...o, servico: p.servico }))).map((o) => o.lat !== undefined && o.lng !== undefined && (
+        <Marker key={o.id_veiculo} position={[o.lat, o.lng]} icon={pinoOnibus} keyboard title={`Ônibus ${o.servico} ${o.id_veiculo}, chega ao ponto de embarque em ${Math.max(1, Math.round(o.minutos_ate_embarque))} minutos`}>
+          <Tooltip direction="top" offset={[0, -14]}>{`${o.servico}: ${Math.round(o.minutos_ate_embarque)} min até o ponto`}</Tooltip>
         </Marker>
       ))}
     </MapContainer>

@@ -74,17 +74,23 @@ export async function buscarAvisos(servico: string, stopId: string) {
   return (await api.get<{ servico: string; modo: string; avisos: Aviso[] }>("/avisos", { params: { servico, stop_id: stopId } })).data.avisos;
 }
 
-// Rotas diretas (sem baldeação) da origem ao destino, com os ônibus que estão chegando (GET /previsao/rotas).
+// Rotas da origem ao destino com os ônibus que estão chegando (GET /previsao/rotas): diretas ou com uma troca de linha.
 export type Parada = { stop_id: string; nome: string; lat: number; lng: number; metros: number };
-export type OnibusDaRota = { id_veiculo: string; lat?: number; lng?: number; chega_embarque: string; minutos_ate_embarque: number; chega_destino: string; minutos_no_onibus: number; minutos_total: number };
+export type OnibusDaRota = {
+  id_veiculo: string; lat?: number; lng?: number; chega_embarque: string; minutos_ate_embarque: number;
+  chega_destino: string; minutos_no_onibus: number; minutos_total?: number; // minutos_total só nas rotas diretas; nas com troca vale o da rota
+};
+// Um trecho de ônibus: embarcar numa linha e descer. A rota direta tem uma perna; a com troca, duas.
+export type Perna = { servico: string; destino: string; shape_id: string; embarque: Parada; desembarque: Parada; trecho: [number, number][]; onibus: OnibusDaRota[] };
 export type Rota = {
-  servico: string; destino: string; shape_id: string; embarque: Parada; desembarque: Parada;
+  trocas: number; servico: string; destino: string; shape_id: string; embarque: Parada; desembarque: Parada;
   caminhada_m: number; minutos_total: number; trecho: [number, number][]; onibus: OnibusDaRota[];
+  pernas: Perna[]; troca?: { metros: number; espera_min: number };
 };
 
 export async function buscarRotas(origem: { lat: number; lng: number }, destino: { lat: number; lng: number }, modo: Modo) {
   const { data } = await api.get<{ rotas: Rota[] }>("/previsao/rotas", {
-    params: { origem_lat: origem.lat, origem_lng: origem.lng, destino_lat: destino.lat, destino_lng: destino.lng, modo },
+    params: { origem_lat: origem.lat, origem_lng: origem.lng, destino_lat: destino.lat, destino_lng: destino.lng, modo, baldeacao: true },
   });
   return data.rotas;
 }
