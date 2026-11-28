@@ -64,7 +64,7 @@ export function PorLinha({ modo, agora, origem: deOnde, destino: paraOnde }: { m
     if (!modo) return;
     buscarLinhas(modo).then(({ linhas, sugestao }) => {
       setLinhas(linhas);
-      if (sugerida.current) return;
+      if (sugerida.current || (deOnde && paraOnde)) return;   // com destino, quem escolhe a linha é a lista de sugeridas
       alvo.current = sugestao;
       setServico(sugestao?.servico ?? linhas[0] ?? "");
       setBusca(sugestao?.servico ?? linhas[0] ?? "");
@@ -76,6 +76,8 @@ export function PorLinha({ modo, agora, origem: deOnde, destino: paraOnde }: { m
       if (r.linhas.includes(buscaRef.current)) setServico(buscaRef.current);
     }).catch(() => {}), ATUALIZA_MS);
     return () => clearInterval(id);
+    // origem e destino não mudam enquanto a tela existe (a página remonta com outra key)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modo]);
 
   useEffect(() => {
@@ -83,7 +85,7 @@ export function PorLinha({ modo, agora, origem: deOnde, destino: paraOnde }: { m
     buscarSentidos(servico).then((s) => {
       // Abre no ponto pedido (sugestão do backend ou clique em outra linha), no sentido que passa por ele.
       const pedido = alvo.current?.servico === servico ? alvo.current : null;
-      alvo.current = null;
+      if (pedido) alvo.current = null;   // pedido de outra linha (chegou depois) continua esperando a vez dela
       const escolhido = s.find((x) => x.shape_id === pedido?.shape_id)
         ?? s.find((x) => x.pontos.some((p) => p.stop_id === pedido?.stop_id)) ?? s[0];
       setSentidos(s);
@@ -95,8 +97,7 @@ export function PorLinha({ modo, agora, origem: deOnde, destino: paraOnde }: { m
       const escolhidoStop = daSugestao ?? escolherPerto(escolhido) ?? pedidoNoSentido ?? escolhido?.pontos[0]?.stop_id ?? "";
       setStopId(escolhidoStop);
       const p = escolhido?.pontos.find((x) => x.stop_id === escolhidoStop);
-      if (buscarAoCarregar.current && escolhido && p) setConsulta({ servico, sentido: escolhido, ponto: p });
-      buscarAoCarregar.current = false;
+      if (buscarAoCarregar.current && pedido && escolhido && p) { setConsulta({ servico, sentido: escolhido, ponto: p }); buscarAoCarregar.current = false; }
     }).catch(falha);
   }, [servico]);
 

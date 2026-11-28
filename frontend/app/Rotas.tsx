@@ -94,6 +94,7 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
         <Mensagem tom="atencao" compacta className="mt-3">Não há ponto com essas linhas a poucos passos. Estas rotas pedem andar um pouco mais (até 1 km até o ponto ou 1,5 km até o destino).</Mensagem>
       )}
       {aPe}
+      <Botao variante="link" className="mt-1" onClick={onPorLinha}>Prefere escolher a linha? Ver as linhas que vão até lá</Botao>
       <div className="mt-3"><Segmentado rotulo="Ordenar as rotas" opcoes={CRITERIOS} valor={criterio} onMudar={setCriterio} /></div>
 
       {mapa && (
