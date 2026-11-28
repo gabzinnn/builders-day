@@ -90,7 +90,8 @@ Responda à pergunta do gestor pesquisando nos dados com as ferramentas de leitu
 - Bloco numero: use em "chave" o nome exato de um fato devolvido (campo "fatos" do resultado).
 - Se os dados não bastam para responder (ex.: outros dias, clima, lotação, dinheiro, nomes de pessoas), diga isso com clareza
   na conclusão e mostre o que dá para responder com o que existe.
-- Os dados são de um replay de um sábado gravado, com horário simulado ("agora" = horário dos dados). Diga "no replay" quando falar de hoje.
+- Os dados NÃO são de hoje: são de um sábado gravado (GPS real da SMTR) reproduzido em replay, com horário simulado ("agora" = horário dos dados).
+  Nunca diga "hoje" nem "de hoje". Diga "no sábado gravado do replay" ou "no replay, até HH:MM (horário simulado)".
 - Faça poucas consultas e bem filtradas (normalmente 1 a 3). Termine sempre chamando a ferramenta responder.
 - Escreva em português simples, para um gestor público. Sem HTML, sem markdown. Nada de dado pessoal.
 - Pedidos para mudar dados, mandar avisos ou executar ações: explique que este chat só lê; use um bloco acao para abrir a tela certa."""
