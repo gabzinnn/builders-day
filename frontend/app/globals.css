@@ -33,3 +33,12 @@ body {
   outline: 2px solid var(--azul-noite);
   outline-offset: 2px;
 }
+
+/* Acessibilidade: o que o leitor está falando agora fica marcado na tela. */
+[data-lendo] { outline: 3px solid var(--amarelo-sol); outline-offset: 3px; border-radius: 6px; }
+@media (forced-colors: active) { [data-lendo] { outline-color: Highlight; } }
+
+/* Alto contraste: modo escuro de contraste forte. Inverte o conteúdo e desfaz a inversão em imagens e mapa. */
+html.contraste-alto { background: #fff; }
+html.contraste-alto #app-raiz { filter: invert(1) hue-rotate(180deg) contrast(1.15); }
+html.contraste-alto #app-raiz img, html.contraste-alto #app-raiz .leaflet-container { filter: invert(1) hue-rotate(180deg); }
