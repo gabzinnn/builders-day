@@ -108,7 +108,7 @@ export function Bora({ modo, agora }: { modo: Modo; agora: number | undefined })
               <Botao onClick={() => { setPosicao(undefined); setAvisoLocal(undefined); }}>Deixar de usar</Botao>
             </div>
           ) : (
-            <BotaoLocalizacao onPosicao={setPosicao} aviso={avisoLocal} onAviso={setAvisoLocal} dica="Vai junto com a pergunta e não fica guardada. Sem isso, diga de onde sai." />
+            <BotaoLocalizacao onPosicao={setPosicao} aviso={avisoLocal} onAviso={setAvisoLocal} />
           )}
         </div>
         <PreferenciasDoBora prefs={prefs} onMudar={(p) => { setPrefs(p); guardarPreferencias(p); }} onApagar={apagarTudo} />
