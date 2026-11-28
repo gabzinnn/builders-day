@@ -111,3 +111,22 @@ def test_ao_vivo_pelo_gtfs_realtime():
     vivo.ingere(M + 60, [tradutor.registro(v) for v in gtfsrt.veiculos(foto(M + 40, 500))[1]])
     assert p.servico["V1"] == "L1" and p.gps["V1"][-1][3] == "S1"
     assert abs(p.preve("V1", "P2", M + 70) - (M + 40 + 60 + 120)) < 2
+
+
+def test_publica_trip_updates_gtfs_realtime():
+    """Nosso feed: cada ônibus com posição vira um TripUpdate com a chegada prevista nos pontos à frente."""
+    from app.previsao import gtfsrt
+    p = Previsor({"shapes": {"S1": gtfs["S1"][0]}, "pontos": {"S1": pts}, "perfis": treina(gtfs, chegadas),
+                  "catalogo": {"nomes": {}, "linhas": {"L1": {"S1": "Fim"}}}})
+    lon_v = lambda m: -43.2 + m / 102500
+    p.gps["V1"] = [(1990, -22.9, lon_v(400), "S1", 1980), (2000, -22.9, lon_v(500), "S1", 1980)]
+    p.servico["V1"] = "L1"
+    lista = gtfsrt.previsoes(p, 2030)
+    assert [s for s, _ in lista[0]["paradas"]] == ["P1", "P2", "P3"]
+    assert abs(dict(lista[0]["paradas"])["P2"] - (2000 + 60 + 120)) < 2
+    msg = gtfsrt.campos(gtfsrt.trip_updates(lista, 2030, {"L1": "OL1"}))
+    assert gtfsrt.campos(msg[1][0])[3] == [2030]                            # header.timestamp
+    tu = gtfsrt.campos(gtfsrt.campos(msg[2][0])[3][0])                      # entity.trip_update
+    assert gtfsrt.campos(tu[1][0])[5] == [b"OL1"] and gtfsrt.campos(tu[3][0])[1] == [b"V1"]
+    stu = gtfsrt.campos(tu[2][1])                                           # 2º ponto: P2
+    assert stu[4] == [b"P2"] and gtfsrt.campos(stu[2][0])[2] == [dict(lista[0]["paradas"])["P2"]]
