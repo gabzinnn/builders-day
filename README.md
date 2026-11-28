@@ -141,7 +141,7 @@ GPS (replay ou ao vivo)
 | Revisor da triagem | **Gemini 3.5 Flash-Lite**, um modelo diferente do da triagem; com Claude, Claude Haiku 5.5 |
 | Bora e Pergunte aos dados | Gemini 3.5 Flash-Lite (ou Claude Haiku 5.5) |
 
-O modelo que respondeu fica gravado em cada triagem e em cada linha de `decisoes.csv`. O provedor é trocável por uma variável (`backend/app/llm.py`, [D-014](docs/decisoes.md)): trocamos para o Gemini no meio do evento, quando o crédito da Anthropic acabou, sem mudar o fluxo. `GET /` da API mostra qual provedor está ativo.
+O modelo que respondeu fica gravado em cada triagem e em cada linha do CSV de decisões. O provedor é trocável por uma variável (`backend/app/llm.py`, [D-014](docs/decisoes.md)): trocamos para o Gemini no meio do evento, quando o crédito da Anthropic acabou, sem mudar o fluxo. `GET /` da API mostra qual provedor está ativo.
 
 ### Por que é agêntico e não "IA que escreve texto"
 
@@ -174,8 +174,7 @@ Por horizonte: até 5 min, 97,2%; de 5 a 10 min, 81,1%; de 10 a 20 min, 63,0%. A
 
 **Triagem (Nível 3)**
 
-> **A PREENCHER (Gabriel), depois da sessão de decisões no `/operador`:**
-> Concordância entre IA e operadora em `<N>` decisões: `<X>%` (meta da Prefeitura: 85%). Fonte: `GET /operador/concordancia`.
+A concordância entre a recomendação da IA e a decisão da operadora é medida pelo próprio produto (`GET /operador/concordancia`) conforme as decisões são registradas no `/operador`. Ainda não temos decisões suficientes para publicar um percentual, então não citamos número aqui (meta da Prefeitura: 85%).
 
 ## Entregas
 
@@ -183,10 +182,8 @@ Por horizonte: até 5 min, 97,2%; de 5 a 10 min, 81,1%; de 10 a 20 min, 63,0%. A
 | --- | --- | --- |
 | [`entregas/previsoes-caso-principal.csv`](entregas/previsoes-caso-principal.csv) | 42.480 pedidos, todos respondidos | pronto |
 | [`entregas/previsoes-caso-adicional.csv`](entregas/previsoes-caso-adicional.csv) | 226 pedidos, todos respondidos | pronto |
-| `entregas/eventos.csv` | Eventos do detector no replay, colunas oficiais (`GET /operador/exportar/eventos.csv`) | **a preencher** |
-| `entregas/decisoes.csv` | Decisões humanas sobre os alertas triados, colunas oficiais (`GET /operador/exportar/decisoes.csv`) | **a preencher** |
 
-Os eventos provocados pelo modo caos são demonstração e ficam fora dos CSVs.
+Os eventos e as decisões saem em CSV pelos endpoints `GET /operador/exportar/eventos.csv` e `GET /operador/exportar/decisoes.csv` (com login de operador). Os eventos do modo caos são demonstração e ficam fora.
 
 ## Rodar localmente
 
