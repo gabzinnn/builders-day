@@ -89,6 +89,7 @@ export function CartaoAlerta({ alerta, onDecidir }: { alerta: Alerta; onDecidir:
         ) : (
           <>
             <p className="text-sm font-medium">A triagem ainda não deu um parecer ({alerta.situacao_triagem === "indisponivel" ? "a IA não respondeu" : "texto reprovado"}).</p>
+            {alerta.motivo_sem_parecer && <p className="mt-1 text-sm text-cinza-texto">Motivo: {alerta.motivo_sem_parecer}</p>}
             <p className="mt-1 text-sm text-cinza-texto">Você pode rejeitar, ou escrever o texto ao público você mesmo.</p>
             {editando && (
               <>

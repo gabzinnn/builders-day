@@ -7,12 +7,14 @@ import json
 import os
 
 import anthropic
+
+from app import llm
 from pydantic import ValidationError
 
 from app.triagem import ferramentas
 from app.triagem.modelos import SCHEMA_REVISAO, Evento, Parecer, Passo, Revisao
 
-MODELO_REVISOR = os.getenv("MODELO_REVISOR", "claude-haiku-5-5")
+MODELO_REVISOR = llm.modelo("revisor")   # diferente da triagem nos dois provedores (app/llm.py)
 MAX_FERRAMENTAS = 4
 FORCA_PARA_CHAMAR_HUMANO = 0.6
 
@@ -40,10 +42,10 @@ def revisar(evento: Evento, parecer: Parecer, fontes: ferramentas.Fontes, client
     mensagens = [{"role": "user", "content": "Revise esta triagem:\n" + json.dumps(pedido, ensure_ascii=False)}]
     passos: list[Passo] = []
     indisponivel = Revisao(modelo_revisor=MODELO_REVISOR, situacao="indisponivel", passos=passos)
-    if cliente is None and not (os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN")):
+    if cliente is None and llm.motivo_indisponivel():
         return indisponivel
     try:
-        cliente = cliente or anthropic.Anthropic(timeout=30.0, max_retries=1)
+        cliente = cliente or llm.cliente(timeout=30.0)
         resposta = ferramentas.investigar(lambda m, sem: _chamar(cliente, m, sem), mensagens, fontes,
                                           passos, [], MAX_FERRAMENTAS)
     except anthropic.AnthropicError as e:
