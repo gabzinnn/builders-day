@@ -15,6 +15,10 @@ import urllib.request
 from app.config import DATA_DIR
 
 
+class ContaIndisponivel(Exception):
+    """O banco das contas não respondeu (ex.: migração 002 não aplicada ou Supabase fora do ar)."""
+
+
 def _agora(): return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
@@ -31,9 +35,13 @@ class Contas:
         req = urllib.request.Request(self.url + caminho, method=metodo, data=None if corpo is None else json.dumps(corpo).encode(),
                                      headers={"apikey": self.chave, "Authorization": f"Bearer {self.chave}",
                                               "Content-Type": "application/json", "Prefer": prefer})
-        with urllib.request.urlopen(req, timeout=10) as r:
-            dados = r.read()
-            return json.loads(dados) if dados else None
+        try:
+            with urllib.request.urlopen(req, timeout=10) as r:
+                dados = r.read()
+                return json.loads(dados) if dados else None
+        except (urllib.error.URLError, TimeoutError) as e:   # HTTPError é URLError
+            print("contas: Supabase falhou:", repr(e)[:300])
+            raise ContaIndisponivel() from e
 
     def _filtro(self, user_id): return "/rest/v1/contas_passageiro?user_id=eq." + urllib.parse.quote(user_id)
 

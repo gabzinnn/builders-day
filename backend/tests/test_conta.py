@@ -63,3 +63,14 @@ def test_sem_login_nega(tmp_path, monkeypatch):
     monkeypatch.setenv("SUPABASE_URL", "https://exemplo.supabase.co"); monkeypatch.setenv("SUPABASE_ANON_KEY", "x")
     c, api = montar(tmp_path); api.dependency_overrides.clear()
     assert c.get("/conta").status_code == 401
+
+
+def test_banco_fora_responde_503_e_nao_500(tmp_path):
+    from app.conta import ContaIndisponivel
+    from app.main import conta_indisponivel
+    c, api = montar(tmp_path)
+    api.add_exception_handler(ContaIndisponivel, conta_indisponivel)
+    def falha(*a, **k): raise ContaIndisponivel()
+    api.state.contas.ler = falha
+    r = c.get("/conta")
+    assert r.status_code == 503 and "indisponíveis" in r.json()["detail"]
