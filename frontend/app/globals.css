@@ -1,0 +1,35 @@
+@import "tailwindcss";
+@import "../identidade/tokens.css";
+
+/* Liga os tokens da identidade às classes do Tailwind. Não repita hex aqui. */
+@theme inline {
+  --color-azul-rio: var(--azul-rio);
+  --color-azul-ceu: var(--azul-ceu);
+  --color-azul-noite: var(--azul-noite);
+  --color-vermelho-carioca: var(--vermelho-carioca);
+  --color-amarelo-sol: var(--amarelo-sol);
+  --color-nevoa: var(--nevoa);
+  --color-linha: var(--linha);
+  --color-cinza-texto: var(--cinza-texto);
+  --color-azul-claro: var(--azul-claro);
+  --color-no-horario: var(--no-horario);
+  --color-no-horario-fundo: var(--no-horario-fundo);
+  --color-atencao: var(--atencao);
+  --color-atencao-fundo: var(--atencao-fundo);
+  --color-critico: var(--critico);
+  --color-critico-fundo: var(--critico-fundo);
+  --font-sans: var(--font-public-sans), var(--fonte);
+  --font-mono: var(--font-plex-mono), var(--fonte-dados);
+  --radius-p: var(--raio-p);
+  --radius-cartao: var(--raio);
+}
+
+body {
+  background: var(--nevoa);
+  color: var(--azul-noite);
+}
+
+:focus-visible {
+  outline: 2px solid var(--azul-noite);
+  outline-offset: 2px;
+}
