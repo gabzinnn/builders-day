@@ -36,4 +36,5 @@ Em 28/11/2026: **135 testes, ~5 s, 84% de cobertura**.
 | Planejador de rotas (diretas e com troca) | `test_rotas.py` |
 | Bora (agente do cidadão) com cliente falso | `test_bora.py` |
 | Conta do passageiro e agenda (inclui envio pelo Brevo e Resend com cliente HTTP falso) | `test_conta.py`, `test_agenda.py` |
+| E-mail de aviso em HTML na identidade visual (escape, botão, rodapé, multipart com texto simples) | `test_email_html.py` |
 | Modo caos (cenário sintético para a demonstração) | `test_caos.py` |

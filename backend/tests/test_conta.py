@@ -72,7 +72,7 @@ def test_testar_aviso(tmp_path, monkeypatch):
     assert c.post("/conta/rotinas/0/teste").status_code == 503          # sem chave do e-mail: avisa, não finge
     monkeypatch.setenv("RESEND_API_KEY", "teste")
     enviados = []
-    monkeypatch.setattr(conta, "enviar_email", lambda para, assunto, texto: enviados.append((para, assunto)))
+    monkeypatch.setattr(conta, "enviar_email", lambda para, assunto, texto, **k: enviados.append((para, assunto)))
     api.state.contas.email = lambda uid: "pessoa@exemplo.com"
     assert c.post("/conta/rotinas/5/teste").status_code == 404
     r = c.post("/conta/rotinas/0/teste").json()
