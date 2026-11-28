@@ -33,6 +33,7 @@ Quando surgir uma regra nova (por exemplo: "toda previsão é gravada em UTC com
 - Regra de pastas → [estrutura-de-pastas.md](estrutura-de-pastas.md)
 - Regra de segurança ou dados pessoais → [seguranca-lgpd.md](seguranca-lgpd.md)
 - Regra de acessibilidade → [acessibilidade.md](acessibilidade.md)
+- Regra de tela, componente ou chamada à API no frontend → [frontend/](frontend/README.md)
 - Decisão de arquitetura → [decisoes.md](decisoes.md)
 
 Se a regra não cabe em nenhum, pergunte ao Gabriel onde colocar antes de criar um arquivo novo.

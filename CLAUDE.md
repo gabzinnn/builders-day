@@ -66,6 +66,7 @@ Detalhes em [docs/estrutura-de-pastas.md](docs/estrutura-de-pastas.md).
 | [docs/estrutura-de-pastas.md](docs/estrutura-de-pastas.md) | Onde cada coisa fica |
 | [docs/seguranca-lgpd.md](docs/seguranca-lgpd.md) | Segredos, guards nos endpoints, dados pessoais |
 | [docs/acessibilidade.md](docs/acessibilidade.md) | Uso por pessoas cegas ou com baixa visão, leitura em voz |
+| [docs/frontend/](docs/frontend/README.md) | Guia do frontend: identidade visual, responsivo, componentes, axios, segurança, checklist de PR |
 | [docs/decisoes.md](docs/decisoes.md) | Registro das decisões grandes (stack, arquitetura) |
 | [docs/desafio/](docs/desafio/README.md) | Contexto completo do problema e das regras do evento |
 

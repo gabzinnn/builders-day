@@ -7,7 +7,8 @@ builders-day/
 ├── .env.example         lista das variáveis de ambiente, sem valores reais
 ├── .githooks/           hooks do Git versionados (ver gitflow.md)
 ├── docs/                regras e decisões
-│   └── desafio/         contexto completo do problema e do evento
+│   ├── desafio/         contexto completo do problema e do evento
+│   └── frontend/        guia para quem faz a parte visual
 ├── frontend/            tudo o que roda no navegador
 ├── backend/             API, previsão, detector de eventos, agente de triagem
 ├── entregas/            os CSVs que o evento pede (a criar)
