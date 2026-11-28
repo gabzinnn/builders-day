@@ -11,6 +11,8 @@ node_modules/
 .next/
 dist/
 __pycache__/
+.coverage
+htmlcov/
 *.pyc
 .venv/
 venv/

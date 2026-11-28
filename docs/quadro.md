@@ -20,3 +20,4 @@ Uma pessoa por área. Antes de criar uma branch, olhe aqui e no GitHub (ver "Ant
 | Deploy | gaabrielpereiraa | `chore/modelo-versionado` | | Railway e Vercel publicam sozinhos da `main`; modelo versionado (D-004) |
 | Debug geral do produto no ar (passageiro e operador) | gaabrielpereiraa | `fix/abre-no-replay-sem-gps` | #38 | tela abre no replay quando a API da SMTR não manda GPS; falta a ANTHROPIC_API_KEY no Railway (triagem indisponível no ar) |
 | Provedor de IA trocável (Claude ou Gemini) para triagem, revisor, Bora e Prefeitura | gabzinnn | `feat/llm-gemini` | | `backend/app/llm.py` (D-014); Gabriel põe `GEMINI_API_KEY` e `LLM_PROVIDER=gemini` no Railway |
+| Testes do backend: dependências de dev, pytest com cobertura, testes de GTFS-rt, guards e rotas, CI no GitHub Actions | gabzinnn | `chore/testes-backend` | | em PR (docs/testes.md) |
