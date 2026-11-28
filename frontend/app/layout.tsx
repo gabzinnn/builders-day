@@ -7,7 +7,7 @@ import { Rodape } from "@/components/Rodape";
 import "./globals.css";
 
 const publicSans = Public_Sans({ variable: "--font-public-sans", subsets: ["latin"] });
-const plexMono = IBM_Plex_Mono({ variable: "--font-plex-mono", subsets: ["latin"], weight: ["500"] });
+const plexMono = IBM_Plex_Mono({ variable: "--font-plex-mono", subsets: ["latin"], weight: ["500", "700"] });
 
 export const metadata: Metadata = {
   title: "No Ponto · Quando o ônibus chega",

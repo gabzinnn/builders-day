@@ -46,3 +46,20 @@ body {
 html.contraste-alto { background: #fff; }
 html.contraste-alto #app-raiz { filter: invert(1) hue-rotate(180deg) contrast(1.15); }
 html.contraste-alto #app-raiz img, html.contraste-alto #app-raiz .leaflet-container { filter: invert(1) hue-rotate(180deg); }
+
+/* Letreiro do topo (CabecalhoDaTela): o título entra rolando, como a troca de destino num letreiro de ônibus.
+   Uma vez só, ao abrir a tela; quem pediu menos movimento no sistema não vê a animação. */
+@keyframes letreiro-entra {
+  0% { transform: translateY(110%); opacity: 0; }
+  60% { opacity: 1; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+@keyframes letreiro-acende {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.letreiro-linha { animation: letreiro-entra 700ms steps(7, end) both; }
+.letreiro-acende { animation: letreiro-acende 500ms ease-out 650ms both; }
+@media (prefers-reduced-motion: reduce) {
+  .letreiro-linha, .letreiro-acende { animation: none; }
+}
