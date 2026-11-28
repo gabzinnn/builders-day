@@ -1,15 +1,25 @@
 import axios from "axios";
 import { alertasExemplo, PREVIEW } from "./preview";
+import { supabase } from "./supabase";
 import type { Alerta, Decisao } from "./tipos";
 
 // Único lugar que fala com o backend (docs/frontend/api.md).
 export const api = axios.create({ baseURL: process.env.NEXT_PUBLIC_API_URL, timeout: 15_000 });
 
+// Rotas do operador exigem o token do login (Supabase Auth); o guard do backend confere.
+api.interceptors.request.use(async (config) => {
+  const token = (await supabase?.auth.getSession())?.data.session?.access_token;
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
 api.interceptors.response.use(
   (resposta) => resposta,
   (erro) => {
     const status = erro.response?.status;
-    if (status === 429) erro.mensagem = "Muitas consultas. Tente de novo em instantes.";
+    if (status === 401) erro.mensagem = "Sua sessão expirou. Entre de novo.";
+    else if (status === 403) erro.mensagem = "Esta conta não tem acesso de operador.";
+    else if (status === 429) erro.mensagem = "Muitas consultas. Tente de novo em instantes.";
     else if (status === 404) erro.mensagem = erro.response?.data?.detail ?? "Não encontrado.";
     else erro.mensagem = "Não foi possível falar com o servidor. Tente de novo.";
     console.error(erro);
@@ -45,10 +55,11 @@ export async function buscarChegadas(stopId: string, modo: Modo) {
   return (await api.get<ChegadasNoPonto>("/previsao/ponto", { params: { stop_id: stopId, limite: 30, modo } })).data;
 }
 
-// Operador (Níveis 2 e 3). Rotas ainda não existem no backend; formato esperado em lib/tipos.ts.
+// Operador (Níveis 2 e 3). Exigem login; formato em lib/tipos.ts.
 export async function buscarAlertas(): Promise<Alerta[]> {
   if (PREVIEW) return alertasExemplo;
-  return (await api.get<Alerta[]>("/eventos")).data;
+  // ponytail: o cartão ainda não sabe mostrar alerta sem parecer da triagem (triagem null); mostrar quando o cartão aceitar.
+  return (await api.get<Alerta[]>("/eventos")).data.filter((a) => a.triagem);
 }
 
 export async function registrarDecisao(idEvento: string, decisao: Decisao, textoFinal: string): Promise<void> {

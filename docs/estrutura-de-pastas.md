@@ -49,6 +49,7 @@ backend/                  FastAPI
 │   ├── previsao/         lógica do Nível 1
 │   ├── eventos/          detector por regras do Nível 2
 │   └── triagem/          agente com Claude do Nível 3
+├── migrations/           SQL do banco no Supabase, em ordem (001_..., 002_...), sempre com RLS
 ├── scripts/              gerar CSVs de entrega, pré-processar dados
 ├── tests/
 └── requirements.txt
