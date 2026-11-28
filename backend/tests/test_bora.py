@@ -145,3 +145,9 @@ def test_promessa_sem_consultar_volta_para_usar_as_ferramentas():
                         final("A 371 chega na Praça Seca em cerca de 4 minutos.", [OPCAO])], mensagem="como está a linha 371 agora?")
     assert r["situacao"] == "ok" and [p.ferramenta for p in r["passos"]] == ["rotas_diretas"]
     assert any("só prometeu" in str(m["content"]) for m in cliente.pedidos[1]["messages"])
+
+
+def test_motivo_aparece_quando_a_ia_falha():
+    import anthropic
+    r, _ = rodar([anthropic.APIConnectionError(request=None)])
+    assert r["situacao"] == "indisponivel" and r["motivo"].startswith("APIConnectionError")
