@@ -55,7 +55,7 @@ A memória do projeto é de todos. Cada pessoa usa o seu Claude, e a memória de
 
 ## 5. Commits, branches e push
 
-- Todo trabalho segue o [gitflow.md](gitflow.md): branch por tarefa, PR (quem abriu pode fazer o merge), nada direto na `main`.
+- Todo trabalho segue o [gitflow.md](gitflow.md): branch por tarefa, PR com merge feito pelo próprio Claude por padrão, nada direto na `main`.
 - Commit e push só quando a pessoa pedir.
 - Antes de commitar: o código roda? Não tem segredo no diff (`git diff --staged`)?
 

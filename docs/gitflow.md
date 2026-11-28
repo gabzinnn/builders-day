@@ -84,7 +84,9 @@ gh pr create --base main --fill
 - Ao começar uma tarefa, crie a branch certa a partir da `main` atualizada. Nunca trabalhe na `main`.
 - **Antes de todo push, olhe o remoto** (`git fetch` e `git log --all`). Se já tiver trabalho de outra pessoa na mesma branch ou nos mesmos arquivos, integre por rebase. Nunca sobrescreva. Na dúvida, pare e pergunte.
 - Commit e push só quando a pessoa pedir.
-- Abra o PR com `gh pr create --base main`. O Claude só faz o merge se a pessoa pedir, e sempre com `gh pr merge --squash --delete-branch`.
+- Abra o PR com `gh pr create --base main`.
+- **Merge por padrão** (decisão do Gabriel, 28/11, porque o time ainda tem pouca experiência com Git): logo depois de abrir o PR, o Claude confere o diff, vê que nada quebrou (o build passa, se for código) e faz o merge sozinho, sem esperar a pessoa pedir, com `gh pr merge --squash --delete-branch`. Depois avisa a pessoa com o link do PR.
+- **Não faça o merge** e chame o Gabriel quando o PR precisar da aprovação dele (stack, estrutura de pastas, formato de CSV de entrega, regra dos `.md`), quando houver conflito que você não entende, ou quando o build quebrar.
 - Se a tarefa exigir mudar uma regra dos `.md`, pare e avise a pessoa, que pergunta ao Gabriel.
 
 ## Memória do projeto depois do pull
