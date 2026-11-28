@@ -244,5 +244,5 @@ export const admin = {
   saude: async () => (await api.get<Saude>("/admin/saude")).data,
   boletim: async () => (await api.get<ModoDados & { texto: string; numeros: Record<string, number> }>("/admin/boletim")).data,
   perguntas: async () => (await api.get<{ perguntas: string[] }>("/admin/chat/perguntas")).data.perguntas,
-  perguntar: async (pergunta: string) => (await api.post<RespostaChat>("/admin/chat", { pergunta }, { timeout: 45_000 })).data,
+  perguntar: async (pergunta: string) => (await api.post<RespostaChat>("/admin/chat", { pergunta }, { timeout: 60_000 })).data,
 };
