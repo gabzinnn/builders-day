@@ -112,3 +112,61 @@ def baixa():
         with open(os.path.join(CACHE, "vehicle-positions.pb"), "wb") as f: f.write(dados)
     except OSError: pass
     return dados
+
+
+# ---------- publicar o nosso feed: Trip Updates com as nossas previsões ----------
+
+def _var(n):
+    out = bytearray()
+    while True:
+        b = n & 0x7F; n >>= 7
+        if n: out.append(b | 0x80)
+        else: out.append(b); return bytes(out)
+
+
+def codifica(campos):
+    """Inverso de `campos`: [(número, valor)] vira protobuf. int (varint), str, bytes ou lista (submensagem)."""
+    out = bytearray()
+    for num, v in campos:
+        if v is None: continue
+        if isinstance(v, list): v = codifica(v)
+        if isinstance(v, str): v = v.encode()
+        if isinstance(v, bytes): out += _var(num << 3 | 2) + _var(len(v)) + v
+        else: out += _var(num << 3) + _var(int(v))
+    return bytes(out)
+
+
+PONTOS_POR_VIAGEM = 12   # próximos pontos de cada ônibus no feed (~20 a 30 min à frente)
+
+
+def previsoes(p, T, k=PONTOS_POR_VIAGEM):
+    """[{id_veiculo, servico, shape_id, paradas: [(stop_id, chegada)]}] de cada ônibus com posição em T.
+    Só dado disponível em T, mesmo cálculo da tela (`Previsor.preve`)."""
+    out = []
+    for v in sorted(p.gps):
+        pos = p.posicao(v, T)
+        if pos is None: continue
+        s, traj = pos
+        paradas = []
+        for sid, _ in [q for q in p.pontos[s] if q[1] > traj[-1][1] + 30][:k]:
+            t = p.preve(v, sid, T)
+            if t is not None: paradas.append((sid, int(round(t))))
+        if paradas: out.append({"id_veiculo": v, "servico": p.servico.get(v, ""), "shape_id": s, "paradas": paradas})
+    return out
+
+
+def trip_updates(lista, T, route_de):
+    """FeedMessage GTFS-realtime (Trip Updates) em bytes. `route_de`: linha -> route_id do GTFS estático.
+    A viagem vai identificada por route_id + veículo (o GPS quase nunca traz um trip_id que bata com o GTFS)."""
+    entidades = []
+    for i, x in enumerate(lista):
+        trip = [(5, route_de.get(x["servico"]))]
+        stu = [(2, [(4, sid), (2, [(2, t)])]) for sid, t in x["paradas"]]   # StopTimeUpdate: stop_id + arrival.time
+        tu = [(1, trip)] + stu + [(3, [(1, x["id_veiculo"])]), (4, int(T))]
+        entidades.append((2, [(1, f"{x['id_veiculo']}"), (3, tu)]))
+    return codifica([(1, [(1, "2.0"), (2, 0), (3, int(T))])] + entidades)   # header: versão, FULL_DATASET, horário
+
+
+def route_por_linha():
+    """Linha (ex.: 636) -> route_id do GTFS estático (ex.: O0636AAA0A)."""
+    with open(LINHAS, encoding="utf-8") as f: return {linha: rid for rid, linha in json.load(f).items()}

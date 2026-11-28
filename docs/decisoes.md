@@ -2,6 +2,13 @@
 
 Toda decisão grande fica aqui, da mais nova para a mais antiga. Formato: data, decisão, motivo, quem aprovou.
 
+## D-009 · Publicamos o nosso feed GTFS-realtime (Trip Updates) · 28/11/2026
+
+**Decisão:** `GET /previsao/gtfs-rt/trip-updates` publica as nossas previsões no padrão GTFS-realtime (Trip Updates, protobuf). Cada ônibus com posição vira um TripUpdate com `route_id` do GTFS estático, o veículo e a chegada prevista (`arrival.time`) nos próximos 12 pontos. `?formato=json` mostra o mesmo conteúdo legível. O feed é refeito no máximo a cada 30 s (cache em memória) e usa o mesmo cálculo da tela (`Previsor.preve`). No replay o horário do feed é o simulado (o JSON diz `simulado: true`).
+**Motivo:** bônus do desafio (feed GTFS-realtime) e a Prefeitura não publica `trip-updates` (404): com isso, apps como Moovit e Google Maps poderiam ler a nossa previsão. Só leitura e sem dado pessoal (veículo, linha, ponto e horário).
+**Limite conhecido:** sem `trip_id`, porque o GPS quase nunca traz um que bata com o GTFS; a viagem é identificada por `route_id` + veículo. Montar o feed da rede inteira leva ~2,5 s com o trânsito já calculado.
+**Aprovado por:** proposto na thread do ao vivo (28/11/2026); o Gabriel confirma no merge.
+
 ## D-008 · Modo ao vivo pelo GTFS-Realtime da SMTR · 28/11/2026
 
 **Decisão:** o modo ao vivo lê o feed GTFS-Realtime `vehicle-positions` (https://dados.mobilidade.rio/gtfs/realtime/onibus/vehicle-positions) no lugar da API JSON antiga (`its.mobilidade.rio`), que caiu. Uma consulta a cada 30 s, nunca mais rápido, e a última foto fica salva em `DATA_DIR/aovivo/`. O protobuf é lido por um decodificador pequeno em `backend/app/previsao/gtfsrt.py` (sem dependência nova). A linha sai do `route_id` pelo `routes.txt` do GTFS do desafio (`backend/modelo/linhas-por-route-id.json`), completado pelo GTFS estático atual da SMTR (baixado uma vez no início, guardado por 1 dia). O traçado sai do `trip_id` quando o modelo conhece aquele `shape_id`; senão é deduzido pela posição, como já fazíamos (`infere_shape`). A API antiga continua como alternativa com `FONTE_AOVIVO=its`.
