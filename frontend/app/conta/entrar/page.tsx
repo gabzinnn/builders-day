@@ -64,7 +64,7 @@ export default function EntrarConta() {
     setEnviando(true);
     const email = campos.email.trim(), password = campos.senha;
     const { data, error } = criar
-      ? await supabase.auth.signUp({ email, password, options: { data: { nome: limparNome(campos.nome), cpf: soDigitos(campos.cpf) } } })
+      ? await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/conta/`, data: { nome: limparNome(campos.nome), cpf: soDigitos(campos.cpf) } } })
       : await supabase.auth.signInWithPassword({ email, password });
     setEnviando(false);
     if (error) return setErro(motivo(error.message, criar));
