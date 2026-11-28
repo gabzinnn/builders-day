@@ -10,6 +10,7 @@ nunca vai para o modelo: ele só vê "minha_posicao". Preferências vêm do nave
 import bisect
 import json
 import os
+import re
 import time
 import unicodedata
 import urllib.parse
@@ -28,6 +29,8 @@ MAX_FERRAMENTAS = 7
 LIMITE_RESPOSTA = 400
 MAX_POR_HORA = int(os.getenv("BORA_MAX_POR_HORA", "300"))   # teto global de chamadas à IA (custo)
 _chamadas: list[float] = []
+# Resposta que só promete consultar, sem ter consultado nada: o modelo encerrou cedo e volta para usar as ferramentas.
+PROMESSA = re.compile(r"vou (consultar|verificar|checar|buscar|olhar)|um momento|aguarde|só um instante", re.IGNORECASE)
 
 SISTEMA = """Você é o Bora, assistente de ônibus da Prefeitura do Rio, para qualquer cidadão, inclusive cego.
 Converse como um app de mapas: ajude a ir de um lugar a outro, diga quando o ônibus chega num ponto, explique
@@ -52,6 +55,8 @@ proximos_onibus, info_da_linha e avisos_da_linha. Origem e destino de rota: stop
   use para a melhor opção e, se ajudar, a segunda), "comparacao" (gráfico comparando as rotas encontradas;
   metrica "minutos_total", "minutos_ate_onibus" ou "caminhada_m"), "proximos" (stop_id: painel de próximos
   ônibus num ponto), "linha" (servico consultado em info_da_linha). Campos que não se aplicam vão vazios.
+- NUNCA responda "vou consultar" ou "um momento": chame as ferramentas AGORA, nesta mesma resposta, e
+  só responda depois, com os dados. A pessoa não vê a sua resposta antes de você terminar.
 - Só fale de ônibus e transporte no Rio. Para outro assunto, diga com gentileza que só sabe disso."""
 
 SCHEMA = {
@@ -190,7 +195,7 @@ class FontesBora:
              "troca_em": r["pernas"][0]["desembarque"]["nome"], "embarque_da_segunda": r["pernas"][1]["embarque"]["nome"],
              "andar_na_troca_m": r["troca"]["metros"], "esperar_na_troca_min": r["troca"]["espera_min"],
              "desembarque": r["desembarque"]["nome"], "minutos_ate_onibus": r["onibus"][0]["minutos_ate_embarque"],
-             "minutos_total": r["minutos_total"]} for r in rotas]})
+             "minutos_total": r["minutos_total"], "estimado": any(x["onibus"][0].get("estimado") for x in r["pernas"])} for r in rotas]})
 
     def rotas_diretas(self, origem, destino):
         if (r := self._repetida(("direta", origem, destino))): return r
@@ -200,7 +205,8 @@ class FontesBora:
         return self._consultas.setdefault(("direta", origem, destino), {"agora": iso(self.T), "rotas": [
             {"servico": r["servico"], "sentido": r["destino"], "embarque": r["embarque"]["nome"],
              "andar_ate_embarque_m": r["embarque"]["metros"], "desembarque": r["desembarque"]["nome"],
-             "minutos_ate_onibus": r["onibus"][0]["minutos_ate_embarque"], "minutos_total": r["minutos_total"]} for r in rotas]})
+             "minutos_ate_onibus": r["onibus"][0]["minutos_ate_embarque"], "minutos_total": r["minutos_total"],
+             "estimado": bool(r["onibus"][0].get("estimado"))} for r in rotas]})
 
     def proximos_onibus(self, stop_id):
         if stop_id not in self.p.catalogo["nomes"]: raise LookupError(f"ponto {stop_id} não existe")
@@ -257,7 +263,7 @@ def conversar(mensagem: str, historico: list[dict], preferencias: dict, fontes: 
         return cliente.messages.create(model=MODELO_BORA, max_tokens=2000, system=SISTEMA, tools=FERRAMENTAS, messages=msgs,
                                        tool_choice={"type": "none"} if sem else {"type": "auto"},
                                        output_config={"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}})
-    for tentativa in range(2):
+    for tentativa in range(3):
         try:
             cliente = cliente or anthropic.Anthropic(timeout=30.0, max_retries=1)
             resposta = ferramentas.investigar(chamar, mensagens, fontes, passos, saidas, MAX_FERRAMENTAS, NOMES)
@@ -270,6 +276,9 @@ def conversar(mensagem: str, historico: list[dict], preferencias: dict, fontes: 
             return base | {"situacao": "indisponivel", "resposta": "Não consegui responder agora. Tente de novo."}
         linhas_reais = {r["servico"] for r in fontes.rotas_encontradas}
         opcoes = [o for o in dados.get("opcoes", []) if o.get("servico") in linhas_reais][:3]   # linha inventada sai
+        if not passos and PROMESSA.search(dados.get("resposta", "")) and tentativa < 2:
+            mensagens.append({"role": "user", "content": "Você só prometeu consultar. Chame as ferramentas agora e responda com os dados."})
+            continue
         problemas = guarda.conferir(dados.get("resposta", ""), saidas, LIMITE_RESPOSTA)
         if not problemas:
             rotas = _limpas(r for r in fontes.rotas_encontradas if r["servico"] in {o["servico"] for o in opcoes})

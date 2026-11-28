@@ -39,7 +39,8 @@ def chegadas_da_rotina(p, r: dict, T: float, coords_cache: dict) -> list[tuple[f
     coords = coords_cache["coords"]
     if origem not in coords or destino not in coords: return []
     rotas = planejar(p, coords[origem], coords[destino], T, limite=3)
-    return sorted((T + rt["onibus"][0]["minutos_ate_embarque"] * 60, rt["servico"]) for rt in rotas)
+    return sorted((T + rt["onibus"][0]["minutos_ate_embarque"] * 60, rt["servico"]) for rt in rotas
+                  if not rt["onibus"][0].get("estimado"))   # o aviso de sair só com ônibus real a caminho
 
 
 def quando_sair(p, r: dict, T: float, coords_cache: dict) -> dict:
