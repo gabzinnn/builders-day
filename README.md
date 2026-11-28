@@ -224,7 +224,7 @@ Só os nomes. Os valores ficam no painel do Railway, do Render e no `.env` local
 | Backend, IA | `LLM_PROVIDER` (`claude` ou `gemini`), `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `GOOGLE_CLOUD_PROJECT` (liga o Vertex AI), `GEMINI_MODELO_TRIAGEM`, `GEMINI_MODELO_REVISOR`, `GEMINI_MODELO_BORA`, `GEMINI_MODELO_PREFEITURA`, `MODELO_TRIAGEM`, `MODELO_REVISOR`, `MODELO_BORA`, `MODELO_PREFEITURA`, `MODELO_PREFEITURA_AGENTE` |
 | Backend, tetos de custo | `LLM_MAX_CHAMADAS_HORA`, `MAX_TRIAGENS_POR_HORA`, `BORA_MAX_POR_HORA` |
 | Backend, Supabase | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (segredo, só no backend), `SUPABASE_DB_URL` (só para aplicar `migrations/`) |
-| Backend, e-mail (opcional) | `RESEND_API_KEY`, `EMAIL_REMETENTE` |
+| Backend, e-mail (opcional) | `EMAIL_PROVEDOR` (`resend` ou `brevo`), `RESEND_API_KEY` ou `BREVO_API_KEY`, `EMAIL_REMETENTE` |
 | Frontend | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_CARTO_KEY` (sem ela, o mapa usa o OpenStreetMap) |
 
 ## Testes

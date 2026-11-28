@@ -112,3 +112,57 @@ def test_resend_403_em_modo_teste_explica(monkeypatch):
     monkeypatch.setattr(agenda.urllib.request, "urlopen", recusa)
     try: agenda.enviar_email("a@b.c", "x", "y"); assert False
     except RuntimeError as e: assert "modo de teste" in str(e)
+
+
+# --- Brevo (EMAIL_PROVEDOR=brevo): cliente HTTP falso, nada sai da máquina ---
+def _brevo(monkeypatch, resposta):
+    import io, json, urllib.error
+    monkeypatch.setenv("EMAIL_PROVEDOR", "brevo"); monkeypatch.setenv("BREVO_API_KEY", "chave-secreta")
+    monkeypatch.setenv("EMAIL_REMETENTE", "No Ponto <time@gmail.com>"); monkeypatch.delenv("RESEND_API_KEY", raising=False)
+    pedidos = []
+    class Resp:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self): return b'{"messageId":"1"}'
+    def falso(req, timeout=None):
+        pedidos.append((req, timeout, json.loads(req.data)))
+        if resposta == "rede": raise urllib.error.URLError("sem rede")
+        if resposta != 201: raise urllib.error.HTTPError(req.full_url, resposta, "x", {}, io.BytesIO(b'{"message":"maria@x.com bloqueado"}'))
+        return Resp()
+    monkeypatch.setattr(agenda.urllib.request, "urlopen", falso)
+    return pedidos
+
+
+def test_brevo_envia_com_remetente_e_timeout(monkeypatch):
+    pedidos = _brevo(monkeypatch, 201)
+    assert agenda.email_configurado()
+    agenda.enviar_email("maria@x.com", "Saia em 5 min", "texto")
+    req, timeout, corpo = pedidos[0]
+    assert req.full_url == "https://api.brevo.com/v3/smtp/email" and req.get_header("Api-key") == "chave-secreta" and timeout == 10
+    assert corpo["sender"] == {"name": "No Ponto", "email": "time@gmail.com"} and corpo["to"] == [{"email": "maria@x.com"}]
+    assert corpo["textContent"].startswith("texto") and "No Ponto, protótipo" in corpo["textContent"]
+
+
+def test_brevo_401_explica_sem_vazar_chave_nem_email(monkeypatch, capsys):
+    _brevo(monkeypatch, 401)
+    try: agenda.enviar_email("maria@x.com", "x", "y"); assert False
+    except RuntimeError as e: msg = str(e)
+    assert "chave de API" in msg and "remetente" in msg and "chave-secreta" not in msg
+    log = capsys.readouterr().out
+    assert "maria@x.com" not in log and "m***@x.com" in log and "chave-secreta" not in log
+
+
+def test_brevo_sem_rede_e_sem_remetente(monkeypatch):
+    _brevo(monkeypatch, "rede")
+    try: agenda.enviar_email("a@b.c", "x", "y"); assert False
+    except RuntimeError as e: assert "Não foi possível falar" in str(e)
+    monkeypatch.delenv("EMAIL_REMETENTE")
+    try: agenda.enviar_email("a@b.c", "x", "y"); assert False
+    except RuntimeError as e: assert "EMAIL_REMETENTE" in str(e)
+
+
+def test_provedor_padrao_continua_resend(monkeypatch):
+    monkeypatch.delenv("EMAIL_PROVEDOR", raising=False); monkeypatch.setenv("BREVO_API_KEY", "x"); monkeypatch.delenv("RESEND_API_KEY", raising=False)
+    assert agenda.provedor_email() == "resend" and not agenda.email_configurado()
+    monkeypatch.setenv("EMAIL_PROVEDOR", "BREVO"); assert agenda.email_configurado()
+    assert agenda.separar_remetente("eu@gmail.com") == ("No Ponto", "eu@gmail.com") and agenda.mascarar("ab@c.d") == "a***@c.d"

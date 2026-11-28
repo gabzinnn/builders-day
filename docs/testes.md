@@ -35,5 +35,5 @@ Em 28/11/2026: **135 testes, ~5 s, 84% de cobertura**.
 | Área da Prefeitura: blocos do chat validados por esquema, números recontados, auditoria | `test_prefeitura.py`, `test_agente_prefeitura.py` |
 | Planejador de rotas (diretas e com troca) | `test_rotas.py` |
 | Bora (agente do cidadão) com cliente falso | `test_bora.py` |
-| Conta do passageiro e agenda | `test_conta.py`, `test_agenda.py` |
+| Conta do passageiro e agenda (inclui envio pelo Brevo e Resend com cliente HTTP falso) | `test_conta.py`, `test_agenda.py` |
 | Modo caos (cenário sintético para a demonstração) | `test_caos.py` |

@@ -2,6 +2,12 @@
 
 Toda decisão grande fica aqui, da mais nova para a mais antiga. Formato: data, decisão, motivo, quem aprovou.
 
+## D-015 · E-mail da agenda também pelo Brevo · 28/11/2026
+
+**Problema:** sem domínio próprio, o Resend fica em modo de teste (remetente `onboarding@resend.dev`) e só entrega no e-mail do dono da conta; o endereço do Render não permite DNS, e o SMTP do Gmail é bloqueado pelo Railway fora dos planos pagos.
+**Decisão:** `EMAIL_PROVEDOR` escolhe quem envia: `resend` (padrão, nada muda) ou `brevo` (API HTTPS v3, remetente único verificado por e-mail, sem domínio). Variáveis no Railway: `EMAIL_PROVEDOR`, `BREVO_API_KEY`, `EMAIL_REMETENTE` (`Nome <email verificado>`). Mesma função `enviar_email` em `app/agenda.py`, sem dependência nova, timeout de 10 s; 401/403 viram mensagem em português (chave inválida, IP bloqueado ou remetente não verificado), nunca 500, sem a chave e com o e-mail do destinatário mascarado no log.
+**Aprovado por:** Gabriel, no projeto, 28/11/2026.
+
 ## D-014 · Provedor de IA trocável: Claude ou Gemini · 28/11/2026
 
 **Problema:** o crédito da API da Anthropic acabou no meio do evento; triagem, revisor, Bora e "Pergunte aos dados" ficaram sem IA.
