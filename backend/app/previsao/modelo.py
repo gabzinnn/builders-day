@@ -25,6 +25,29 @@ AGREGA = np.median        # mediana venceu média, média aparada, filtro por ho
 
 
 def xy(lat, lon): return (np.asarray(lon, float) + 43.2) * KX, (np.asarray(lat, float) - LAT0) * KY
+def latlon(x, y):
+    """Inversa de xy(): metros do traçado → (lat, lon)."""
+    return np.asarray(y, float) / KY + LAT0, np.asarray(x, float) / KX - 43.2
+
+
+def coordenada_no_shape(shp, dist):
+    """(lat, lon) do ponto do traçado a `dist` metros do início."""
+    x, y, d = shp
+    lat, lon = latlon(np.interp(dist, d, x), np.interp(dist, d, y))
+    return round(float(lat), 6), round(float(lon), 6)
+
+
+def trajeto_do_shape(shp, passo=40):
+    """[[lat, lon], ...] do traçado para desenhar no mapa: guarda um vértice a cada `passo` metros (e o último)."""
+    x, y, d = shp
+    idx = [0]
+    for i in range(1, len(d) - 1):
+        if d[i] - d[idx[-1]] >= passo: idx.append(i)
+    idx.append(len(d) - 1)
+    lat, lon = latlon(x[idx], y[idx])
+    return [[round(float(a), 6), round(float(b), 6)] for a, b in zip(lat, lon)]
+
+
 def ts(s): return dt.datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp()
 def iso(t): return dt.datetime.fromtimestamp(round(t), dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -145,6 +168,7 @@ class Previsor:
         self._cache = {}
         self._shapes_do_ponto = None
         self._condicoes = {}
+        self._trajetos = {}                        # shape_id -> [[lat, lon], ...] (cache)
         self.servico = {}                          # id_veiculo -> último serviço (linha) informado
 
     def carrega_gps(self, caminhos, desde=None, ate=None):
@@ -205,10 +229,29 @@ class Previsor:
         return None
 
     def pontos_da_linha(self, servico):
-        """[{shape_id, destino, pontos: [{stop_id, nome}]}] de cada sentido da linha."""
+        """[{shape_id, destino, trajeto, pontos: [{stop_id, nome, lat, lng}]}] de cada sentido da linha.
+
+        lat/lng do ponto é a projeção dele no traçado (a menos de 80 m do ponto real, ver pontos_no_shape):
+        assim o ponto cai sempre em cima da linha desenhada no mapa."""
         nomes = self.catalogo["nomes"]
-        return [{"shape_id": s, "destino": destino, "pontos": [{"stop_id": sid, "nome": nomes.get(sid, sid)} for sid, _ in self.pontos[s]]}
-                for s, destino in self.catalogo["linhas"].get(servico, {}).items() if s in self.pontos]
+        saida = []
+        for s, destino in self.catalogo["linhas"].get(servico, {}).items():
+            if s not in self.pontos: continue
+            if s not in self._trajetos: self._trajetos[s] = trajeto_do_shape(self.shapes[s])
+            pontos = []
+            for sid, d in self.pontos[s]:
+                lat, lng = coordenada_no_shape(self.shapes[s], d)
+                pontos.append({"stop_id": sid, "nome": nomes.get(sid, sid), "lat": lat, "lng": lng})
+            saida.append({"shape_id": s, "destino": destino, "trajeto": self._trajetos[s], "pontos": pontos})
+        return saida
+
+    def posicao_gps(self, id_veiculo, T):
+        """(lat, lng) do último registro de GPS disponível em T (mesma regra da previsão), ou None se for velho demais."""
+        regs = self.gps.get(id_veiculo, ())
+        i = bisect.bisect_left(regs, (T,)) - 1
+        while i >= 0 and regs[i][4] >= T: i -= 1      # ainda não recebido pelo servidor em T
+        if i < 0 or T - regs[i][0] > JANELA_POSICAO: return None
+        return regs[i][1], regs[i][2]
 
     def proximos(self, stop_id, T, horizonte=1800):
         """[(chegada, id_veiculo, servico)] dos veículos que passam no ponto em até `horizonte` s."""
