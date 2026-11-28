@@ -62,6 +62,13 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
       .then((pares) => setAvisos({ chave, porLinha: Object.fromEntries(pares) }));
   }, [rotas, modo, chave]);
 
+  // "Ver no mapa": troca a rota do mapa e leva a pessoa até ele (o mapa fica acima da lista).
+  function verNoMapa(shape: string) {
+    setEscolhida(shape);
+    const reduzido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    requestAnimationFrame(() => document.getElementById("mapa-rotas")?.scrollIntoView({ behavior: reduzido ? "auto" : "smooth", block: "start" }));
+  }
+
   const mapa = lista.find((r) => r.shape_id === escolhida) ?? lista[0];
 
   if (erro && !rotas) return <Mensagem tom="erro">{erro}</Mensagem>;
@@ -99,7 +106,7 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
       <div className="mt-3"><Segmentado rotulo="Ordenar as rotas" opcoes={CRITERIOS} valor={criterio} onMudar={setCriterio} /></div>
 
       {mapa && (
-        <div className="surge mt-4 overflow-hidden rounded-cartao">
+        <div id="mapa-rotas" className="surge mt-4 scroll-mt-24 overflow-hidden rounded-cartao">
           <MapaRotasCarregavel origem={origem} destino={destino} rota={mapa} />
         </div>
       )}
@@ -108,7 +115,7 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
         {lista.map((r) => (
           <CartaoRota key={r.shape_id} rota={r} vitorias={vitorias(rotas, r)} selecionada={r === mapa}
             minutosAteEmbarque={agora !== undefined ? minutosAte(r.onibus[0].chega_embarque, agora) : r.onibus[0].minutos_ate_embarque}
-            avisos={avisos?.chave === chave ? avisos.porLinha : {}} onVerNoMapa={() => setEscolhida(r.shape_id)} />
+            avisos={avisos?.chave === chave ? avisos.porLinha : {}} onVerNoMapa={() => verNoMapa(r.shape_id)} />
         ))}
       </ul>
     </section>
