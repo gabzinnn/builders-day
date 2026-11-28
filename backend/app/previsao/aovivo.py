@@ -55,6 +55,8 @@ class AoVivo:
         self.minutos = {}            # M -> [(id_veiculo, servico, registro)] já limpos
         self.erro = None             # última falha ao falar com a API (texto), None se a última deu certo
         self.ultimo = None           # último minuto recebido com sucesso
+        self.qualidade = {}          # números do último minuto, para a saúde dos dados da Prefeitura
+        self.falhas: list[float] = []   # horários (relógio real) das falhas da API, últimas 24 h
 
     def agora(self): return time.time()
 
@@ -65,9 +67,17 @@ class AoVivo:
     def ingere(self, M, brutos):
         """Limpa o minuto M, deduz traçados que faltam e troca o GPS do Previsor."""
         novos = collections.defaultdict(list)
+        vistos, duplicados, descartados = set(), 0, 0
         for r in brutos:
+            chave = (r.get("id_veiculo"), r.get("datahora") or r.get("timestamp_gps"))
+            if chave in vistos: duplicados += 1
+            vistos.add(chave)
             q = registro(r, M)
             if q: novos[r["id_veiculo"]].append((r.get("servico") or "", q))
+            else: descartados += 1
+        sem_shape = sum(1 for lista in novos.values() for _, q in lista if not q[3])
+        self.qualidade = {"minuto": iso(M), "registros": len(brutos), "duplicados": duplicados, "descartados": descartados,
+                          "sem_shape_id": sem_shape, "linhas_sem_shape_id": len({sv for lista in novos.values() for sv, q in lista if not q[3] and sv})}
         linhas = []
         for v, lista in novos.items():
             lista.sort(key=lambda x: x[1])
@@ -96,6 +106,7 @@ class AoVivo:
             return True
         except Exception as e:   # a API devolve 500 de vez em quando, mais em minutos passados
             self.erro = f"{type(e).__name__}: {e}"[:200]; print("ao vivo:", M, self.erro)
+            self.falhas = [t for t in self.falhas if time.time() - t < 86400] + [time.time()]
             return False
 
     def roda(self, inicio=900, intervalo=15):
