@@ -65,7 +65,7 @@ def modelo_com_cruzamento():
     at = lambda s, m: float(np.interp(m, shp[s][2], shp[s][2]))
     pontos = {"S1": [("A0", at("S1", 500)), ("X", at("S1", 1500)), ("A3", at("S1", 3000))],
               "S2": [("B0", at("S2", 0)), ("X", at("S2", 1500)), ("B3", at("S2", 3000))]}
-    chegadas = {("V0", s): [(1000 + 180 * i, sid) for i, (sid, _) in enumerate(pts)] for s, pts in pontos.items()}
+    chegadas = {("V0", s): [(1000 + (180 if s == "S1" else 300) * i, sid) for i, (sid, _) in enumerate(pts)] for s, pts in pontos.items()}   # a 200 é mais lenta: chega ao cruzamento ~2 min depois da 100
     perfis = treina({s: (shp[s], pontos[s]) for s in shp}, chegadas)
     cat = {"nomes": {"A0": "Início A", "X": "Cruzamento", "A3": "Fim A", "B0": "Início B", "B3": "Fim B"},
            "linhas": {"100": {"S1": "Fim A"}, "200": {"S2": "Fim B"}}}
@@ -90,7 +90,7 @@ def test_baldeacao_conecta_duas_linhas_no_cruzamento():
     a, b = r["pernas"]
     assert (a["servico"], a["embarque"]["stop_id"], a["desembarque"]["stop_id"]) == ("100", "A0", "X")
     assert (b["servico"], b["embarque"]["stop_id"], b["desembarque"]["stop_id"]) == ("200", "X", "B3")
-    assert r["troca"]["metros"] == 0 and 0 <= r["troca"]["espera_min"] < 1
+    assert r["troca"]["metros"] == 0 and 1 <= r["troca"]["espera_min"] < 3   # espera conta da chegada real; a folga de 1 min fica de fora
     # o segundo ônibus só vale se chegar ao cruzamento depois do primeiro
     assert ts(b["onibus"][0]["chega_embarque"]) >= ts(a["onibus"][0]["chega_destino"]) - 20
     assert r["minutos_total"] == round((ts(b["onibus"][0]["chega_destino"]) - 2030) / 60, 1)
@@ -163,3 +163,13 @@ def test_caminhada_vai_pela_rua_e_nao_corta_caminho():
     # 50 m ao norte do P1: até o P1 são 50 m; até o P0 é preciso andar 1 km pela rua (a linha reta daria quase o mesmo)
     a = dict(paradas_a_pe(p, *perto(1000, 50), 1500))
     assert 45 <= a["P1"] <= 60 and 990 <= a["P0"] <= 1080 and "P3" not in a
+
+
+def test_troca_apertada_demais_nao_vale(monkeypatch):
+    """A 200 chega ao cruzamento ~2 min depois da 100: com folga de 3 min na troca, a rota não existe; com 1 min, existe."""
+    from app.previsao.planejador import planejar_rotas
+    p, shp = modelo_com_cruzamento()
+    o, d = coordenada_no_shape(shp["S1"], 500), coordenada_no_shape(shp["S2"], 3000)
+    assert len(planejar_rotas(p, o, d, 2030)) == 1
+    monkeypatch.setattr("app.previsao.planejador.FOLGA_TROCA_S", 180)
+    assert planejar_rotas(p, o, d, 2030) == []
