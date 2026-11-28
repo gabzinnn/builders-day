@@ -61,6 +61,7 @@ A API roda o detector (`app/eventos/`) a cada 30 s do replay e manda cada evento
 - `GET /eventos` (operador): fila de alertas já triados, com o parecer da IA, o parecer do revisor e os passos que cada agente seguiu.
 - `POST /triagem/{id_evento}` (operador) `{"decisao_humana": "aceitou|rejeitou|ajustou", "texto_final": "..."}`: registra a decisão. O operador vem do login.
 - `GET /avisos?servico=371&stop_id=...` (**público**, com rate limit): avisos que a operadora aceitou ou ajustou para a linha, nos últimos 30 min, primeiro os do ponto pedido. Rejeitado ou sem decisão nunca aparece. Vem do replay (`"modo": "replay"`).
+- **Modo caos** (operador): `POST /operador/caos {"servico": "483"}` tira do replay os ônibus a caminho do ponto da linha onde isso abre um buraco mais cedo, e responde em quantos minutos ele deve aparecer (`buraco_aparece_em_min`). O buraco provocado é marcado (`caos`), fura a fila da triagem e fica fora de `eventos.csv` e `decisoes.csv`. Tudo é desfeito quando o replay recomeça; no máximo 3 casos por volta. `GET /operador/caos` lista os ativos. No caso principal, a 483 deu buraco em 5 min.
 - Rotas do operador exigem `Authorization: Bearer <token do Supabase>`. Sem `SUPABASE_URL` e `SUPABASE_ANON_KEY`, respondem 503. Conta sem `app_metadata.papel = "operador"` recebe 403.
 - Sem `ANTHROPIC_API_KEY`, os alertas chegam como "triagem indisponível" e o operador decide sozinho.
 - Validar o detector nos exemplos: `.venv/bin/python -m scripts.validar_detector`.

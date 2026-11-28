@@ -88,3 +88,24 @@ def avisos(request: Request, servico: str = Query(**ID), stop_id: str | None = Q
     saida.sort(key=lambda a: a["aprovado_em"], reverse=True)
     saida.sort(key=lambda a: a["stop_id"] != stop_id)
     return {"servico": servico, "modo": "replay", "avisos": saida[:5]}
+
+
+class PedidoCaos(BaseModel):
+    servico: str = Field(min_length=1, max_length=40, pattern=r"^[A-Za-z0-9_\-]+$")
+
+
+@router.post("/operador/caos")
+def caos(request: Request, corpo: PedidoCaos, quem: str = Depends(operador)):
+    """Modo caos (só operador): remove do replay os próximos ônibus da linha num ponto, para provocar um
+    buraco e ver detector, triagem, revisor e decisão humana reagirem ao vivo. Desfeito quando o replay recomeça."""
+    op = getattr(request.app.state, "operacao", None)
+    if op is None: raise HTTPException(503, "O replay não está rodando.")
+    try: return op.caos.remover_onibus(corpo.servico, quem)
+    except LookupError as e: raise HTTPException(404, str(e))
+    except ValueError as e: raise HTTPException(409, str(e))
+
+
+@router.get("/operador/caos")
+def caos_ativos(request: Request, quem: str = Depends(operador)):
+    op = getattr(request.app.state, "operacao", None)
+    return {"ativos": [{k: v for k, v in c.items() if k != "inicio_epoch"} for c in (op.caos.ativos if op else [])]}
