@@ -21,7 +21,7 @@ export function BuscaEndereco({ onEscolher, rotulo = "Ou digite um endereço", p
   useEffect(() => {
     pedido.current?.abort();
     const t = texto.trim();
-    if (t.length < 3) { setSugestoes([]); return; }
+    if (t.length < 3) return;   // com menos de 3 letras a lista nem aparece (ver `visiveis`)
     const ctl = new AbortController();
     pedido.current = ctl;
     const espera = setTimeout(async () => {
@@ -34,6 +34,8 @@ export function BuscaEndereco({ onEscolher, rotulo = "Ou digite um endereço", p
     }, 350);
     return () => { clearTimeout(espera); ctl.abort(); };
   }, [texto]);
+
+  const visiveis = texto.trim().length >= 3 ? sugestoes : [];
 
   function escolher(lugar: Lugar) {
     pedido.current?.abort(); setSugestoes([]); setErro(undefined); onEscolher(lugar);
@@ -66,9 +68,9 @@ export function BuscaEndereco({ onEscolher, rotulo = "Ou digite um endereço", p
           {carregando ? <Girando /> : <Search size={18} strokeWidth={1.5} aria-hidden="true" />} Buscar endereço
         </Botao>
       </div>
-      {sugestoes.length > 0 && (
+      {visiveis.length > 0 && (
         <ul aria-label="Sugestões de endereço" className="mt-2 divide-y divide-linha rounded-p border border-linha bg-white">
-          {sugestoes.map((l) => (
+          {visiveis.map((l) => (
             <li key={`${l.lat},${l.lng}`}>
               <button type="button" onClick={() => escolher(l)} className="min-h-12 w-full px-3 py-2 text-left text-sm text-azul-noite hover:bg-gray-50">{l.nome}</button>
             </li>
