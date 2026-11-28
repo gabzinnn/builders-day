@@ -142,3 +142,35 @@ export async function buscarConcordancia(): Promise<Concordancia> {
   return (await api.get<Concordancia>("/operador/concordancia")).data;
 }
 
+
+// Conta do passageiro (opcional): rotina e "quando sair". Exige login (Supabase Auth) e consentimento antes de guardar dados.
+export type Lugar = { stop_id: string; nome: string };
+export type Dia = "seg" | "ter" | "qua" | "qui" | "sex" | "sab" | "dom";
+export type Rotina = { nome: string; origem: Lugar; destino: Lugar; linha: string | null; dias: Dia[]; hora: string; minutos_ate_o_ponto: number; avisar?: boolean };
+export type Conta = { consentido_em: string; preferencias: Partial<PreferenciasBora>; rotinas: Rotina[]; atualizado_em: string };
+export type QuandoSair = {
+  nome: string; hoje: boolean; hora_planejada: string; origem: string; frase: string; sair_em_min?: number;
+  proximo: { servico: string; chega_em_min: number; chegada: string } | null; depois?: { servico: string; chega_em_min: number }[];
+};
+
+// null = a conta existe no login, mas ainda não deu o consentimento (o backend responde 404).
+export async function buscarConta(): Promise<Conta | null> {
+  try { return (await api.get<Conta>("/conta")).data; }
+  catch (e) { if ((e as { status?: number }).status === 404) return null; throw e; }
+}
+
+export async function consentir() {
+  return (await api.post<Conta>("/conta/consentimento", { aceito: true })).data;
+}
+
+export async function salvarRotinas(rotinas: Rotina[]) {
+  return (await api.put<Conta>("/conta/rotinas", { rotinas })).data;
+}
+
+export async function buscarQuandoSair(modo: Modo) {
+  return (await api.get<{ modo: Modo; agora: string; hoje: Dia; rotinas: QuandoSair[] }>("/conta/agora", { params: { modo } })).data;
+}
+
+export async function apagarConta() {
+  await api.delete("/conta");
+}
