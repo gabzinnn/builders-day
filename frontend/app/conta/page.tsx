@@ -97,14 +97,14 @@ export default function MinhaRotina() {
 
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-6">
-      <CabecalhoDaTela
+      <CabecalhoDaTela estreito
         selo={<><CalendarClock size={16} strokeWidth={1.5} aria-hidden="true" /> {nome ? `Olá, ${nome.split(" ")[0]}` : "Minha rotina"}</>}
         titulo={<>Hora de <Destaque>sair de casa</Destaque></>}
         descricao="Anote os ônibus que você pega em cada dia. A gente diz quando sair para chegar a tempo no ponto e avisa por e-mail.">
         {logado && temRotinas && (
           <>
-            <RelogioSimulado ms={relogio} modo={agora?.modo} />
-            <Segmentado rotulo="Fonte dos dados" opcoes={MODOS} valor={modo} onMudar={setModo} />
+            <RelogioSimulado ms={relogio} modo={agora?.modo} escuro />
+            <Segmentado rotulo="Fonte dos dados" escuro opcoes={MODOS} valor={modo} onMudar={setModo} />
           </>
         )}
       </CabecalhoDaTela>
@@ -160,7 +160,7 @@ export default function MinhaRotina() {
               {rotinas.map((r, i) => editando === i ? (
                 <li key={i}><EditorRotina inicial={r} modo={modo} onSalvar={(nova) => salvar(rotinas.map((x, j) => (j === i ? nova : x)))} onCancelar={() => setEditando(null)} /></li>
               ) : (
-                <li key={i} className="rounded-cartao border border-linha bg-white shadow-sm p-5">
+                <li key={i} className="rounded-cartao bg-white shadow-sm p-5">
                   <div className="flex flex-wrap items-center gap-2">
                     {r.linha && <SeloLinha linha={r.linha} />}
                     <h3 className="font-semibold">{r.nome}</h3>
@@ -191,7 +191,7 @@ export default function MinhaRotina() {
             </ul>
           </section>
 
-          <section aria-labelledby="titulo-conta" className="rounded-cartao border border-linha bg-white shadow-sm p-5">
+          <section aria-labelledby="titulo-conta" className="rounded-cartao bg-white shadow-sm p-5">
             <h2 id="titulo-conta" className="font-semibold">Sua conta</h2>
             <p className="mt-1 text-sm text-cinza-texto">
               {sessao?.user.email ? <>Entrou como <b className="text-azul-noite">{nome ? `${nome} · ` : ""}{sessao.user.email}</b>{cpf && <> · CPF <span className="font-mono">{cpf}</span></>}. </> : null}

@@ -13,7 +13,7 @@ export function Origem({ local, onLocal, onPorLinha }: { local?: Lugar; onLocal:
   const [aviso, setAviso] = useState<string>();
   if (local) return <Escolhido n={1} titulo="Você está em" nome={local.nome} onTrocar={() => onLocal(undefined)} />;
   return (
-    <section aria-labelledby="titulo-origem" className="rounded-cartao border border-linha bg-white shadow-sm p-5">
+    <section aria-labelledby="titulo-origem" className="rounded-cartao bg-white shadow-sm p-5">
       <h2 id="titulo-origem"><Passo n={1}>Onde você está?</Passo></h2>
       <div className="mt-3 grid gap-4">
         <BotaoLocalizacao onPosicao={(p) => onLocal({ nome: "Sua localização", lat: p.lat, lng: p.lng })} aviso={aviso} onAviso={setAviso} />

@@ -56,7 +56,7 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
   if (erro && !rotas) return <Mensagem tom="erro">{erro}</Mensagem>;
   if (!rotas) {
     return (
-      <div className="animate-pulse rounded-cartao border border-linha bg-white shadow-sm p-5 motion-reduce:animate-none" aria-live="polite">
+      <div className="animate-pulse rounded-cartao bg-white shadow-sm p-5 motion-reduce:animate-none" aria-live="polite">
         <p className="text-cinza-texto">Procurando os ônibus que levam você até lá…</p>
         <div className="mt-4 h-16 w-40 rounded-p bg-azul-claro" />
       </div>
@@ -82,7 +82,7 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
       <div className="mt-3"><Segmentado rotulo="Ordenar as rotas" opcoes={CRITERIOS} valor={criterio} onMudar={setCriterio} /></div>
 
       {mapa && (
-        <div className="mt-4 overflow-hidden rounded-cartao border border-linha bg-white shadow-sm">
+        <div className="mt-4 overflow-hidden rounded-cartao bg-white shadow-sm">
           <MapaRotasCarregavel origem={origem} destino={destino} rota={mapa} />
         </div>
       )}

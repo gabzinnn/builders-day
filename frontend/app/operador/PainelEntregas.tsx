@@ -51,7 +51,7 @@ export function PainelEntregas({ concordancia, erroConcordancia, onBaixar }: {
 
   const c = concordancia;
   return (
-    <section aria-labelledby="titulo-entregas" className="rounded-cartao border border-linha bg-white shadow-sm p-5 sm:p-6">
+    <section aria-labelledby="titulo-entregas" className="rounded-cartao bg-white shadow-sm p-5 sm:p-6">
       <h2 id="titulo-entregas" className="text-lg font-semibold">Entregas e concordância</h2>
       <p className="mt-1 max-w-prose text-sm text-cinza-texto">Baixe os arquivos do evento direto do registro do deploy, nas colunas oficiais e sem os casos do modo caos.</p>
 

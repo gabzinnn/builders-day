@@ -8,7 +8,7 @@ export function CartaoSair({ item }: { item: QuandoSair }) {
   const sair = item.sair_em_min ?? null;
   const urgente = sair !== null && sair <= 3;
   return (
-    <li className="overflow-hidden rounded-cartao border border-linha bg-white shadow-sm">
+    <li className="overflow-hidden rounded-cartao bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 bg-azul-noite px-5 py-3 text-white">
         <h3 className="flex flex-wrap items-center gap-2 font-semibold">
           {item.proximo && <SeloLinha linha={item.proximo.servico} sobre="escuro" />}

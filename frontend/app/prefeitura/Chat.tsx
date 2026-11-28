@@ -68,13 +68,13 @@ export function Chat() {
       <ul className="grid gap-2 sm:grid-cols-2">
         {PRONTAS.map((p) => (
           <li key={p}><button type="button" disabled={!!enviando} onClick={() => perguntar(p)}
-            className="min-h-12 w-full rounded-cartao border border-azul-ceu bg-white px-4 py-3 text-left text-sm font-medium transition-colors hover:border-azul-rio hover:bg-azul-claro disabled:opacity-60">“{p}”</button></li>
+            className="min-h-12 w-full rounded-cartao bg-white px-4 py-3 text-left text-sm font-medium shadow-sm transition-colors hover:bg-azul-claro disabled:opacity-60">“{p}”</button></li>
         ))}
       </ul>
 
       <ol className="grid gap-6" aria-live="polite">
         {respostas.map((r) => (
-          <li key={r.id} className="grid gap-4 rounded-cartao border border-linha bg-nevoa p-4 sm:p-5">
+          <li key={r.id} className="grid gap-4 border-t-4 border-azul-rio pt-5">
             <p className="justify-self-end rounded-cartao bg-azul-claro px-3 py-2 text-sm"><span className="sr-only">Você perguntou: </span>{r.pergunta}</p>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <p className="max-w-prose text-lg font-semibold">{r.conclusao}</p>
@@ -88,7 +88,7 @@ export function Chat() {
             </p>
             <BlocosAdmin blocos={r.blocos} onExportar={() => exportarBoletim().catch(() => setErro("Não deu para exportar o boletim agora."))} />
             {r.consultas.length > 0 && (
-              <details className="rounded-cartao border border-linha bg-white shadow-sm p-4 text-sm">
+              <details className="rounded-cartao bg-white shadow-sm p-4 text-sm">
                 <summary className="cursor-pointer font-semibold">Como cheguei nisso ({r.consultas.length} {r.consultas.length === 1 ? "consulta" : "consultas"})</summary>
                 <ol className="mt-2 grid gap-2">
                   {r.consultas.map((c, i) => (

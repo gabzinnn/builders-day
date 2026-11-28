@@ -15,7 +15,7 @@ export function Investigacao({ alerta }: { alerta: Alerta }) {
         <Mensagem tom="erro" compacta>A conferência do texto encontrou problemas: {problemas.join("; ")}.</Mensagem>
       )}
       {revisao && (
-        <div className={`rounded-cartao border p-4 text-sm ${discorda ? "border-atencao bg-atencao-fundo" : "border-linha bg-white"}`}>
+        <div className={`rounded-cartao p-4 text-sm ${discorda ? "bg-atencao-fundo" : "bg-nevoa"}`}>
           <p className="flex items-center gap-2 font-semibold">
             <Eye size={16} strokeWidth={1.5} aria-hidden="true" />
             Revisor (<span className="font-mono">{revisao.modelo_revisor}</span>)

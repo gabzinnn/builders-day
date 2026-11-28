@@ -85,7 +85,7 @@ export function EditorRotina({ inicial, modo, onSalvar, onCancelar }: {
   }
 
   return (
-    <form onSubmit={salvar} className="grid gap-4 rounded-cartao border border-azul-rio bg-white p-5 sm:grid-cols-2 sm:p-6" aria-label={inicial ? `Editar ${inicial.nome}` : "Novo trajeto"}>
+    <form onSubmit={salvar} className="grid gap-4 rounded-cartao bg-white p-5 shadow-md ring-2 ring-azul-rio sm:grid-cols-2 sm:p-6" aria-label={inicial ? `Editar ${inicial.nome}` : "Novo trajeto"}>
       <label className="text-sm font-medium sm:col-span-2">Nome do trajeto
         <input className={campo} value={nome} onChange={(e) => setNome(e.target.value)} maxLength={40} placeholder="Ex.: Ida para o trabalho" />
       </label>

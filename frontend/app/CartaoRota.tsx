@@ -19,7 +19,7 @@ export function CartaoRota({ rota, minutosAteEmbarque, vitorias, selecionada, av
   const chegaDestino = new Date(new Date((b ?? a).onibus[0].chega_destino).getTime() + defasagem).toISOString();
   const caminhaTroca = rota.troca?.metros ?? 0;
   return (
-    <li className={`overflow-hidden rounded-cartao border bg-white ${selecionada ? "border-azul-rio" : "border-linha"}`}>
+    <li className={`overflow-hidden rounded-cartao bg-white shadow-sm ${selecionada ? "ring-2 ring-azul-rio" : ""}`}>
       <div className="flex flex-wrap items-center gap-2 bg-azul-noite px-5 py-3 text-white">
         <SeloLinha linha={a.servico} sobre="escuro" />
         {b && <><ArrowRight size={16} strokeWidth={1.5} aria-label="depois" /><SeloLinha linha={b.servico} sobre="escuro" /></>}
