@@ -17,6 +17,7 @@ import { useRelogioSimulado } from "@/lib/relogio";
 import { supabase } from "@/lib/supabase";
 import { cpfMascarado } from "@/lib/validar";
 import { CartaoSair } from "./CartaoSair";
+import { CalendarioSemana } from "./CalendarioSemana";
 import { Consentimento } from "./Consentimento";
 import { DIAS, EditorRotina } from "./EditorRotina";
 
@@ -137,6 +138,8 @@ export default function MinhaRotina() {
               {agora && <ul className="grid gap-4" aria-live="polite">{agora.rotinas.map((r, i) => <CartaoSair key={`${r.nome}-${i}`} item={r} />)}</ul>}
             </section>
           )}
+
+          {rotinas.length > 0 && <CalendarioSemana rotinas={rotinas} hoje={agora?.modo === "aovivo" ? agora.hoje : undefined} />}
 
           <section aria-labelledby="titulo-trajetos" className="grid gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
