@@ -139,7 +139,7 @@ export function EditorRotina({ inicial, modo, onSalvar, onCancelar }: {
       <fieldset className="border-t-2 border-dashed border-azul-rio/25 pt-5 sm:col-span-2">
         <legend className="sr-only">Aviso por e-mail</legend>
         <label className="flex min-h-10 items-center gap-3 font-medium">
-          <input type="checkbox" checked={avisar} onChange={(e) => setAvisar(e.target.checked)} className="size-5 accent-azul-rio" />
+          <input type="checkbox" checked={avisar} onChange={(e) => setAvisar(e.target.checked)} className="size-6 shrink-0 accent-azul-rio" />
           Me avisar por e-mail na hora de sair
         </label>
         {avisar && (

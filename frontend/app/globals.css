@@ -32,6 +32,10 @@ body {
 /* Foco padrão. Fica na camada base para que as classes focus-visible:outline-* do Tailwind (camada utilities) possam trocar a cor,
    por exemplo para amarelo sobre fundo azul-noite; fora de camada, esta regra ganhava de todas elas. */
 @layer base {
+  /* Auditoria (impeccable): texto de exemplo nos campos com contraste de leitura (antes 2,9:1) e sem palavra
+     sozinha na última linha dos parágrafos. */
+  ::placeholder { color: var(--cinza-texto); opacity: 1; }
+  p { text-wrap: pretty; }
   :focus-visible {
     outline: 2px solid var(--azul-noite);
     outline-offset: 2px;

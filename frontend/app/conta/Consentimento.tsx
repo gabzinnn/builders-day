@@ -30,7 +30,7 @@ export function Consentimento({ onAceitar, onSair }: { onAceitar: () => Promise<
         por meio de um serviço de envio de e-mail. Nunca guardamos a localização do seu aparelho. Você pode apagar tudo quando quiser.
       </p>
       <label className="mt-4 flex min-h-10 items-center gap-3 font-medium">
-        <input type="checkbox" checked={marcado} onChange={(e) => setMarcado(e.target.checked)} className="size-5 accent-azul-rio" />
+        <input type="checkbox" checked={marcado} onChange={(e) => setMarcado(e.target.checked)} className="size-6 shrink-0 accent-azul-rio" />
         Li e aceito que esses dados sejam guardados para a minha agenda.
       </label>
       {erro && <Mensagem tom="erro" compacta className="mt-3">{erro}</Mensagem>}

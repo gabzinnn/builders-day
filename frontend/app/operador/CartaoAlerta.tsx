@@ -48,7 +48,7 @@ export function CartaoAlerta({ alerta, onDecidir }: { alerta: Alerta; onDecidir:
   }
 
   return (
-    <li className={`rounded-cartao bg-white p-5 shadow-sm sm:p-6 ${alerta.precisa_olho_humano && !decisao ? "border-l-4 border-amarelo-sol" : ""}`}>
+    <li className={`rounded-cartao bg-white p-5 shadow-sm sm:p-6 ${alerta.precisa_olho_humano && !decisao ? "ring-2 ring-amarelo-sol" : ""}`}>
       <div className="flex flex-wrap items-center gap-2">
         <SeloLinha linha={alerta.servico} />
         <EtiquetaStatus status={statusDoTipo(alerta.tipo)} />
@@ -83,7 +83,7 @@ export function CartaoAlerta({ alerta, onDecidir }: { alerta: Alerta; onDecidir:
                 <p className="text-right text-xs text-cinza-texto">{texto.length}/{LIMITE_TEXTO}</p>
               </>
             ) : (
-              <blockquote className="mt-1 rounded-p border-l-4 border-azul-rio bg-white p-3">{triagem.texto_sugerido}</blockquote>
+              <blockquote className="mt-1 border-l-4 border-azul-rio bg-white p-3">{triagem.texto_sugerido}</blockquote>
             )}
           </>
         ) : (

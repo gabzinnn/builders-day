@@ -99,7 +99,7 @@ export default function Passageiro() {
             <Origem local={origem} onLocal={setOrigem} onPorLinha={() => setTela("linha")} ultima={!origem} />
             {origem && <Destino local={destino} onLocal={setDestino} />}
             {origem && destino && modo && <Rotas origem={origem} destino={destino} modo={modo} agora={agora} onPorLinha={() => setTela("linha")} />}
-            <button type="button" onClick={() => setTela("bora")} className="group mt-2 inline-flex items-center gap-2 justify-self-start text-sm text-cinza-texto hover:text-azul-noite">
+            <button type="button" onClick={() => setTela("bora")} className="group mt-2 inline-flex min-h-11 items-center gap-2 justify-self-start text-sm text-cinza-texto hover:text-azul-noite">
               <MessageCircle size={18} strokeWidth={1.5} aria-hidden="true" className="text-azul-rio" />
               Prefere conversar? <span className="font-semibold text-azul-rio underline-offset-4 group-hover:underline">Fale com o Bora</span>
             </button>
