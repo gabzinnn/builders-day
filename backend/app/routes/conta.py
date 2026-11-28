@@ -33,7 +33,7 @@ class Rotina(BaseModel):
     linha: str | None = Field(default=None, max_length=40)       # opcional: a linha que a pessoa costuma pegar
     dias: list[DIAS] = Field(min_length=1, max_length=7)
     hora: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")      # hora do Rio em que quer pegar o ônibus
-    minutos_ate_o_ponto: int = Field(default=5, ge=0, le=60)      # caminhada de casa até o ponto
+    minutos_ate_o_ponto: int = Field(ge=0, le=120)                # caminhada de casa até o ponto (obrigatório)
     avisar: bool = True                                           # aviso por e-mail (app/agenda.py)
     avisos_min: list[int] = Field(default_factory=lambda: list(MARCOS_PADRAO), max_length=5)   # "saia em 5 min", "saia em 3 min"
 
