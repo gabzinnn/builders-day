@@ -33,6 +33,8 @@ Regras:
 - **CORS** liberado só para o domínio do nosso frontend.
 - Erro devolvido ao cliente não mostra stack trace nem detalhe interno.
 - **Na nossa stack:** os guards ficam em `backend/app/guards.py` e entram nas rotas com `Depends(...)` do FastAPI. O operador faz login pelo Supabase Auth, e o backend confere o token (JWT) em toda rota de operador. Chaves (`ANTHROPIC_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) existem só no Railway, nunca na Vercel.
+- **Quem é operador:** conta do Supabase Auth com `app_metadata.papel = "operador"`. Só a service role muda `app_metadata`, então quem se cadastrar sozinho recebe 403. Sem token, 401.
+- **Banco:** toda tabela nasce com Row Level Security ligado (`backend/migrations/`). Sem política, `anon` e `authenticated` não leem nem gravam nada; só o backend acessa, com a service role. O navegador nunca fala direto com as tabelas.
 
 ## LGPD
 
