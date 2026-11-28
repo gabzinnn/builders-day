@@ -43,6 +43,9 @@ def operador(request: Request, authorization: str = Header(default="")) -> str:
         with urllib.request.urlopen(pedido, timeout=10) as r: usuario = json.load(r)
     except urllib.error.HTTPError: raise HTTPException(401, "Sessão inválida ou expirada. Entre de novo.")
     except (urllib.error.URLError, TimeoutError): raise HTTPException(503, "Não foi possível conferir o login agora.")
+    # Operador = conta com app_metadata.papel = "operador". Só a service role muda app_metadata,
+    # então quem se cadastrar sozinho no Supabase não entra.
+    if (usuario.get("app_metadata") or {}).get("papel") != "operador": raise HTTPException(403, "Esta conta não é de operador.")
     rotulo = _rotulo(usuario)
     if len(_sessoes) > 1000: _sessoes.clear()
     _sessoes[token] = (time.monotonic() + 60, rotulo)

@@ -50,12 +50,12 @@ No serviço: **Root Directory** `/backend`, variáveis `DATA_DIR=dados` e `FRONT
 
 ## Detector e triagem (Níveis 2 e 3)
 
-A API roda o detector (`app/eventos/`) a cada 30 s do replay e manda cada evento com confiança ≥ 0,6 para o agente de triagem (`app/triagem/`), em segundo plano. Tudo fica em `DATA_DIR/registro/*.jsonl` (`app/registro.py`; trocar por Supabase muda só essa classe).
+A API roda o detector (`app/eventos/`) a cada 30 s do replay e manda cada evento com confiança ≥ 0,6 para o agente de triagem (`app/triagem/`), em segundo plano. Tudo fica em `DATA_DIR/registro/*.jsonl` e, com `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`, também no Supabase, de onde a API relê ao subir (`app/registro.py`). Tabelas em `migrations/` (colunas de `eventos.csv` e `decisoes.csv`, RLS sem política: só a service role acessa). Aplicar: `psql "$SUPABASE_DB_URL" -f migrations/001_registro.sql`.
 
 - Depois da triagem (Claude Sonnet 5.5), um **revisor com outro modelo** (Claude Haiku 5.5, `app/triagem/revisor.py`) tenta derrubar a recomendação com as mesmas ferramentas. Discordância com força ≥ 0,6 põe o alerta como `precisa_olho_humano`. Modelos trocáveis por `MODELO_TRIAGEM` e `MODELO_REVISOR`.
 - `GET /eventos` (operador): fila de alertas já triados, com o parecer da IA, o parecer do revisor e os passos que cada agente seguiu.
 - `POST /triagem/{id_evento}` (operador) `{"decisao_humana": "aceitou|rejeitou|ajustou", "texto_final": "..."}`: registra a decisão. O operador vem do login.
-- Rotas do operador exigem `Authorization: Bearer <token do Supabase>`. Sem `SUPABASE_URL` e `SUPABASE_ANON_KEY`, respondem 503.
+- Rotas do operador exigem `Authorization: Bearer <token do Supabase>`. Sem `SUPABASE_URL` e `SUPABASE_ANON_KEY`, respondem 503. Conta sem `app_metadata.papel = "operador"` recebe 403.
 - Sem `ANTHROPIC_API_KEY`, os alertas chegam como "triagem indisponível" e o operador decide sozinho.
 - Validar o detector nos exemplos: `.venv/bin/python -m scripts.validar_detector`.
 - Gerar `entregas/eventos.csv` e `entregas/decisoes.csv`: `.venv/bin/python -m scripts.exportar_csvs --registro <pasta do registro>`. **No Railway o disco é apagado a cada deploy: exporte antes.**
