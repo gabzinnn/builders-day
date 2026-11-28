@@ -114,6 +114,25 @@ Isso liga os hooks versionados em `.githooks/`. Depois de cada `git pull` (com m
 
 Limitação: `git fetch` sozinho não dispara hook nenhum, porque não muda seus arquivos. O resumo é gerado quando o código entra de fato (`git pull`, ou `git merge`/`git rebase` depois do fetch).
 
+## Deploy manual do frontend na Vercel
+
+Regra do Gabriel (28/11, D-008). Desde as 14h45 de 28/11 a Vercel bloqueia o deploy automático da `main`: o plano gratuito aceita 100 deploys por dia e cada PR gasta um de preview. O deploy pela linha de comando continua funcionando.
+
+**Enquanto o deploy automático estiver bloqueado, quem fez o merge publica.** Depois de todo merge na `main` que mude `frontend/`, o Claude que fez o merge (ou a pessoa) roda, numa cópia **limpa** da `main` atualizada:
+
+```bash
+git switch main && git pull     # ou um worktree em origin/main
+git status                      # tem que estar vazio: o CLI publica os arquivos locais, não o commit
+vercel --prod --yes             # na RAIZ do repositório (o projeto da Vercel usa frontend/ como raiz)
+```
+
+- Uma vez por máquina: `vercel login` e `vercel link` na raiz, escolhendo o projeto `no-ponto`. A pasta `.vercel/` está no `.gitignore`.
+- Depois, abra https://no-ponto-wine.vercel.app e confira que a mudança está no ar. Avise no PR ou na thread.
+- Nunca publique de uma branch nem com arquivo não commitado.
+- O token da Vercel fica só no login do CLI da máquina. Nunca vai para o Git, para o chat ou para um `.md`.
+- O backend não muda: o Railway segue publicando sozinho da `main`.
+- Quando o deploy automático voltar (o status "Vercel" do commit na `main` deixa de dizer "rate limited"), esta seção deixa de valer.
+
 ## Reta final (depois das 17h)
 
 - Últimos PRs até **17h15**. Depois disso só entra correção que impede o deploy de funcionar, aprovada pelo Gabriel.

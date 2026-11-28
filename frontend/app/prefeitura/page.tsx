@@ -1,0 +1,82 @@
+"use client";
+
+import { Landmark, LogIn } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { CabecalhoDaTela, Destaque } from "@/components/CabecalhoDaTela";
+import { Mensagem } from "@/components/Mensagem";
+import { RelogioSimulado } from "@/components/RelogioSimulado";
+import { buscarEstado } from "@/lib/api";
+import { PREVIEW } from "@/lib/preview";
+import { useRelogioSimulado } from "@/lib/relogio";
+import { supabase } from "@/lib/supabase";
+import { Chat } from "./Chat";
+import { Auditoria, Boletim, Incidentes, Ocorrencias, Recomendacoes, SaudeDados, VisaoGeral } from "./Paineis";
+
+const ABAS = [
+  { id: "chat", nome: "Pergunte aos dados" }, { id: "visao", nome: "Visão geral" }, { id: "ocorrencias", nome: "Ocorrências" },
+  { id: "incidentes", nome: "Incidentes" }, { id: "recomendacoes", nome: "Recomendações" }, { id: "auditoria", nome: "Auditoria" },
+  { id: "saude", nome: "Saúde dos dados" }, { id: "boletim", nome: "Boletim" },
+] as const;
+type Aba = (typeof ABAS)[number]["id"];
+
+// Área da Prefeitura: login de operador (o mesmo do /operador). Quem barra de verdade é o guard do backend (401/403).
+export default function Prefeitura() {
+  const [sessao, setSessao] = useState<boolean | undefined>(PREVIEW ? true : supabase ? undefined : false);
+  // Links do chat abrem uma aba: ?aba=ocorrencias&linha=371. As abas só aparecem depois da sessão, então ler a URL aqui não quebra a hidratação.
+  const busca = () => new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
+  const [aba, setAba] = useState<Aba>(() => (ABAS.find((x) => x.id === busca().get("aba"))?.id ?? "chat"));
+  const [linha] = useState(() => busca().get("linha") ?? "");
+  const [horario, setHorario] = useState<string>();
+  const agora = useRelogioSimulado(horario);
+
+  useEffect(() => {
+    supabase?.auth.getSession().then(({ data }) => setSessao(!!data.session));
+    buscarEstado().then((e) => setHorario(e.modos.replay?.horario)).catch(() => {});
+  }, []);
+
+  return (
+    <div className="grid gap-6">
+      <CabecalhoDaTela
+        selo={<><Landmark size={16} strokeWidth={1.5} aria-hidden="true" /> Área da Prefeitura</>}
+        titulo={<>O que aconteceu <Destaque>na operação</Destaque></>}
+        descricao="Ocorrências, decisões da IA e das pessoas, e um chat que responde com os dados.">
+        <RelogioSimulado ms={agora} modo={horario ? "replay" : undefined} />
+        <span className="text-sm text-cinza-texto">Os eventos vêm do replay de um sábado gravado.</span>
+      </CabecalhoDaTela>
+
+      {sessao === undefined && <p className="text-cinza-texto">Verificando a sua sessão…</p>}
+      {sessao === false && (
+        <Mensagem tom="info" titulo="Entre com a conta de operador para ver a Área da Prefeitura.">
+          <Link href="/operador/login" className="mt-2 inline-flex min-h-10 items-center gap-2 rounded-p bg-azul-rio px-4 py-2 font-semibold text-white hover:bg-azul-noite">
+            <LogIn size={16} strokeWidth={1.5} aria-hidden="true" /> Entrar
+          </Link>
+        </Mensagem>
+      )}
+      {sessao && (
+        <>
+          <nav aria-label="Seções da Área da Prefeitura" className="-mx-1 overflow-x-auto">
+            <ul className="flex min-w-max gap-1 px-1">
+              {ABAS.map((a) => (
+                <li key={a.id}>
+                  <button type="button" aria-current={aba === a.id ? "page" : undefined} onClick={() => setAba(a.id)}
+                    className={`min-h-10 rounded-t-p border-b-2 px-3 text-sm ${aba === a.id ? "border-azul-rio font-semibold text-azul-rio" : "border-transparent text-cinza-texto hover:text-azul-noite"}`}>
+                    {a.nome}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          {aba === "chat" && <Chat />}
+          {aba === "visao" && <VisaoGeral />}
+          {aba === "ocorrencias" && <Ocorrencias linhaInicial={linha} />}
+          {aba === "incidentes" && <Incidentes />}
+          {aba === "recomendacoes" && <Recomendacoes />}
+          {aba === "auditoria" && <Auditoria />}
+          {aba === "saude" && <SaudeDados />}
+          {aba === "boletim" && <Boletim />}
+        </>
+      )}
+    </div>
+  );
+}

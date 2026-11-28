@@ -1,6 +1,6 @@
 # Deploy do frontend no Render (site estático)
 
-**Por quê:** em 28/11/2026 a Vercel bloqueou deploys por 24 h (limite de 100 deploys por dia no plano grátis). O frontend passou a ser exportado como site estático (pasta `frontend/out/`) e publicado no Render. A Vercel continua ligada e volta a funcionar quando o limite zerar. Decisão em [decisoes.md](decisoes.md) (D-008).
+**Por quê:** em 28/11/2026 a Vercel bloqueou deploys por 24 h (limite de 100 deploys por dia no plano grátis). O frontend passou a ser exportado como site estático (pasta `frontend/out/`) e publicado no Render. A Vercel continua ligada e volta a funcionar quando o limite zerar. Decisão em [decisoes.md](decisoes.md) (D-011).
 
 ## O que mudou no código
 
