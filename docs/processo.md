@@ -33,6 +33,7 @@ Quando surgir uma regra nova (por exemplo: "toda previsão é gravada em UTC com
 - Regra de pastas → [estrutura-de-pastas.md](estrutura-de-pastas.md)
 - Regra de segurança ou dados pessoais → [seguranca-lgpd.md](seguranca-lgpd.md)
 - Regra de acessibilidade → [acessibilidade.md](acessibilidade.md)
+- Regra de tela, componente ou chamada à API no frontend → [frontend/](frontend/README.md)
 - Decisão de arquitetura → [decisoes.md](decisoes.md)
 
 Se a regra não cabe em nenhum, pergunte ao Gabriel onde colocar antes de criar um arquivo novo.
@@ -54,7 +55,7 @@ A memória do projeto é de todos. Cada pessoa usa o seu Claude, e a memória de
 
 ## 5. Commits, branches e push
 
-- Todo trabalho segue o [gitflow.md](gitflow.md): branch por tarefa, PR (quem abriu pode fazer o merge), nada direto na `main`.
+- Todo trabalho segue o [gitflow.md](gitflow.md): branch por tarefa, PR com merge feito pelo próprio Claude por padrão, nada direto na `main`.
 - Commit e push só quando a pessoa pedir.
 - Antes de commitar: o código roda? Não tem segredo no diff (`git diff --staged`)?
 

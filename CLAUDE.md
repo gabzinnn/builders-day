@@ -66,6 +66,7 @@ Detalhes em [docs/estrutura-de-pastas.md](docs/estrutura-de-pastas.md).
 | [docs/estrutura-de-pastas.md](docs/estrutura-de-pastas.md) | Onde cada coisa fica |
 | [docs/seguranca-lgpd.md](docs/seguranca-lgpd.md) | Segredos, guards nos endpoints, dados pessoais |
 | [docs/acessibilidade.md](docs/acessibilidade.md) | Uso por pessoas cegas ou com baixa visão, leitura em voz |
+| [docs/frontend/](docs/frontend/README.md) | Guia do frontend: identidade visual, responsivo, componentes, axios, segurança, checklist de PR |
 | [docs/decisoes.md](docs/decisoes.md) | Registro das decisões grandes (stack, arquitetura) |
 | [docs/desafio/](docs/desafio/README.md) | Contexto completo do problema e das regras do evento |
 
@@ -83,6 +84,6 @@ Mais detalhes em [docs/processo.md](docs/processo.md).
 Siga sempre o [docs/gitflow.md](docs/gitflow.md). O essencial:
 
 - Nunca trabalhe nem faça commit direto na `main`. Cada tarefa vira uma branch (`feat/`, `fix/`, `docs/`, `chore/`) que entra por PR. Quem abriu o PR pode fazer o merge.
-- Commit, push e merge só quando a pessoa pedir. Merge sempre com squash.
+- Commit e push só quando a pessoa pedir. Depois de abrir o PR, o Claude **faz o merge sozinho** (squash), sem esperar pedido, assim que confere o diff e vê que nada quebrou. Exceção: PR que precisa da aprovação do Gabriel (ver [docs/gitflow.md](docs/gitflow.md)).
 - Nunca commitar `.env`, chaves, tokens ou arquivos de `data/`.
 - Mensagens de commit em português, curtas: `previsão: usa tempo típico por trecho`.
