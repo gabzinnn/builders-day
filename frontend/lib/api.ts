@@ -106,7 +106,10 @@ export type Rota = {
   trocas: number; servico: string; destino: string; shape_id: string; embarque: Parada; desembarque: Parada;
   caminhada_m: number; minutos_total: number; trecho: [number, number][]; onibus: OnibusDaRota[];
   pernas: Perna[]; troca?: { metros: number; espera_min: number }; explicacao?: string;
+  // Só nas primeiras rotas: o caminho a pé pelas ruas (ate_embarque, troca_1, ate_destino). aproximado = linha reta, o roteador falhou.
+  caminhos_a_pe?: Record<string, CaminhoAPe>;
 };
+export type CaminhoAPe = { coords: [number, number][]; metros: number; segundos: number; fonte: "osrm" | "google" | "reta"; aproximado: boolean };
 
 export async function buscarRotas(origem: { lat: number; lng: number }, destino: { lat: number; lng: number }, modo: Modo) {
   const { data } = await api.get<{ rotas: Rota[]; raio_ampliado?: boolean }>("/previsao/rotas", {

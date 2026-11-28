@@ -2,6 +2,12 @@
 
 Toda decisão grande fica aqui, da mais nova para a mais antiga. Formato: data, decisão, motivo, quem aprovou.
 
+## D-016 · Trechos a pé desenhados pelas ruas (roteador de pedestres) · 28/11/2026
+
+**Problema:** o mapa da rota desenhava cada trecho a pé (até o ponto, troca e até o destino) como linha reta, que às vezes cortava prédios ou o mar. A distância já vinha pelas ruas (`a_pe.py`), só o desenho era reto.
+**Decisão:** `app/previsao/caminhada.py` pede o caminho a pé a um roteador, escolhido por `WALK_ROUTER`: `osrm` (padrão, servidor público do OpenStreetMap, sem chave; `OSRM_FOOT_URL` troca o endereço), `google` (Routes API, modo WALK, só com `GOOGLE_MAPS_API_KEY` no Railway, máscara de campos mínima para custo baixo; sem chave cai no OSRM) ou `reta`. `/previsao/rotas` ganha o campo opcional `caminhos_a_pe` (coords, metros, segundos, fonte, aproximado) nas 3 primeiras rotas. Timeout de 2 s, chamadas em paralelo, cache em memória por par de pontos (~11 m) e no máximo `WALK_ROUTER_MAX_POR_MIN` (60) chamadas por minuto. Se o roteador falhar, sai a reta com `aproximado: true` e o mapa desenha tracejado; caminho real sai em linha cheia. Tempos e ordem das rotas não mudam (continuam do planejador). Testes sempre com `WALK_ROUTER=reta` (`tests/conftest.py`) ou cliente HTTP falso.
+**Aprovado por:** pendente (Gabriel, no PR).
+
 ## D-015 · E-mail da agenda também pelo Brevo · 28/11/2026
 
 **Problema:** sem domínio próprio, o Resend fica em modo de teste (remetente `onboarding@resend.dev`) e só entrega no e-mail do dono da conta; o endereço do Render não permite DNS, e o SMTP do Gmail é bloqueado pelo Railway fora dos planos pagos.
