@@ -4,19 +4,17 @@ O passageiro está no ponto, com o celular na mão. Por isso a tela nasce para o
 
 ## Regras
 
-- **Escreva o CSS para o celular primeiro.** O estilo padrão é o da tela pequena. Telas maiores ganham ajustes com `@media (min-width: ...)`.
+- **Classe sem prefixo é o celular.** O Tailwind já é mobile primeiro: `md:` e `lg:` só acrescentam ajustes para telas maiores.
 
-  ```css
-  .lista { display: grid; gap: 16px; }                 /* celular: uma coluna */
-  @media (min-width: 720px) {
-    .lista { grid-template-columns: 1fr 1fr; }          /* tablet e desktop */
-  }
+  ```tsx
+  {/* celular: uma coluna; a partir de md (768 px): duas */}
+  <ul className="grid gap-4 md:grid-cols-2">
   ```
 
-- Use os mesmos pontos de quebra em todo o projeto: **720 px** (o do guia visual) e, se precisar, **1040 px** (largura máxima do conteúdo).
+- Use só os pontos de quebra padrão do Tailwind (`sm` 640, `md` 768, `lg` 1024). Não crie outros. Conteúdo com largura máxima de 1040 px (`max-w-[1040px] mx-auto px-4`).
 - **Funciona a partir de 320 px de largura** sem rolagem para o lado.
-- Medidas flexíveis: `%`, `fr`, `minmax`, `max-width`. Evite largura fixa em px para blocos.
-- **Alvo de toque com pelo menos 40 px de altura** (é o tamanho dos botões do guia visual).
+- Medidas flexíveis: `w-full`, `grid`, `flex`, `max-w-*`. Evite largura fixa (`w-[400px]`) em blocos.
+- **Alvo de toque com pelo menos 40 px de altura** (`min-h-10`, o tamanho dos botões do guia visual).
 - Texto base de 16 px e nada de `user-scalable=no`: a pessoa precisa poder dar zoom até 200%.
 - A tela do operador também abre no celular, mesmo que o uso principal seja no computador.
 

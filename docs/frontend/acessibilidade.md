@@ -26,4 +26,4 @@ Pelo [escopo](../escopo.md), o básico entra junto com a tela do passageiro, des
 ## Teclado
 
 - Tudo funciona com Tab, Enter, Espaço e Esc.
-- Foco sempre visível. Não remova o `outline` sem pôr outro no lugar (o guia usa `outline: 2px solid var(--azul-noite)`).
+- Foco sempre visível. Não use `outline-none` sem pôr outro no lugar (o guia usa `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azul-noite`).

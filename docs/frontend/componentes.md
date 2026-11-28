@@ -11,7 +11,6 @@ frontend/
 │   └── operador/page.tsx     tela do operador
 ├── components/               componentes usados por mais de uma tela
 │   ├── EtiquetaStatus.tsx
-│   ├── EtiquetaStatus.module.css
 │   └── BotaoOuvir.tsx
 ├── lib/
 │   ├── api.ts                cliente axios, único lugar que fala com o backend
@@ -20,7 +19,8 @@ frontend/
 ```
 
 - Componente usado **só por uma tela** fica junto dela (ex.: `app/operador/CartaoAlerta.tsx`). Quando a segunda tela precisar, ele vai para `components/`.
-- Estilo do componente em **CSS Module** com o mesmo nome (`CartaoPrevisao.module.css`). Já vem no Next.js, não instale outra biblioteca de estilo sem falar com o Gabriel.
+- Estilo com **classes do Tailwind** no próprio componente, usando só as cores da identidade ([identidade-visual.md](identidade-visual.md)). Não instale outra biblioteca de estilo ou de componentes sem falar com o Gabriel.
+- Classe que se repete em vários lugares vira **componente**, não `@apply`. Ex.: em vez de copiar as classes do botão principal, crie `components/Botao.tsx`.
 - Pasta nova dentro de `frontend/` passa pelo Gabriel ([estrutura-de-pastas.md](../estrutura-de-pastas.md)).
 
 ## Nomes
@@ -40,6 +40,6 @@ frontend/
 ## Reuso
 
 - **Antes de criar, procure** em `components/` e no `guia-visual.html`. Se já existe algo parecido, use ou ajuste com uma prop nova.
-- Não copie e cole um componente para mudar uma cor. Crie uma prop.
+- Não copie e cole um componente para mudar uma cor. Crie uma prop (ex.: `variante: "principal" | "secundario"`).
 - Componente não chama a API direto. A página busca os dados (pelas funções de `lib/api.ts`) e passa por props. Assim o mesmo cartão serve com dado real e em teste.
 - Não crie componente "para o futuro". Só quando uma tela precisa.
