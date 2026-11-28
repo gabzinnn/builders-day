@@ -79,6 +79,10 @@ Detalhes em [docs/estrutura-de-pastas.md](docs/estrutura-de-pastas.md).
 
 Mais detalhes em [docs/processo.md](docs/processo.md).
 
+## Qualidade do código
+
+**Reuse antes de criar.** Antes de escrever um componente, procure em `frontend/components/` e na tela atual um que já sirva ou que fique bom com uma prop nova. Antes de criar um endpoint, procure em `backend/app/routes/` e em `frontend/lib/api.ts` um que já faça isso ou que possa ser levemente adaptado. Como procurar: [docs/boas-praticas.md](docs/boas-praticas.md#reusar-antes-de-criar).
+
 ## Git
 
 Siga sempre o [docs/gitflow.md](docs/gitflow.md). O essencial:

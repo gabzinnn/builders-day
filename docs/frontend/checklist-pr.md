@@ -21,7 +21,9 @@ Copie para a descrição do PR e marque. Se algum item não vale para o seu PR, 
 
 ## Componentes
 
-- [ ] Procurei em `components/` antes de criar um novo.
+- [ ] Procurei em `components/` e na tela atual antes de criar um componente. Reaproveitei ou generalizei com prop em vez de copiar.
+- [ ] Procurei em `lib/api.ts` e `backend/app/routes/` antes de pedir ou criar endpoint. Usei ou adaptei de leve o que existia.
+- [ ] A descrição do PR diz o que foi reaproveitado (ou por que nada servia).
 - [ ] Nome em PascalCase e em português, props tipadas, estilo com Tailwind (sem `@apply` para repetir classe).
 - [ ] Componente não chama a API direto.
 - [ ] `linha`, `stop_id` e `id_veiculo` como `string`.
