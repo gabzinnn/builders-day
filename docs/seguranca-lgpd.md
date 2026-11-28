@@ -23,6 +23,7 @@ Todo endpoint do backend tem um guard: uma checagem que roda **antes** do códig
 | Público, só leitura | previsão de chegada, lista de linhas | Limite de requisições por IP (rate limit) e validação da entrada |
 | Do operador | ver alertas, aceitar/rejeitar/ajustar | **Autenticação obrigatória** + rate limit + validação |
 | Que chama IA | triagem de um alerta | Só operador autenticado. Nunca exposto ao público (custa dinheiro) |
+| **Exceção: o Bora** (`POST /bora`, agente do cidadão) | "quero ir da Praça Seca à Tiradentes" | Público, liberado pelo Gabriel em 28/11 (pedido repassado por Antonio). Limite de 6 perguntas por minuto por IP, teto global por hora (`BORA_MAX_POR_HORA`, padrão 300), entrada validada (texto até 300 caracteres, histórico até 8 turnos), modelo barato (Claude Haiku 5.5) e só ferramentas de leitura de dado público. Sem chave ou no teto, responde que está fora do ar |
 | Administrativo | recarregar dados, gerar CSVs | Só operador autenticado, ou nem exposto (roda como script) |
 
 Regras:
@@ -41,6 +42,7 @@ Regras:
 - **Colete o mínimo.** Do operador, só um identificador (ex.: "Gabriel (time)"). Nada de CPF, e-mail ou telefone.
 - **Diga para que serve.** A tela do operador informa que a decisão e o nome ficam registrados para auditoria.
 - **Passageiro é anônimo.** A consulta de previsão não pede login nem guarda quem consultou.
+- **Bora:** a conversa não é guardada no servidor (o histórico vem do navegador a cada pergunta). A posição do aparelho é opcional, pedida só quando a pessoa toca no botão, usada só naquela resposta e nunca enviada ao modelo. Preferências (linhas a evitar, caminhada) ficam no navegador. Áudio é transcrito no próprio navegador: nenhum áudio chega ao servidor.
 - **Não mande dado pessoal para a IA.** O prompt de triagem leva o evento e a evidência, não o nome do operador.
 - **Logs** não guardam IP completo nem dado pessoal além do necessário.
 - Cite a fonte dos dados: "SMTR, Prefeitura do Rio de Janeiro".

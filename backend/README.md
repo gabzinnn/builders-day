@@ -69,3 +69,9 @@ A API roda o detector (`app/eventos/`) a cada 30 s do replay e manda cada evento
 - Validar o detector nos exemplos: `.venv/bin/python -m scripts.validar_detector`.
 - **No deploy (operador):** `GET /operador/exportar/eventos.csv`, `GET /operador/exportar/decisoes.csv` e `GET /operador/concordancia` (concordância estrita e na recomendação, por tipo, e quantas vezes a operadora deu razão ao revisor). Sem os eventos do modo caos.
 - Gerar `entregas/eventos.csv` e `entregas/decisoes.csv` localmente: `.venv/bin/python -m scripts.exportar_csvs --registro <pasta do registro>`. Com o Supabase configurado, o registro sobrevive ao deploy; sem ele, o disco do Railway é apagado a cada deploy: exporte antes.
+
+## Bora (agente do cidadão)
+
+`POST /bora` (público, exceção em `docs/seguranca-lgpd.md`): `{"mensagem": "quero ir da Praça Seca para a Tiradentes", "historico": [{"papel": "cidadao|bora", "texto": "..."}], "preferencias": {"evitar_linhas": [], "caminhada_max_m": 600, "prioridade": "mais_rapido|menos_caminhada"}, "posicao": {"lat": -22.9, "lng": -43.3}, "modo": "aovivo|replay"}`. Só `mensagem` é obrigatória.
+
+O Claude Haiku 5.5 (`MODELO_BORA`) escolhe entre `buscar_lugar`, `rotas_diretas` (o planejador de `app/previsao/rotas.py`), `proximos_onibus` e `avisos_da_linha`, e pergunta de volta quando o lugar é ambíguo. A resposta passa pela autoconferência da triagem (número sem fonte volta para correção; linha que não veio de `rotas_diretas` sai). Devolve `{resposta, pergunta_de_volta, opcoes, rotas (com o trecho para o mapa), passos, modelo, situacao}`. A posição nunca vai para o modelo. Teto global: `BORA_MAX_POR_HORA`.

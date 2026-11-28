@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.previsao.aovivo import AoVivo
 from app.previsao.modelo import Previsor, ts, iso
 from app.config import DATA_DIR as DATA, MODELO
-from app.routes import operador, previsao
+from app.routes import bora, operador, previsao
 from app.registro import Registro
 from app.operacao import Operacao
 
@@ -38,6 +38,7 @@ app = FastAPI(title="Monitor Inteligente da Mobilidade")
 app.add_middleware(CORSMiddleware, allow_origins=os.getenv("FRONTEND_URL", "http://localhost:3000").split(","), allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])
 app.include_router(previsao.router)
 app.include_router(operador.router)
+app.include_router(bora.router)
 
 
 @app.on_event("startup")
