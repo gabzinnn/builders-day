@@ -91,3 +91,16 @@ def test_baldeacao_entra_como_opcao_quando_veio_da_ferramenta():
     r, _ = rodar([usa(chamada("rotas_com_baldeacao", {"origem": "P1", "destino": "P2"})),
                   final("Pegue a 371 e troque pela 638 em Engenheiro Nazareth. Cerca de 68 minutos no total.", [troca])])
     assert r["situacao"] == "ok" and [o["servico"] for o in r["opcoes"]] == ["371 + 638"]
+
+
+def test_rota_repetida_nao_recalcula(monkeypatch):
+    chamadas = []
+    rota = {"servico": "371", "destino": "Centro", "embarque": {"nome": "Praça Seca", "metros": 0},
+            "desembarque": {"nome": "Tiradentes"}, "onibus": [{"minutos_ate_embarque": 4.2}], "minutos_total": 65}
+    monkeypatch.setattr(bora, "planejar", lambda *a, **k: chamadas.append(1) or [rota])
+    monkeypatch.setattr(bora, "indice", lambda p: {"coords": {"P1": (-22.9, -43.3), "P2": (-22.9, -43.2)}})
+    f = bora.FontesBora(NS(), 0)
+    primeira = f.rotas_diretas("P1", "P2")
+    segunda = f.rotas_diretas("P1", "P2")
+    assert len(chamadas) == 1 and segunda["rotas"] == primeira["rotas"] and "observacao" in segunda
+    assert len(f.rotas_encontradas) == 1

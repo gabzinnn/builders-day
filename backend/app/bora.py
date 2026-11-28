@@ -29,6 +29,8 @@ SISTEMA = """Você é o Bora, assistente de ônibus da Prefeitura do Rio, para q
 A pessoa diz para onde quer ir. Use as ferramentas: buscar_lugar para achar origem e destino pelo nome,
 rotas_diretas para as linhas sem baldeação, rotas_com_baldeacao quando não há linha direta (ou ela é
 muito mais lenta), proximos_onibus e avisos_da_linha quando ajudar.
+- Depois de achar origem e destino, peça rotas_diretas e rotas_com_baldeacao JUNTAS, na mesma resposta.
+  Cada ferramenta de rota no máximo uma vez para o mesmo par de pontos: o resultado não muda.
 - Se a origem não foi dita e a pessoa liberou a localização, use origem "minha_posicao".
 - Se um lugar tem vários candidatos bem diferentes ou nenhum, PERGUNTE qual é (pergunta_de_volta=true).
 - Respeite as preferências da pessoa (linhas a evitar, caminhada máxima, mais rápido ou menos caminhada).
@@ -79,6 +81,7 @@ class FontesBora:
     def __init__(self, previsor, T, registro=None, posicao=None, modo="aovivo"):
         self.p, self.T, self.reg, self.posicao, self.modo = previsor, T, registro, posicao, modo
         self.rotas_encontradas: list[dict] = []   # rotas completas (com trecho), para a tela desenhar
+        self._consultas: dict[tuple, dict] = {}     # (ferramenta, origem, destino) -> resposta já calculada
 
     def _coord(self, ref):
         if ref == "minha_posicao":
@@ -100,23 +103,29 @@ class FontesBora:
         vistas = {r["servico"] for r in self.rotas_encontradas}
         self.rotas_encontradas += [r for r in rotas if r["servico"] not in vistas]
 
+    def _repetida(self, chave):
+        """Mesma consulta de rota de novo: devolve a mesma resposta, sem recalcular (o modelo às vezes repete)."""
+        if chave in self._consultas: return self._consultas[chave] | {"observacao": "consulta repetida: mesmo resultado de antes"}
+
     def rotas_com_baldeacao(self, origem, destino):
+        if (r := self._repetida(("troca", origem, destino))): return r
         rotas = planejar_com_troca(self.p, self._coord(origem), self._coord(destino), self.T, limite=3)
         self._guardar(rotas)
-        return {"agora": iso(self.T), "rotas": [
+        return self._consultas.setdefault(("troca", origem, destino), {"agora": iso(self.T), "rotas": [
             {"servico": r["servico"], "embarque": r["embarque"]["nome"], "andar_ate_embarque_m": r["embarque"]["metros"],
              "troca_em": r["pernas"][0]["desembarque"]["nome"], "embarque_da_segunda": r["pernas"][1]["embarque"]["nome"],
              "andar_na_troca_m": r["troca"]["metros"], "esperar_na_troca_min": r["troca"]["espera_min"],
              "desembarque": r["desembarque"]["nome"], "minutos_ate_onibus": r["onibus"][0]["minutos_ate_embarque"],
-             "minutos_total": r["minutos_total"]} for r in rotas]}
+             "minutos_total": r["minutos_total"]} for r in rotas]})
 
     def rotas_diretas(self, origem, destino):
+        if (r := self._repetida(("direta", origem, destino))): return r
         rotas = planejar(self.p, self._coord(origem), self._coord(destino), self.T, limite=4)
         self._guardar(rotas)
-        return {"agora": iso(self.T), "rotas": [
+        return self._consultas.setdefault(("direta", origem, destino), {"agora": iso(self.T), "rotas": [
             {"servico": r["servico"], "sentido": r["destino"], "embarque": r["embarque"]["nome"],
              "andar_ate_embarque_m": r["embarque"]["metros"], "desembarque": r["desembarque"]["nome"],
-             "minutos_ate_onibus": r["onibus"][0]["minutos_ate_embarque"], "minutos_total": r["minutos_total"]} for r in rotas]}
+             "minutos_ate_onibus": r["onibus"][0]["minutos_ate_embarque"], "minutos_total": r["minutos_total"]} for r in rotas]})
 
     def proximos_onibus(self, stop_id):
         if stop_id not in self.p.catalogo["nomes"]: raise LookupError(f"ponto {stop_id} não existe")
