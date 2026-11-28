@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Footprints } from "lucide-react";
 import { buscarAvisos, buscarRotas, type Aviso, type Modo, type Rota } from "@/lib/api";
 import type { Lugar } from "@/lib/geocodificar";
+import { distanciaMetros, minutosAPe, textoDistancia } from "@/lib/geo";
 import { CRITERIOS, minutosAte, ordenar, vitorias, type Criterio } from "@/lib/rotas";
 import { Atualizado } from "@/components/Atualizado";
 import { Botao } from "@/components/Botao";
@@ -18,7 +20,7 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
   origem: Lugar; destino: Lugar; modo: Modo; agora: number | undefined; onPorLinha: () => void;
 }) {
   const chave = `${origem.lat},${origem.lng}|${destino.lat},${destino.lng}|${modo}`;
-  const [dados, setDados] = useState<{ chave: string; rotas: Rota[] }>();
+  const [dados, setDados] = useState<{ chave: string; rotas: Rota[]; raioAmpliado: boolean }>();
   const [avisos, setAvisos] = useState<{ chave: string; porLinha: Record<string, Aviso[]> }>();
   const [erro, setErro] = useState<string>();
   const [criterio, setCriterio] = useState<Criterio>("rapida");
@@ -30,7 +32,7 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
   useEffect(() => {
     const atualiza = () => {
       setCarregando(true);
-      return buscarRotas(origem, destino, modo).then((rotas) => { setDados({ chave, rotas }); setErro(undefined); setAtualizadoEm(Date.now()); })
+      return buscarRotas(origem, destino, modo).then((r) => { setDados({ chave, ...r }); setErro(undefined); setAtualizadoEm(Date.now()); })
         .catch((e: { mensagem?: string }) => setErro(e.mensagem ?? "Não deu para buscar as rotas agora. Tente de novo daqui a pouco."))
         .finally(() => setCarregando(false));
     };
@@ -40,6 +42,14 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
   }, [origem, destino, modo, chave, tick]);
 
   const rotas = dados?.chave === chave ? dados.rotas : undefined;
+  // Ir a pé: estimativa em linha reta, só quando é perto (até 2,5 km). Aparece junto das rotas ou no lugar delas.
+  const reta = distanciaMetros(origem, destino);
+  const aPe = reta <= 2500 && (
+    <p className="mt-3 flex items-start gap-2 rounded-p bg-nevoa p-3 text-sm text-azul-noite">
+      <Footprints size={18} strokeWidth={1.5} aria-hidden="true" className="mt-0.5 shrink-0" />
+      <span>A pé: <b>~{minutosAPe(reta * 1.3)} min</b> ({textoDistancia(reta * 1.3)}). Estimativa pela distância em linha reta com 30% a mais pelas ruas.</span>
+    </p>
+  );
   const lista = useMemo(() => (rotas ? ordenar(rotas, criterio) : []), [rotas, criterio]);
 
   // Avisos que a operação aprovou para as linhas das rotas mais prováveis. O detector e a triagem só rodam no replay: no ao vivo não há aviso.
@@ -66,8 +76,9 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
     return (
       <div className="border-l-4 border-amarelo-sol py-2 pl-6">
         <p className="text-lg font-semibold">Não achei ônibus a caminho entre esses dois lugares agora</p>
-        <p className="mt-1 text-cinza-texto">Pode ser que as linhas não se encontrem, ou que ainda não haja ônibus no ar por perto. Tente outro destino ou veja os ônibus por linha.</p>
-        <Botao variante="principal" tamanho="m" className="mt-4" onClick={onPorLinha}>Ver os ônibus por linha</Botao>
+        <p className="mt-1 text-cinza-texto">Mesmo aceitando andar até 1,5 km, as linhas no ar agora não se encontram. Veja as linhas que te deixam mais perto do destino.</p>
+        {aPe}
+        <Botao variante="principal" tamanho="m" className="mt-4" onClick={onPorLinha}>Ver as linhas que chegam mais perto</Botao>
       </div>
     );
   }
@@ -79,6 +90,11 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
         <Atualizado quando={atualizadoEm} carregando={carregando} onAtualizar={() => setTick((t) => t + 1)} />
       </div>
       <p className="text-sm text-cinza-texto">Rotas diretas e com uma troca de ônibus. O horário vem do GPS do ônibus a caminho; quando ele ainda não aparece, da frequência da linha (marcado como estimado).</p>
+      {dados?.raioAmpliado && (
+        <Mensagem tom="atencao" compacta className="mt-3">Não há ponto com essas linhas a poucos passos. Estas rotas pedem andar um pouco mais (até 1 km até o ponto ou 1,5 km até o destino).</Mensagem>
+      )}
+      {aPe}
+      <Botao variante="link" className="mt-1" onClick={onPorLinha}>Prefere escolher a linha? Ver as linhas que vão até lá</Botao>
       <div className="mt-3"><Segmentado rotulo="Ordenar as rotas" opcoes={CRITERIOS} valor={criterio} onMudar={setCriterio} /></div>
 
       {mapa && (

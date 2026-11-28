@@ -5,14 +5,19 @@ import axios from "axios";
 // Só é chamado quando a pessoa envia o formulário (a política do serviço pede no máximo 1 consulta por segundo, sem autocompletar).
 const nominatim = axios.create({ baseURL: "https://nominatim.openstreetmap.org", timeout: 10_000 });
 
-export type Lugar = { nome: string; lat: number; lng: number };
+// raioArea: quando o resultado é uma área grande (ilha, bairro, campus), metade da diagonal dela em metros.
+export type Lugar = { nome: string; lat: number; lng: number; raioArea?: number };
 
 export async function buscarEndereco(texto: string): Promise<Lugar[]> {
-  const { data } = await nominatim.get<{ display_name: string; lat: string; lon: string }[]>("/search", {
+  const { data } = await nominatim.get<{ display_name: string; lat: string; lon: string; boundingbox?: string[] }[]>("/search", {
     params: {
       q: texto, format: "jsonv2", limit: 4, countrycodes: "br", "accept-language": "pt-BR",
       viewbox: "-43.8,-22.7,-43.0,-23.1", bounded: 1, // só dentro do município do Rio
     },
   });
-  return data.map((d) => ({ nome: d.display_name.split(",").slice(0, 3).join(","), lat: Number(d.lat), lng: Number(d.lon) }));
+  return data.map((d) => {
+    const [s, n, w, e] = (d.boundingbox ?? []).map(Number);
+    const raio = d.boundingbox ? Math.hypot((n - s) * 110_540, (e - w) * 105_000) / 2 : 0;
+    return { nome: d.display_name.split(",").slice(0, 3).join(","), lat: Number(d.lat), lng: Number(d.lon), ...(raio > 700 ? { raioArea: raio } : {}) };
+  });
 }

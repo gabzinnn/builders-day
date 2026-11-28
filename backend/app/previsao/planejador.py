@@ -114,12 +114,12 @@ def _pernas(rotulo):
     return pernas[::-1]
 
 
-def planejar_rotas(p, origem, destino, T, limite=8, max_trocas=MAX_TROCAS):
+def planejar_rotas(p, origem, destino, T, limite=8, max_trocas=MAX_TROCAS, raio_origem=RAIO_ORIGEM, raio_destino=RAIO_DESTINO):
     """Rotas de `origem` a `destino` (lat, lng) em T, da melhor (porta a porta + troca) para a pior. Formato de /previsao/rotas."""
     ix = indice(p)
     tracados, por_ponto = _rede(p)
-    perto_o = dict(paradas_perto(p, *origem, RAIO_ORIGEM))
-    perto_d = dict(paradas_perto(p, *destino, RAIO_DESTINO))
+    perto_o = dict(paradas_perto(p, *origem, raio_origem))
+    perto_d = dict(paradas_perto(p, *destino, raio_destino))
     if not perto_o or not perto_d: return []
     por_shape = veiculos_por_shape(p, T)
     intervalo = _intervalos(p, T, tracados, por_shape)
