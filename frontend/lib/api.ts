@@ -66,3 +66,25 @@ export async function registrarDecisao(idEvento: string, decisao: Decisao, texto
   if (PREVIEW) return;
   await api.post(`/triagem/${encodeURIComponent(idEvento)}`, { decisao_humana: decisao, texto_final: textoFinal });
 }
+
+// Avisos que uma pessoa da operação aprovou (aceitou ou ajustou). Nada sem decisão humana chega ao passageiro.
+export type Aviso = { id_evento: string; tipo: string; stop_id: string; ponto: string; texto: string; aprovado_em: string; aprovado_por_humano: boolean };
+
+export async function buscarAvisos(servico: string, stopId: string) {
+  return (await api.get<{ servico: string; modo: string; avisos: Aviso[] }>("/avisos", { params: { servico, stop_id: stopId } })).data.avisos;
+}
+
+// Rotas diretas (sem baldeação) da origem ao destino, com os ônibus que estão chegando (GET /previsao/rotas).
+export type Parada = { stop_id: string; nome: string; lat: number; lng: number; metros: number };
+export type OnibusDaRota = { id_veiculo: string; lat?: number; lng?: number; chega_embarque: string; minutos_ate_embarque: number; chega_destino: string; minutos_no_onibus: number; minutos_total: number };
+export type Rota = {
+  servico: string; destino: string; shape_id: string; embarque: Parada; desembarque: Parada;
+  caminhada_m: number; minutos_total: number; trecho: [number, number][]; onibus: OnibusDaRota[];
+};
+
+export async function buscarRotas(origem: { lat: number; lng: number }, destino: { lat: number; lng: number }, modo: Modo) {
+  const { data } = await api.get<{ rotas: Rota[] }>("/previsao/rotas", {
+    params: { origem_lat: origem.lat, origem_lng: origem.lng, destino_lat: destino.lat, destino_lng: destino.lng, modo },
+  });
+  return data.rotas;
+}

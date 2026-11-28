@@ -7,7 +7,7 @@ ao embarque a tempo de a pessoa chegar andando. O tempo no ônibus vem da mesma 
 """
 import numpy as np
 
-from app.previsao.modelo import coordenada_no_shape, latlon, xy
+from app.previsao.modelo import coordenada_no_shape, iso, latlon, xy
 
 CAMINHADA_MS = 1.2        # m/s (~4,3 km/h)
 RAIO_ORIGEM = 600         # m que a pessoa aceita andar até o ponto
@@ -88,8 +88,8 @@ def planejar(p, origem, destino, T, limite=8, onibus_por_rota=3):
             if t_fim is None or t_fim <= t: continue
             gps = p.posicao_gps(v, T)
             onibus.append({"id_veiculo": v, **({"lat": gps[0], "lng": gps[1]} if gps else {}),
-                           "chega_embarque": t, "minutos_ate_embarque": round((t - T) / 60, 1),
-                           "chega_destino": t_fim, "minutos_no_onibus": round((t_fim - t) / 60, 1),
+                           "chega_embarque": iso(t), "minutos_ate_embarque": round((t - T) / 60, 1),
+                           "chega_destino": iso(t_fim), "minutos_no_onibus": round((t_fim - t) / 60, 1),
                            "minutos_total": round((t_fim + anda_d - T) / 60, 1)})   # porta a porta, saindo agora
             if len(onibus) >= onibus_por_rota: break
         if not onibus: continue
