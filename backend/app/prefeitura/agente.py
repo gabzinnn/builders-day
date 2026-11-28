@@ -94,7 +94,7 @@ FERRAMENTAS = [
                     "partir dos filtros, como em consultar_eventos); fontes {tipo,itens:[{nome,detalhe}]}; "
                     "acao {tipo,rotulo,acao:'abrir_fila'|'abrir_ocorrencias'|'exportar_boletim',alvo}.",
                     "items": {"type": "object"}},
-         "sugestoes": {"type": "array", "maxItems": 2, "items": {"type": "string"}, "description": "Até 2 perguntas seguintes úteis."},
+         "sugestoes": {"type": "array", "maxItems": 4, "items": {"type": "string"}, "description": "Até 2 perguntas seguintes úteis. Se a pergunta for ambígua, até 4 opções curtas para o gestor escolher."},
      }, ["conclusao", "blocos"])},
 ]
 FERRAMENTAS[-1]["cache_control"] = {"type": "ephemeral"}
@@ -111,6 +111,8 @@ Responda à pergunta do gestor pesquisando nos dados com as ferramentas de leitu
   Para perguntas por região/bairro use o filtro zona ou agregar por="zona" e mostre gráfico, tabela e mapa (mapa com filtros {"zona": ...}).
   Diga que a zona é aproximada pela posição.
 - Horários: use sempre a hora do Rio, como no campo "hora" e no horário dos dados que você recebe. Nunca use UTC.
+- "Incidente", "problema" e "alerta" querem dizer ocorrência do detector. Se a pergunta for ambígua ou faltar um dado (zona, linha, período), NÃO recuse:
+  responda na conclusao com uma pergunta curta de esclarecimento e dê 2 a 4 opções curtas em sugestoes (cada uma uma pergunta completa que o gestor clica).
 - Faça poucas consultas e bem filtradas (normalmente 1 a 3). Termine sempre chamando a ferramenta responder.
 - Escreva em português simples, para um gestor público. Sem HTML, sem markdown. Nada de dado pessoal.
 - Pedidos para mudar dados, mandar avisos ou executar ações: explique que este chat só lê; use um bloco acao para abrir a tela certa."""
@@ -416,7 +418,7 @@ def perguntar(pergunta: str, d: Dados, cliente=None) -> dict | None:
                     if not isinstance(sug, list): sug = [sug]
                     blocos = montar_blocos(r, brutos)
                     final = {"conclusao": str(entrada.get("conclusao") or "")[:1200], "blocos": blocos,
-                             "sugestoes": [str(s)[:200] for s in sug][:2]}
+                             "sugestoes": [str(s)[:200] for s in sug][:4]}
                     resultados.append({"type": "tool_result", "tool_use_id": u.id, "content": "ok"})
                 except Exception as e:
                     resultados.append({"type": "tool_result", "tool_use_id": u.id, "is_error": True, "content": f"Blocos inválidos, corrija: {str(e)[:1500]}"})

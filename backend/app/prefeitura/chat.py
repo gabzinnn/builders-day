@@ -12,6 +12,7 @@ Como funciona (docs/prefeitura.md):
 4. Cada resposta é gravada para a auditoria (sem dado pessoal: a pergunta, a conclusão e quem perguntou).
 """
 import collections
+import unicodedata
 import datetime as dt
 import json
 import os
@@ -45,6 +46,7 @@ SEGUINTES = {
     "erros_previsao": ["Quais linhas mais atrasaram hoje e em qual trecho?", "Compare hoje com os 3 últimos sábados."],
     "ocorrencias_recentes": ["Que linhas deveriam ganhar reforço amanhã?", "Gere o boletim do dia para a imprensa."],
     "boletim": ["Quais ocorrências foram detectadas nas últimas 2 horas e o que a IA decidiu?", "Que linhas deveriam ganhar reforço amanhã?"],
+    "mapa_ocorrencias": ["Mostre o mapa dos incidentes da Zona Oeste", "Quais ocorrências foram detectadas nas últimas 2 horas e o que a IA decidiu?"],
     "reforco": ["Quais linhas mais atrasaram hoje e em qual trecho?", "Quais ocorrências foram detectadas nas últimas 2 horas e o que a IA decidiu?"],
 }
 
@@ -234,16 +236,38 @@ def reforco(d: Dados):
     return concl, blocos, consultas
 
 
+def mapa_ocorrencias(d: Dados, zona: str | None = None):
+    """Mapa das ocorrências do replay (todas ou de uma zona). "Incidente", "problema" e "alerta" caem aqui."""
+    from app.prefeitura.agente import zona as zona_de
+    oc = [o for o in d.ocorrencias() if o["lat"] is not None and (not zona or zona_de(o["lat"], o["lng"]) == zona)]
+    onde = f" na {zona}" if zona else ""
+    consultas = [Consulta(ferramenta="consultar_eventos", parametros={"zona": zona or "todas"}, resumo=f"{len(oc)} ocorrências com local")]
+    if not oc:
+        return f"Não há ocorrências com local{onde} até agora no replay.", [Fontes(itens=[FONTE_REGISTRO])], consultas
+    blocos = [Texto(texto=f"{len(oc)} ocorrência(s){onde}, pela posição do ponto (zona aproximada)."),
+              Mapa(titulo=f"Ocorrências{onde}", alt=f"{len(oc)} ocorrências no mapa{onde}",
+                   marcadores=[Marcador(lat=o["lat"], lng=o["lng"], rotulo=f"{o['hora']} · linha {o['linha']} · {o['tipo_nome']} · {o['ponto']}"[:160]) for o in oc[-200:]]),
+              Fontes(itens=[FONTE_REGISTRO])]
+    return f"Foram {len(oc)} ocorrência(s) com local{onde} até agora no replay.", blocos, consultas
+
+
 ANALISES = {"linhas_atrasadas": linhas_atrasadas, "comparar_sabados": comparar_sabados, "erros_previsao": erros_previsao,
-            "ocorrencias_recentes": ocorrencias_recentes, "boletim": boletim, "reforco": reforco}
+            "ocorrencias_recentes": ocorrencias_recentes, "mapa_ocorrencias": mapa_ocorrencias, "boletim": boletim, "reforco": reforco}
 FATOS["precisao_2min"] = lambda d: d.precisao()["pct_dentro_2min"]
 
 
 # --- roteamento ---
-PALAVRAS = [("boletim", "boletim"), ("imprensa", "boletim"), ("refor", "reforco"), ("amanh", "reforco"), ("previs", "erros_previsao"),
+PALAVRAS = [("mapa", "mapa_ocorrencias"), ("incident", "mapa_ocorrencias"), ("problema", "mapa_ocorrencias"), ("alerta", "mapa_ocorrencias"),
+            ("zona", "mapa_ocorrencias"), ("boletim", "boletim"), ("imprensa", "boletim"), ("refor", "reforco"), ("amanh", "reforco"), ("previs", "erros_previsao"),
             ("errou", "erros_previsao"), ("sábado", "comparar_sabados"), ("sabado", "comparar_sabados"), ("compar", "comparar_sabados"),
             ("2 horas", "ocorrencias_recentes"), ("decidiu", "ocorrencias_recentes"), ("recente", "ocorrencias_recentes"),
             ("ocorr", "ocorrencias_recentes"), ("atras", "linhas_atrasadas"), ("trecho", "linhas_atrasadas")]
+
+
+def zona_da_pergunta(pergunta: str) -> str | None:
+    from app.prefeitura.agente import ZONAS
+    p = unicodedata.normalize("NFD", pergunta.lower()).encode("ascii", "ignore").decode()
+    return next((z for z in ZONAS[:5] if unicodedata.normalize("NFD", z.lower()).encode("ascii", "ignore").decode() in p), None)
 
 
 def por_palavras(pergunta: str) -> str | None:
@@ -328,14 +352,15 @@ def responder(pergunta: str, d: Dados, auditoria: Auditoria | None = None, quem:
         analise, roteamento = (pelo_modelo(pergunta) if usar_modelo else None), "modelo"
         if analise is None: analise, roteamento = por_palavras(pergunta), "palavras"
     if analise in ANALISES:
-        conclusao, blocos, consultas = ANALISES[analise](d)
+        conclusao, blocos, consultas = mapa_ocorrencias(d, zona_da_pergunta(pergunta)) if analise == "mapa_ocorrencias" else ANALISES[analise](d)
         sugestoes = SEGUINTES[analise]
     else:
-        conclusao = "Ainda não sei responder essa pergunta com os dados que temos. Tente uma das perguntas prontas, ou pergunte sobre atrasos, ocorrências, previsão, boletim ou reforço."
-        blocos, consultas, sugestoes = [], [], [PERGUNTAS["linhas_atrasadas"], PERGUNTAS["ocorrencias_recentes"]]
+        # Em vez de recusar seco, pergunta ao humano o que ele quis dizer (opções clicáveis).
+        conclusao = "Não tenho certeza do que você quer ver. Qual destas opções chega mais perto? Ou reescreva a pergunta falando de atrasos, ocorrências, previsão, boletim ou reforço."
+        blocos, consultas, sugestoes = [], [], ["Mostre o mapa das ocorrências", PERGUNTAS["linhas_atrasadas"], PERGUNTAS["ocorrencias_recentes"], PERGUNTAS["boletim"]]
     verificado = verificar(blocos, d) if any(isinstance(b, Numero) for b in blocos) else True
     r = Resposta(id=uuid.uuid4().hex[:12], pergunta=pergunta[:500], criado_em=iso(time.time()), modo=d.modo, horario_dos_dados=d.horario,
-                 conclusao=conclusao, blocos=blocos, consultas=consultas, sugestoes=sugestoes[:2], verificado=verificado, roteamento=roteamento)
+                 conclusao=conclusao, blocos=blocos, consultas=consultas, sugestoes=sugestoes[:4], verificado=verificado, roteamento=roteamento)
     _replay_sem_hoje(r)
     _auditar(auditoria, r, quem, uso)
     return r
