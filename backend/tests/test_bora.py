@@ -137,3 +137,11 @@ def test_rota_com_troca_tem_as_duas_linhas_no_diagrama():
                  troca={"metros": 60, "espera_min": 2.0})
     modos = [(e["modo"], e.get("servico")) for e in bora_blocos.linha_do_tempo(troca)]
     assert modos == [("a_pe", None), ("espera", None), ("onibus", "371"), ("a_pe", None), ("espera", None), ("onibus", "638"), ("a_pe", None)]
+
+
+def test_promessa_sem_consultar_volta_para_usar_as_ferramentas():
+    r, cliente = rodar([final("Vou consultar a linha 371 agora. Um momento, por favor."),
+                        usa(chamada("rotas_diretas", {"origem": "P1", "destino": "P2"})),
+                        final("A 371 chega na Praça Seca em cerca de 4 minutos.", [OPCAO])], mensagem="como está a linha 371 agora?")
+    assert r["situacao"] == "ok" and [p.ferramenta for p in r["passos"]] == ["rotas_diretas"]
+    assert any("só prometeu" in str(m["content"]) for m in cliente.pedidos[1]["messages"])
