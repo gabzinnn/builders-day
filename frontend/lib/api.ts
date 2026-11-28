@@ -1,7 +1,7 @@
 import axios from "axios";
 import { alertasExemplo, casoCaosExemplo, PREVIEW } from "./preview";
 import { supabase } from "./supabase";
-import type { Alerta, CasoCaos, Decisao } from "./tipos";
+import type { Alerta, CasoCaos, Decisao, PreferenciasBora, RespostaBora, TurnoBora } from "./tipos";
 
 // Único lugar que fala com o backend (docs/frontend/api.md).
 export const api = axios.create({ baseURL: process.env.NEXT_PUBLIC_API_URL, timeout: 15_000 });
@@ -106,3 +106,14 @@ export async function buscarRotas(origem: { lat: number; lng: number }, destino:
   });
   return data.rotas;
 }
+
+// Bora, o agente do cidadão (público, sem login; 6 perguntas por minuto por IP). A posição só vai se a pessoa tocou em "usar minha localização".
+export async function perguntarAoBora(corpo: { mensagem: string; historico: TurnoBora[]; preferencias: PreferenciasBora; posicao?: { lat: number; lng: number }; modo: Modo }): Promise<RespostaBora> {
+  try {
+    return (await api.post<RespostaBora>("/bora", corpo, { timeout: 45_000 })).data; // o agente consulta várias ferramentas: leva mais que as outras rotas
+  } catch (e) {
+    if ((e as { status?: number }).status === 429) (e as { mensagem?: string }).mensagem = "Muitas perguntas seguidas. Espere um minuto e tente de novo.";
+    throw e;
+  }
+}
+

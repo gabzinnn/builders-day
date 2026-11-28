@@ -5,7 +5,7 @@ Uma pessoa por área. Antes de criar uma branch, olhe aqui e no GitHub (ver "Ant
 | Área | Pessoa | Branch | PR | Situação |
 | --- | --- | --- | --- | --- |
 | Backend previsão + tela do passageiro (Nível 1) | gaabrielpereiraa | `feat/previsao-nivel1` | #11 | feita; coordenadas para o mapa em `feat/previsao-coordenadas` (juuj-carneiro, campos novos opcionais) |
-| Frontend: componentes, passageiro, operador (telas de todo o back existente) | juuj-carneiro | `feat/frontend-modo-caos`, depois `feat/frontend-bora` | | #13 a #41 feitos; painel do modo caos em andamento; depois a tela do Bora (chat e voz) |
+| Frontend: componentes, passageiro, operador (telas de todo o back existente) | juuj-carneiro | `feat/frontend-bora`, depois `feat/frontend-entregas` | | #13 a #43 feitos (inclui o painel do modo caos); tela do Bora (chat e voz) pronta, aguardando o #37 entrar; depois os botões de entregas no operador |
 | Detector de eventos (Nível 2) | antoniolenzcesar | `feat/detector-eventos` | | buraco, comboio, desvio e atraso por regras, no replay (#18, #20, #29); viagem que não saiu fica para depois (precisa do horário do GTFS) |
 | Triagem (Nível 3) | antoniolenzcesar | `feat/triagem-agente` | | triagem + revisor (outro modelo) no replay (#20, #22); aviso aprovado ao passageiro (#25); registro no Supabase (#26, Gabriel) |
 | Modo ao vivo (GPS da SMTR) na previsão e na tela | gaabrielpereiraa | `feat/previsao-ao-vivo` | #23 | feita (D-005); detector e triagem seguem no replay |
