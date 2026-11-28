@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import logo from "../identidade/logo/horizontal-cor.svg";
 import calcadao from "../identidade/elementos/calcadao.svg";
 
-const LINKS = [{ href: "/", nome: "Passageiro" }, { href: "/conta", nome: "Minha rotina" }, { href: "/operador", nome: "Operador" }] as const;
+const LINKS = [{ href: "/", nome: "Passageiro" }, { href: "/conta", nome: "Minha rotina" }, { href: "/operador", nome: "Operador" }, { href: "/prefeitura", nome: "Prefeitura" }] as const;
 const foco = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azul-noite";
 
 export function Cabecalho() {

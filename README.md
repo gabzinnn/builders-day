@@ -113,8 +113,8 @@ Os eventos provocados pelo modo caos são demonstração e ficam fora dos CSVs.
 ## O que veio pronto
 
 - **Dados:** GPS, GTFS, exemplos, casos e scripts oficiais do desafio (SMTR, Prefeitura do Rio de Janeiro). A geometria de `scripts/chegadas_observadas.py` foi copiada para `backend/app/previsao/modelo.py`, para usar a mesma régua do gabarito.
-- **Ao vivo:** GTFS-Realtime `vehicle-positions` da SMTR (`dados.mobilidade.rio`), consultado a cada 30 s (D-008).
-- **Nosso feed GTFS-realtime (bônus):** `GET /previsao/gtfs-rt/trip-updates` publica as nossas previsões como Trip Updates (protobuf; `?formato=json` para ler). Ver D-009.
+- **Ao vivo:** GTFS-Realtime `vehicle-positions` da SMTR (`dados.mobilidade.rio`), consultado a cada 30 s (D-010).
+- **Nosso feed GTFS-realtime (bônus):** `GET /previsao/gtfs-rt/trip-updates` publica as nossas previsões como Trip Updates (protobuf; `?formato=json` para ler). Ver D-011.
 - **Bibliotecas:** FastAPI, Uvicorn, NumPy, Pydantic, SDK `anthropic` · Next.js, React, Tailwind, axios, lucide-react, Leaflet e react-leaflet, `@supabase/supabase-js`.
 - **Serviços:** Supabase (Auth e Postgres), mapa base da CARTO e busca de endereço no OpenStreetMap (Nominatim).
 - **Modelos:** Claude Sonnet 5.5 e Claude Haiku 5.5 (Anthropic).

@@ -2,19 +2,32 @@
 
 Toda decisão grande fica aqui, da mais nova para a mais antiga. Formato: data, decisão, motivo, quem aprovou.
 
-## D-009 · Publicamos o nosso feed GTFS-realtime (Trip Updates) · 28/11/2026
+## D-011 · Publicamos o nosso feed GTFS-realtime (Trip Updates) · 28/11/2026
 
 **Decisão:** `GET /previsao/gtfs-rt/trip-updates` publica as nossas previsões no padrão GTFS-realtime (Trip Updates, protobuf). Cada ônibus com posição vira um TripUpdate com `route_id` do GTFS estático, o veículo e a chegada prevista (`arrival.time`) nos próximos 12 pontos. `?formato=json` mostra o mesmo conteúdo legível. O feed é refeito no máximo a cada 30 s (cache em memória) e usa o mesmo cálculo da tela (`Previsor.preve`). No replay o horário do feed é o simulado (o JSON diz `simulado: true`).
 **Motivo:** bônus do desafio (feed GTFS-realtime) e a Prefeitura não publica `trip-updates` (404): com isso, apps como Moovit e Google Maps poderiam ler a nossa previsão. Só leitura e sem dado pessoal (veículo, linha, ponto e horário).
 **Limite conhecido:** sem `trip_id`, porque o GPS quase nunca traz um que bata com o GTFS; a viagem é identificada por `route_id` + veículo. Montar o feed da rede inteira leva ~2,5 s com o trânsito já calculado.
 **Aprovado por:** proposto na thread do ao vivo (28/11/2026); o Gabriel confirma no merge.
 
-## D-008 · Modo ao vivo pelo GTFS-Realtime da SMTR · 28/11/2026
+## D-010 · Modo ao vivo pelo GTFS-Realtime da SMTR · 28/11/2026
 
 **Decisão:** o modo ao vivo lê o feed GTFS-Realtime `vehicle-positions` (https://dados.mobilidade.rio/gtfs/realtime/onibus/vehicle-positions) no lugar da API JSON antiga (`its.mobilidade.rio`), que caiu. Uma consulta a cada 30 s, nunca mais rápido, e a última foto fica salva em `DATA_DIR/aovivo/`. O protobuf é lido por um decodificador pequeno em `backend/app/previsao/gtfsrt.py` (sem dependência nova). A linha sai do `route_id` pelo `routes.txt` do GTFS do desafio (`backend/modelo/linhas-por-route-id.json`), completado pelo GTFS estático atual da SMTR (baixado uma vez no início, guardado por 1 dia). O traçado sai do `trip_id` quando o modelo conhece aquele `shape_id`; senão é deduzido pela posição, como já fazíamos (`infere_shape`). A API antiga continua como alternativa com `FONTE_AOVIVO=its`.
 **Motivo:** a organização avisou em 28/11 às 14h56 que o GTFS-Realtime está no ar (cerca de 1.364 ônibus, posições com ~38 s) e que o JSON antigo de ônibus e a API centralizada estão fora. O limite é de 5 req/s por IP, dividido entre todos os times, e o pedido é consultar no máximo a cada 30 s e guardar os dados. O bônus do desafio é outra coisa (publicar o nosso próprio feed GTFS-realtime) e não é coberto por esta decisão.
 **Como cai para o replay:** se o feed falhar, `/` mostra `veiculos: 0` e o erro, e a tela abre no replay com o aviso (mesmo caminho de antes, D-005). O feed não tem `trip-updates`: a previsão de chegada continua sendo a nossa.
 **Aprovado por:** pedido do Gabriel na thread, 28/11/2026.
+
+## D-009 · Área da Prefeitura com chat em blocos verificados · 28/11/2026
+
+**Decisão:** `/admin/*` reaproveita o login e o papel do operador (o guard `exigir_admin` é o mesmo `operador`). O chat "Pergunte aos dados" responde com blocos de schema fechado (texto, numero, grafico, tabela, mapa, fontes, acao) montados por análises em Python. O Claude só escolhe qual análise responde; os números vêm do registro e são recalculados antes de ganhar o selo "verificado". Detalhes em [prefeitura.md](prefeitura.md).
+**Motivo:** número inventado por IA num painel da Prefeitura é o pior erro possível; com a IA só no roteamento, ele não acontece. Sem dependência nova.
+**Pedido por:** Antonio, 28/11/2026.
+
+## D-008 · Deploy manual do frontend com `vercel --prod` · 28/11/2026
+
+**Problema:** às 14h45 a Vercel passou a recusar o deploy automático de cada commit na `main` ("Deployment rate limited — retry in 24 hours"). O plano gratuito aceita 100 deploys por dia, e os previews de cada PR gastaram a cota. O site ficou parado no #54 enquanto a `main` seguia (#57 a #60).
+**Decisão:** enquanto durar o bloqueio, quem faz o merge de algo que mude `frontend/` publica na mão com `vercel --prod --yes` na raiz do repositório, de uma cópia limpa da `main`, e confere o site. Passo a passo em [gitflow.md](gitflow.md#deploy-manual-do-frontend-na-vercel). Testado às 15h01: o deploy pelo CLI passou e o site foi para o #60.
+**Alternativas:** mudar para o Render (refazer o deploy do zero perto do prazo, descartado) ou o plano Pro da Vercel (custa, fica como plano B).
+**Aprovado por:** Gabriel, 28/11/2026.
 
 ## D-007 · Planejador de rotas por rodadas, com espera pela frequência · 28/11/2026
 
