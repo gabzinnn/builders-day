@@ -11,8 +11,8 @@
 | --- | --- |
 | **Aplicação (abra esta)** | **https://builders-day.onrender.com** |
 | Passageiro (sem login) | https://builders-day.onrender.com |
-| Operadora do CCO (login de demonstração enviado aos jurados em canal privado) | https://builders-day.onrender.com/operador |
-| Área da Prefeitura, com o chat "Pergunte aos dados" (mesmo login) | https://builders-day.onrender.com/prefeitura |
+| Operadora do CCO (login de **operador**, enviado aos jurados em canal privado) | https://builders-day.onrender.com/operador |
+| Área da Prefeitura, com o chat "Pergunte aos dados" (login de **Prefeitura**, outra conta, enviado junto) | https://builders-day.onrender.com/prefeitura |
 | API (FastAPI) | https://builders-day-production.up.railway.app |
 | Nosso feed GTFS-realtime Trip Updates (bônus), versão legível | https://builders-day-production.up.railway.app/previsao/gtfs-rt/trip-updates?formato=json |
 | O mesmo feed em protobuf (para Moovit, Google Maps etc.) | https://builders-day-production.up.railway.app/previsao/gtfs-rt/trip-updates |
@@ -39,11 +39,11 @@ O No Ponto prevê quando cada ônibus chega, detecta o que saiu do planejado, us
 | Nível do desafio | O que fizemos | Onde ver |
 | --- | --- | --- |
 | **1 · Previsão de chegada** | Modelo próprio (posição no traçado + tempo típico por trecho + trânsito de agora), treinado com sábados históricos e alimentado pelo GPS por `shape_id`. **80,3% das previsões com erro de até 2 min** no dia de validação, contra 40,9% da linha de base oficial. A meta é 90%: ainda não chegamos. | Tela do passageiro, `GET /previsao/ponto`, `entregas/` |
-| **2 · Detector de eventos** | **Regras em Python**, sem IA: comboio, buraco de intervalo, desvio de itinerário e atraso, cada um com evidência e confiança. A cada 30 s de replay, em menos de 1 s para a rede inteira. "Viagem que não saiu" ainda não. | Fila do `/operador`, `GET /eventos` |
+| **2 · Detector de eventos** | **Regras em Python**, sem IA: comboio, buraco de intervalo, desvio de itinerário, atraso e viagem que não saiu, cada um com evidência e confiança. "Viagem que não saiu" compara o GTFS programado com o GPS (15 min de folga, no máximo 1 alerta por linha por hora; [docs/viagem-nao-saiu.md](docs/viagem-nao-saiu.md)). Roda a cada 30 s de replay, em menos de 1 s para a rede inteira. | Fila do `/operador`, `GET /eventos` |
 | **3 · Triagem + humano** | Agente de triagem com ferramentas, autoconferência e um **revisor de outro modelo** que tenta derrubar a recomendação. A operadora aceita, ajusta ou rejeita; a decisão fica registrada com nome e horário, e só aviso aprovado chega ao passageiro. | `/operador`, `GET /avisos`, auditoria em `/prefeitura` |
 | **Bônus · GTFS-realtime** | Publicamos o **nosso** feed Trip Updates com as nossas previsões (a SMTR não tem `trip-updates`). No ao vivo, lemos o `vehicle-positions` oficial. | Links acima |
 
-**Extras:** Bora (rota por conversa e voz), botão "Ouvir" e uso com leitor de tela, planejador de rotas com uma troca, modo caos para a demonstração, e a área da Prefeitura com oito telas (visão geral, ocorrências, incidentes, recomendações, auditoria, saúde dos dados, boletim e o chat "Pergunte aos dados").
+**Extras:** Bora (rota por conversa e voz), botão "Ouvir" e uso com leitor de tela, planejador de rotas com uma troca (trechos a pé desenhados pelas ruas, espera do ônibus corrigida), modo caos para a demonstração, e a área da Prefeitura com oito telas (visão geral, ocorrências, incidentes, recomendações, auditoria, saúde dos dados, boletim e o chat "Pergunte aos dados").
 
 ## Como testar (para o jurado)
 
@@ -68,7 +68,7 @@ O No Ponto prevê quando cada ônibus chega, detecta o que saiu do planejado, us
 
 **3. Bora (sem login):** "quero ir da Praça Seca para a Saens Peña". O agente procura os pontos, pergunta quando o lugar é ambíguo, acha a linha direta ou com uma troca, e responde com o tempo do ônibus de agora.
 
-**4. Prefeitura (mesmo login do operador):** abra `/prefeitura`, aba **Pergunte aos dados**, e toque em uma das 6 perguntas prontas ou em **Ver demo guiada**. Cada resposta mostra os números com o selo de verificado e, em "Como cheguei nisso", as consultas que de fato rodaram.
+**4. Prefeitura (conta de Prefeitura, diferente da do operador):** abra `/prefeitura`, aba **Pergunte aos dados**, e toque em uma das 6 perguntas prontas ou em **Ver demo guiada**. Cada resposta mostra os números com o selo de verificado e, em "Como cheguei nisso", as consultas que de fato rodaram.
 
 ## Ao vivo e replay, com honestidade
 
@@ -136,7 +136,7 @@ GPS (replay ou ao vivo)
 
 | Papel | Quem faz |
 | --- | --- |
-| Detector (Nível 2) | **Regras**, sem IA: `regra-buraco-v1`, `regra-comboio-v1`, `regra-desvio-v1`, `regra-atraso-v1` |
+| Detector (Nível 2) | **Regras**, sem IA: `regra-buraco-v1`, `regra-comboio-v1`, `regra-desvio-v1`, `regra-atraso-v1`, `regra-nao-saiu-v1` |
 | Triagem (Nível 3) | **Gemini 3.6 Flash** no Vertex AI (no deploy); com `LLM_PROVIDER=claude`, Claude Sonnet 5.5 |
 | Revisor da triagem | **Gemini 3.5 Flash-Lite**, um modelo diferente do da triagem; com Claude, Claude Haiku 5.5 |
 | Bora e Pergunte aos dados | Gemini 3.5 Flash-Lite (ou Claude Haiku 5.5) |
@@ -150,7 +150,7 @@ O modelo que respondeu fica gravado em cada triagem e em cada linha de `decisoes
 - **Conferem o próprio resultado:** a autoconferência em código e um revisor com outro modelo.
 - **Sabem quando chamar o humano:** confiança baixa, revisor contra ou texto reprovado põem o alerta no topo da fila.
 - **Aprendem com a operadora:** as decisões humanas parecidas (sem o nome do operador) voltam como exemplo para o agente.
-- **"Pergunte aos dados"** ([docs/prefeitura.md](docs/prefeitura.md)) é um agente com 6 ferramentas só de leitura, sem SQL livre. Ele responde em blocos com esquema fechado (texto, número, gráfico, tabela, mapa, fontes, ação), nunca em HTML do modelo; os números são recontados no registro antes do selo "verificado", e as consultas que rodaram aparecem na resposta e na auditoria.
+- **"Pergunte aos dados"** ([docs/prefeitura.md](docs/prefeitura.md)) é um agente com 6 ferramentas só de leitura, sem SQL livre. Ele responde em blocos com esquema fechado (texto, número, gráfico, tabela, mapa, fontes, ação), nunca em HTML do modelo; entende "incidentes", "problemas", "alertas", "mapa" e "zona", pergunta de volta com opções clicáveis quando a pergunta é ambígua, os números são recontados no registro antes do selo "verificado", e as consultas que rodaram aparecem na resposta e na auditoria.
 
 ### Stack
 
@@ -225,6 +225,7 @@ Só os nomes. Os valores ficam no painel do Railway, do Render e no `.env` local
 | Backend, tetos de custo | `LLM_MAX_CHAMADAS_HORA`, `MAX_TRIAGENS_POR_HORA`, `BORA_MAX_POR_HORA` |
 | Backend, Supabase | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (segredo, só no backend), `SUPABASE_DB_URL` (só para aplicar `migrations/`) |
 | Backend, e-mail (opcional) | `EMAIL_PROVEDOR` (`resend` ou `brevo`), `RESEND_API_KEY` ou `BREVO_API_KEY`, `EMAIL_REMETENTE` |
+| Backend, trechos a pé | `WALK_ROUTER` (`osrm` padrão, sem chave; `google`; ou `reta`, que volta ao desenho em linha reta), `GOOGLE_MAPS_API_KEY` (só para `google`; sem ela cai no OSRM), `OSRM_FOOT_URL`, `WALK_ROUTER_MAX_POR_MIN` |
 | Frontend | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_CARTO_KEY` (sem ela, o mapa usa o OpenStreetMap) |
 
 ## Testes
@@ -235,7 +236,7 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-**127 testes em cerca de 4 s, 84% de cobertura.** Todos rodam offline e sem chaves: Supabase, SMTR e IA são trocados por versões falsas nos testes. Cobrem previsão, detector, triagem e revisor, guards e LGPD, provedor de IA, chat da Prefeitura, GTFS-realtime e rotas, e rodam no GitHub Actions em todo PR do backend. O mapa de cada parte para o seu arquivo de teste está em [`docs/testes.md`](docs/testes.md). O frontend não tem testes automatizados.
+**180 testes em cerca de 6 s, 85% de cobertura.** Todos rodam offline e sem chaves: Supabase, SMTR e IA são trocados por versões falsas nos testes. Cobrem previsão, detector, triagem e revisor, guards e LGPD, provedor de IA, chat da Prefeitura, GTFS-realtime e rotas, e rodam no GitHub Actions em todo PR do backend. O mapa de cada parte para o seu arquivo de teste está em [`docs/testes.md`](docs/testes.md). O frontend não tem testes automatizados.
 
 Além dos testes, há a validação contra os dados oficiais: `python -m scripts.validar_detector` (detector) e o `avaliar_previsao.py` oficial do desafio (previsão), como em [D-003](docs/decisoes.md).
 
@@ -244,7 +245,7 @@ Além dos testes, há a validação contra os dados oficiais: `python -m scripts
 Regras completas em [`docs/seguranca-lgpd.md`](docs/seguranca-lgpd.md).
 
 - **Sem dado pessoal na operação.** Os dados são de veículos, linhas e pontos. O passageiro usa o app sem login. A posição de quem usa o Bora nunca vai para o modelo de IA.
-- **Guards em todo endpoint sensível.** Operador e Prefeitura exigem login no Supabase com `app_metadata.papel = "operador"` (sem token: 401; sem o papel: 403). Endpoints públicos (`/avisos`, `/bora`, previsão) têm rate limit.
+- **Guards em todo endpoint sensível.** Operador e Prefeitura são **papéis separados**: `/operador` exige `app_metadata.papel = "operador"` e `/prefeitura` exige `app_metadata.papel = "prefeitura"` (sem token: 401; papel errado: 403; veja `backend/app/guards.py`). Para a demonstração aos jurados é preciso uma conta de cada papel. Sessão expirada leva de volta ao login da área. Endpoints públicos (`/avisos`, `/bora`, previsão) têm rate limit.
 - **RLS no Supabase.** As tabelas `eventos`, `triagens` e `decisoes` só são acessadas pela service role do backend.
 - **Chaves só no backend.** O frontend é estático e só fala com a API; nenhuma chave de IA chega ao navegador.
 - **IA com limites:** ferramentas só de leitura, teto de chamadas por hora, e o nome do operador nunca é mandado ao modelo.
@@ -276,7 +277,7 @@ Detalhes em [`docs/estrutura-de-pastas.md`](docs/estrutura-de-pastas.md).
 - **Dados:** GPS, GTFS, exemplos, casos e scripts oficiais do desafio (SMTR, Prefeitura do Rio de Janeiro). A geometria de `scripts/chegadas_observadas.py` foi copiada para `backend/app/previsao/modelo.py`, para usar a mesma régua do gabarito.
 - **Ao vivo:** GTFS-Realtime `vehicle-positions` da SMTR (`dados.mobilidade.rio`), consultado a cada 30 s ([D-010](docs/decisoes.md)).
 - **Bibliotecas:** FastAPI, Uvicorn, NumPy, Pydantic, SDK `anthropic` · Next.js, React, Tailwind, axios, lucide-react, Leaflet e react-leaflet, `@supabase/supabase-js`. O protobuf do GTFS-rt é lido e escrito por um código pequeno nosso, sem dependência nova.
-- **Serviços:** Supabase (Auth e Postgres), Vertex AI (Gemini) e API da Anthropic (Claude), mapa base da CARTO, busca de endereço no OpenStreetMap (Nominatim) e Resend (e-mail da rotina).
+- **Serviços:** Supabase (Auth e Postgres), Vertex AI (Gemini) e API da Anthropic (Claude), mapa base da CARTO, busca de endereço e caminhos a pé no OpenStreetMap (Nominatim e OSRM; opcionalmente Google Routes) e Brevo ou Resend (e-mail da rotina, em HTML com alternativa em texto).
 
 ## Como a IA foi usada para construir
 
@@ -286,7 +287,7 @@ Cada integrante trabalhou com o seu Claude Code. As regras do projeto ([`CLAUDE.
 
 - A previsão está em 80% com erro de até 2 min (meta: 90%). Ela erra mais nos horizontes de 10 a 20 min e com o ônibus parado no terminal.
 - O detector e os agentes rodam sobre o **replay**. O modo ao vivo serve à previsão e ao feed, e depende do GTFS-Realtime da SMTR estar no ar.
-- Eventos são **candidatos**: não há confirmação oficial da SMTR. "Viagem que não saiu" ainda não é detectada, porque exige carregar os horários planejados do GTFS.
+- Eventos são **candidatos**: não há confirmação oficial da SMTR. "Viagem que não saiu" usa o GTFS por frequência (sem horário exato por viagem) e não trata feriado.
 - O feed Trip Updates não traz `trip_id`, porque o GPS quase nunca traz um que bata com o GTFS; a viagem é identificada por linha e veículo.
 - Rotas com no máximo uma troca, só ônibus municipal. O Bora só responde sobre o "agora".
-- **Próximos passos:** detector e agentes no ao vivo, viagem que não saiu, Service Alerts no nosso feed para Moovit e Google Maps, aviso ativo por WhatsApp a quem usa a linha, e o mesmo motor para BRT, VLT e vans.
+- **Próximos passos:** detector e agentes no ao vivo, Service Alerts no nosso feed para Moovit e Google Maps, aviso ativo por WhatsApp a quem usa a linha, e o mesmo motor para BRT, VLT e vans.

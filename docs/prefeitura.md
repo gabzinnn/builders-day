@@ -4,7 +4,7 @@ Painel para a gestão da Prefeitura: o que aconteceu na operação dos ônibus, 
 
 ## Acesso
 
-- Todo endpoint `/admin/*` usa o guard `exigir_admin` (`backend/app/routes/admin.py`). Ele **é o mesmo guard do operador** (`app.guards.operador`): login no Supabase Auth e `app_metadata.papel = "operador"`. Sem token: 401. Conta sem o papel: 403. Não há login novo.
+- Todo endpoint `/admin/*` usa o guard `exigir_admin` (`backend/app/routes/admin.py`). Ele usa o guard `app.guards.prefeitura`: login no Supabase Auth e `app_metadata.papel = "prefeitura"`, **papel separado do operador**. Sem token: 401. Conta sem o papel (inclusive a de operador): 403.
 - Toda resposta traz `modo` e `horario_dos_dados`. Hoje é sempre `replay`, porque o detector e a triagem rodam só no replay (D-005), com horário simulado.
 
 ## Tela (`frontend/app/prefeitura/`)
