@@ -50,9 +50,9 @@ FERRAMENTAS = [
 NOMES = {f["name"] for f in FERRAMENTAS}
 
 
-def executar(fontes: Fontes, nome: str, entrada: dict) -> dict:
+def executar(fontes: Fontes, nome: str, entrada: dict, permitidas: set = NOMES) -> dict:
     """Chama a ferramenta pelo nome. Erro vira resultado para o agente, não exceção."""
-    if nome not in NOMES:
+    if nome not in permitidas:
         return {"erro": f"ferramenta desconhecida: {nome}"}
     try:
         return getattr(fontes, nome)(**entrada)
@@ -65,7 +65,8 @@ def resumir(saida: dict, limite: int = 300) -> str:
     return texto if len(texto) <= limite else texto[: limite - 1] + "…"
 
 
-def investigar(chamar, mensagens: list, fontes: Fontes, passos: list, saidas: list, max_ferramentas: int):
+def investigar(chamar, mensagens: list, fontes: Fontes, passos: list, saidas: list, max_ferramentas: int,
+               permitidas: set = NOMES):
     """Loop de ferramentas compartilhado pelos agentes (triagem e revisor).
 
     `chamar(mensagens, sem_ferramentas)` faz o pedido ao modelo. O modelo escolhe as ferramentas até
@@ -82,7 +83,7 @@ def investigar(chamar, mensagens: list, fontes: Fontes, passos: list, saidas: li
         if not chamadas: return resposta
         resultados = []
         for c in chamadas:
-            saida = executar(fontes, c.name, c.input)
+            saida = executar(fontes, c.name, c.input, permitidas)
             saidas.append(saida)
             passos.append(Passo(ordem=len(passos) + 1, ferramenta=c.name, entrada=c.input,
                                 resumo_saida=resumir(saida), erro="erro" in saida))

@@ -34,11 +34,11 @@ def numeros_das_fontes(fontes: list) -> set[float]:
     return aceitos
 
 
-def conferir(texto: str, fontes: list) -> list[str]:
+def conferir(texto: str, fontes: list, limite: int = LIMITE_TEXTO) -> list[str]:
     """Lista de problemas do texto. Vazia quando o texto passa."""
     problemas = []
-    if len(texto) > LIMITE_TEXTO:
-        problemas.append(f"texto com {len(texto)} caracteres; o limite é {LIMITE_TEXTO}")
+    if len(texto) > limite:
+        problemas.append(f"texto com {len(texto)} caracteres; o limite é {limite}")
     aceitos = numeros_das_fontes(fontes)
     sem_fonte = sorted({n for n in _numeros(texto) if n not in aceitos})
     for n in sem_fonte:
