@@ -24,10 +24,12 @@ def linhas_perto(p, origem, destino, T, limite=6):
     ix = indice(p)
     tracados, _ = _rede(p)
     pos = ix.setdefault("pos", {s: i for i, s in enumerate(ix["ids"])})
-    def distancias(lat, lng):
-        px, py = xy(lat, lng)
-        return np.hypot(ix["x"] - float(px), ix["y"] - float(py))
-    d_o, d_d = distancias(*origem), distancias(*destino)
+    from app.previsao.a_pe import paradas_a_pe   # pelas ruas: ponto do outro lado da água não conta como perto
+    def a_pe(lugar, raio):
+        d = np.full(len(ix["ids"]), np.inf)
+        for sid, m in paradas_a_pe(p, *lugar, raio): d[pos[sid]] = m
+        return d
+    d_o, d_d = a_pe(origem, RAIO_EMBARQUE), a_pe(destino, MAX_A_PE_DESTINO)
     reta = float(np.hypot(*(np.subtract(xy(*origem), xy(*destino)))))
     por_shape = veiculos_por_shape(p, T)
     nomes = p.catalogo["nomes"]
