@@ -78,6 +78,14 @@ def test_fluxo_completo_ate_os_csvs(tmp_path, monkeypatch):
     assert list(linhas[0]) == DECISOES and linhas[0]["decisao_humana"] == "aceitou"
     with open(tmp_path / "entregas" / "eventos.csv") as f: assert list(csv.DictReader(f).fieldnames) == EVENTOS
 
+    api.dependency_overrides[operador] = lambda: "Ana (time)"                # mesmo conteúdo pela rota
+    via_rota = cliente.get("/operador/exportar/decisoes.csv")
+    assert via_rota.status_code == 200 and via_rota.text.splitlines()[0] == ",".join(DECISOES)
+    assert "aceitou" in via_rota.text
+    assert cliente.get("/operador/exportar/outra.csv").status_code == 422
+    c = cliente.get("/operador/concordancia").json()
+    assert c["com_parecer_da_ia"] == 1 and c["concordancia_estrita_pct"] == 100.0
+    assert c["revisor_discordou"] == 1 and c["operadora_deu_razao_ao_revisor"] == 0
 
 def test_rotas_do_operador_negam_sem_login(tmp_path, monkeypatch):
     monkeypatch.delenv("SUPABASE_URL", raising=False)

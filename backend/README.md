@@ -67,4 +67,5 @@ A API roda o detector (`app/eventos/`) a cada 30 s do replay e manda cada evento
 - Rotas do operador exigem `Authorization: Bearer <token do Supabase>`. Sem `SUPABASE_URL` e `SUPABASE_ANON_KEY`, respondem 503. Conta sem `app_metadata.papel = "operador"` recebe 403.
 - Sem `ANTHROPIC_API_KEY`, os alertas chegam como "triagem indisponível" e o operador decide sozinho.
 - Validar o detector nos exemplos: `.venv/bin/python -m scripts.validar_detector`.
-- Gerar `entregas/eventos.csv` e `entregas/decisoes.csv`: `.venv/bin/python -m scripts.exportar_csvs --registro <pasta do registro>`. Com o Supabase configurado, o registro sobrevive ao deploy; sem ele, o disco do Railway é apagado a cada deploy: exporte antes.
+- **No deploy (operador):** `GET /operador/exportar/eventos.csv`, `GET /operador/exportar/decisoes.csv` e `GET /operador/concordancia` (concordância estrita e na recomendação, por tipo, e quantas vezes a operadora deu razão ao revisor). Sem os eventos do modo caos.
+- Gerar `entregas/eventos.csv` e `entregas/decisoes.csv` localmente: `.venv/bin/python -m scripts.exportar_csvs --registro <pasta do registro>`. Com o Supabase configurado, o registro sobrevive ao deploy; sem ele, o disco do Railway é apagado a cada deploy: exporte antes.

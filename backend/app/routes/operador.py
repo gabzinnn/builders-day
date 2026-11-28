@@ -4,8 +4,10 @@ import time
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
+from app.entregas import DECISOES, EVENTOS, concordancia, csv_texto, selecionar
 from app.eventos.regras import iso
 from app.guards import operador, rate_limit
 
@@ -109,3 +111,18 @@ def caos(request: Request, corpo: PedidoCaos, quem: str = Depends(operador)):
 def caos_ativos(request: Request, quem: str = Depends(operador)):
     op = getattr(request.app.state, "operacao", None)
     return {"ativos": [{k: v for k, v in c.items() if k != "inicio_epoch"} for c in (op.caos.ativos if op else [])]}
+
+
+@router.get("/operador/exportar/{arquivo}", response_class=PlainTextResponse)
+def exportar(request: Request, arquivo: Literal["eventos.csv", "decisoes.csv"], quem: str = Depends(operador)):
+    """eventos.csv ou decisoes.csv nas colunas oficiais, direto do registro (sem os eventos do modo caos)."""
+    eventos, decisoes = selecionar(request.app.state.registro)
+    texto = csv_texto(EVENTOS, eventos) if arquivo == "eventos.csv" else csv_texto(DECISOES, decisoes)
+    return PlainTextResponse(texto, media_type="text/csv; charset=utf-8",
+                             headers={"Content-Disposition": f'attachment; filename="{arquivo}"'})
+
+
+@router.get("/operador/concordancia")
+def concordancia_ia_operadora(request: Request, quem: str = Depends(operador)):
+    """Concordância entre a IA e a operadora (meta da Prefeitura: 85%), total, por tipo e o placar do revisor."""
+    return concordancia(request.app.state.registro)
