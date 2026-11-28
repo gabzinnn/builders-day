@@ -5,7 +5,7 @@ Uma pessoa por área. Antes de criar uma branch, olhe aqui e no GitHub (ver "Ant
 | Área | Pessoa | Branch | PR | Situação |
 | --- | --- | --- | --- | --- |
 | Backend previsão + tela do passageiro (Nível 1) | gaabrielpereiraa | `feat/previsao-nivel1` | #11 | feita |
-| Frontend: componentes, operador (mapa da rota pendente) | juuj-carneiro | `feat/frontend-consolidado` | #13 | consolida #8, #9 e #10 |
+| Frontend: componentes, operador, visual da tela do passageiro (mapa da rota pendente) | juuj-carneiro | `feat/frontend-passageiro-visual` | | #13 feito; visual do passageiro em andamento |
 | Detector de eventos (Nível 2) | livre | | | |
 | Triagem (Nível 3) | livre | | | |
 | Deploy | livre | | | |

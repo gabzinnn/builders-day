@@ -1,35 +1,41 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { BotaoOuvir } from "@/components/BotaoOuvir";
+import Image from "next/image";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { RelogioSimulado } from "@/components/RelogioSimulado";
 import { buscarChegadas, buscarEstado, buscarLinhas, buscarSentidos, type Chegada, type Sentido, type Sugestao } from "@/lib/api";
-import { horaRio } from "@/lib/hora";
+import { useRelogioSimulado } from "@/lib/relogio";
+import simbolo from "../identidade/logo/simbolo-negativo.svg";
+import { CartaoProximo } from "./CartaoProximo";
+import { SeletorSentido } from "./SeletorSentido";
 
 const ATUALIZA_MS = 30_000; // o desafio pede atualização a cada ~30 s
 
-const minutos = (m: number) => (m < 1 ? "chegando" : `${Math.round(m)} min`);
 const falaMinutos = (m: number) => (m < 1 ? "chegando agora" : `em ${Math.round(m)} ${Math.round(m) === 1 ? "minuto" : "minutos"}`);
+const campo = "mt-1 block min-h-12 w-full rounded-p border border-linha bg-white px-3 py-2 text-azul-noite";
 
 export default function Passageiro() {
   const [simulado, setSimulado] = useState<string>();
+  const agora = useRelogioSimulado(simulado);
   const [linhas, setLinhas] = useState<string[]>([]);
   const [servico, setServico] = useState("");
+  const [busca, setBusca] = useState("");
   const [sentidos, setSentidos] = useState<Sentido[]>([]);
   const [shape, setShape] = useState("");
   const [stopId, setStopId] = useState("");
   const [resposta, setResposta] = useState<{ stopId: string; chegadas: Chegada[] }>();
   const [erro, setErro] = useState<string>();
-  const sugerido = useRef<Sugestao>(null);
+  const alvo = useRef<Partial<Sugestao> & { servico: string } | null>(null);
 
-  const falha = (e: { mensagem?: string }) => setErro(e.mensagem ?? "Algo deu errado.");
+  const falha = (e: { mensagem?: string }) => setErro(e.mensagem ?? "Algo deu errado. Tenta de novo daqui a pouco.");
 
   useEffect(() => {
     const atualiza = () => buscarEstado().then((e) => setSimulado(e.horario_simulado)).catch(falha);
     atualiza();
     buscarLinhas().then(({ linhas, sugestao }) => {
       setLinhas(linhas);
-      sugerido.current = sugestao;
+      alvo.current = sugestao;
       setServico(sugestao?.servico ?? linhas[0] ?? "");
+      setBusca(sugestao?.servico ?? linhas[0] ?? "");
     }).catch(falha);
     const id = setInterval(atualiza, ATUALIZA_MS);
     return () => clearInterval(id);
@@ -38,13 +44,14 @@ export default function Passageiro() {
   useEffect(() => {
     if (!servico) return;
     buscarSentidos(servico).then((s) => {
-      // Na primeira carga, abre no ponto sugerido pelo backend (com ônibus chegando).
-      const sug = sugerido.current?.servico === servico ? sugerido.current : null;
-      sugerido.current = null;
-      const escolhido = s.find((x) => x.shape_id === sug?.shape_id) ?? s[0];
+      // Abre no ponto pedido (sugestão do backend ou clique em outra linha), no sentido que passa por ele.
+      const pedido = alvo.current?.servico === servico ? alvo.current : null;
+      alvo.current = null;
+      const escolhido = s.find((x) => x.shape_id === pedido?.shape_id)
+        ?? s.find((x) => x.pontos.some((p) => p.stop_id === pedido?.stop_id)) ?? s[0];
       setSentidos(s);
       setShape(escolhido?.shape_id ?? "");
-      setStopId(sug?.stop_id ?? escolhido?.pontos[0]?.stop_id ?? "");
+      setStopId(pedido?.stop_id && escolhido?.pontos.some((p) => p.stop_id === pedido.stop_id) ? pedido.stop_id : escolhido?.pontos[0]?.stop_id ?? "");
     }).catch(falha);
   }, [servico]);
 
@@ -56,86 +63,99 @@ export default function Passageiro() {
     return () => clearInterval(id);
   }, [stopId]);
 
-  const chegadas = resposta?.stopId === stopId ? resposta.chegadas : undefined; // só a do ponto escolhido
+  // Minutos que faltam, recalculados a cada segundo com o relógio simulado.
+  const chegadas = useMemo(() => {
+    if (resposta?.stopId !== stopId || agora === undefined) return undefined;
+    return resposta.chegadas
+      .map((c) => ({ ...c, minutos: (new Date(c.chegada_prevista).getTime() - agora) / 60_000 }))
+      .filter((c) => c.minutos > -0.5);
+  }, [resposta, stopId, agora]);
+
   const sentido = sentidos.find((s) => s.shape_id === shape);
   const ponto = sentido?.pontos.find((p) => p.stop_id === stopId);
   const daLinha = (chegadas ?? []).filter((c) => c.servico === servico);
-  const outras = (chegadas ?? []).filter((c) => c.servico !== servico);
+  const outras = useMemo(() => {
+    const primeira = new Map<string, Chegada>();
+    for (const c of chegadas ?? []) if (c.servico !== servico && !primeira.has(c.servico)) primeira.set(c.servico, c);
+    return [...primeira.values()];
+  }, [chegadas, servico]);
+
   const fala = !ponto ? "" : daLinha.length
-    ? `Linha ${servico}, sentido ${sentido?.destino}, ponto ${ponto.nome}. Próximo ônibus ${falaMinutos(daLinha[0].minutos)}` +
-      (daLinha[1] ? `, depois ${falaMinutos(daLinha[1].minutos)}.` : ".")
+    ? `Linha ${servico}, rumo a ${sentido?.destino}, ponto ${ponto.nome}. Próximo ônibus ${falaMinutos(daLinha[0].minutos)}` + (daLinha[1] ? `, depois ${falaMinutos(daLinha[1].minutos)}.` : ".")
     : `Linha ${servico}, ponto ${ponto.nome}. Nenhum ônibus previsto nos próximos 30 minutos.`;
 
-  const campo = "mt-1 block w-full rounded-p border border-linha bg-white px-3 py-2 text-azul-noite";
+  function escolherLinha(valor: string) {
+    setBusca(valor);
+    if (linhas.includes(valor) && valor !== servico) setServico(valor);
+  }
+
+  function irParaLinha(c: Chegada) {
+    alvo.current = { servico: c.servico, stop_id: stopId } as typeof alvo.current;
+    setBusca(c.servico);
+    setServico(c.servico);
+  }
 
   return (
-    <>
-      <div className="mx-auto w-full max-w-3xl">
-        <RelogioSimulado iso={simulado ?? null} />
-        <h1 className="mt-4 text-2xl font-semibold">Quando o ônibus chega?</h1>
-        <p className="mt-1 text-cinza-texto">Escolha a linha, o sentido e o seu ponto.</p>
-
-        <form className="mt-6 grid gap-4 sm:grid-cols-3" onSubmit={(e) => e.preventDefault()}>
-          <label className="text-sm font-medium">Linha
-            <select className={`${campo} font-mono`} value={servico} onChange={(e) => setServico(e.target.value)}>
-              {linhas.map((l) => <option key={l} value={l}>{l}</option>)}
-            </select>
-          </label>
-          <label className="text-sm font-medium">Sentido
-            <select className={campo} value={shape} onChange={(e) => {
-              setShape(e.target.value);
-              setStopId(sentidos.find((s) => s.shape_id === e.target.value)?.pontos[0]?.stop_id ?? "");
-            }}>
-              {sentidos.map((s) => <option key={s.shape_id} value={s.shape_id}>{s.destino}</option>)}
-            </select>
-          </label>
-          <label className="text-sm font-medium">Ponto
-            <select className={campo} value={stopId} onChange={(e) => setStopId(e.target.value)}>
-              {sentido?.pontos.map((p, i) => <option key={`${p.stop_id}-${i}`} value={p.stop_id}>{p.nome}</option>)}
-            </select>
-          </label>
-        </form>
-
-        <section className="mt-8 rounded-cartao border border-linha bg-white p-6" aria-labelledby="titulo-previsao">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="titulo-previsao" className="flex items-center gap-2 font-semibold">
-              <span className="rounded-p bg-azul-rio px-2 py-1 font-mono text-sm font-medium text-white">{servico || "---"}</span>
-              {sentido?.destino}
-            </h2>
-            {fala && <BotaoOuvir texto={fala} />}
-          </div>
-          <p className="mt-1 text-sm text-cinza-texto">{ponto?.nome}</p>
-
-          <div aria-live="polite" className="mt-4">
-            {erro && <p role="alert" className="rounded-p bg-critico-fundo p-3 text-critico">{erro}</p>}
-            {!erro && chegadas === undefined && <p className="text-cinza-texto">Calculando a previsão…</p>}
-            {chegadas !== undefined && daLinha.length === 0 && <p>Nenhum ônibus da linha {servico} previsto nos próximos 30 min.</p>}
-            <ul>
-              {daLinha.map((c) => (
-                <li key={c.id_veiculo} className="flex items-center justify-between gap-3 border-t border-linha py-4">
-                  <span className="text-sm text-cinza-texto">Veículo <span className="font-mono">{c.id_veiculo}</span> · chega às <span className="font-mono">{horaRio(c.chegada_prevista)}</span></span>
-                  <strong className="text-3xl font-medium tabular-nums whitespace-nowrap">{minutos(c.minutos)}</strong>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        {outras.length > 0 && (
-          <section className="mt-6" aria-labelledby="titulo-outras">
-            <h2 id="titulo-outras" className="font-semibold">Outras linhas neste ponto</h2>
-            <ul className="mt-2 rounded-cartao border border-linha bg-white px-6">
-              {outras.map((c) => (
-                <li key={c.id_veiculo} className="flex items-center justify-between gap-3 border-t border-linha py-3 first:border-t-0">
-                  <span className="rounded-p bg-azul-rio px-2 py-1 font-mono text-sm font-medium text-white">{c.servico}</span>
-                  <span className="font-medium tabular-nums">{minutos(c.minutos)}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        <p className="mt-8 text-sm text-cinza-texto">Replay de um sábado (10h às 11h10) com previsão calculada ao vivo pelo backend.</p>
+    <div className="mx-auto w-full max-w-3xl">
+      <div className="relative overflow-hidden rounded-cartao bg-azul-noite p-6 text-white sm:p-8">
+        <Image src={simbolo} alt="" aria-hidden="true" className="pointer-events-none absolute -right-4 -top-4 w-28 opacity-20 sm:w-40" />
+        <h1 className="relative text-3xl font-semibold leading-tight sm:text-4xl">Quando o ônibus chega?</h1>
+        <p className="relative mt-2 max-w-md text-azul-claro">Diz a linha e o ponto onde você está que a gente mostra, em tempo real.</p>
+        <div className="relative mt-4"><RelogioSimulado ms={agora} escuro /></div>
       </div>
-    </>
+
+      <form className="mt-4 grid gap-4 rounded-cartao border border-linha bg-white p-5 sm:grid-cols-[9rem_1fr]" onSubmit={(e) => e.preventDefault()}>
+        <label className="text-sm font-medium">Linha
+          <input className={`${campo} font-mono text-lg`} list="linhas" value={busca} inputMode="text" autoComplete="off" placeholder="Ex.: 371"
+            onChange={(e) => escolherLinha(e.target.value.trim())} />
+          <datalist id="linhas">{linhas.map((l) => <option key={l} value={l} />)}</datalist>
+        </label>
+        <div className="grid gap-4">
+          {sentidos.length > 0 && <SeletorSentido sentidos={sentidos} shape={shape} onEscolher={(s) => {
+            setShape(s);
+            setStopId(sentidos.find((x) => x.shape_id === s)?.pontos[0]?.stop_id ?? "");
+          }} />}
+        </div>
+        <label className="text-sm font-medium sm:col-span-2">Em que ponto você está?
+          <select className={campo} value={stopId} onChange={(e) => setStopId(e.target.value)} disabled={!sentido}>
+            {sentido?.pontos.map((p, i) => <option key={`${p.stop_id}-${i}`} value={p.stop_id}>{p.nome}</option>)}
+          </select>
+        </label>
+      </form>
+
+      <div className="mt-6">
+        {erro && <p role="alert" className="rounded-cartao bg-critico-fundo p-4 text-critico">{erro}</p>}
+        {!erro && chegadas === undefined && (
+          <div className="animate-pulse rounded-cartao border border-linha bg-white p-5 motion-reduce:animate-none" aria-live="polite">
+            <p className="text-cinza-texto">Calculando a previsão…</p>
+            <div className="mt-4 h-16 w-40 rounded-p bg-azul-claro" />
+          </div>
+        )}
+        {chegadas !== undefined && ponto && sentido && (
+          <CartaoProximo servico={servico} destino={sentido.destino} ponto={ponto.nome} proximos={daLinha} fala={fala} />
+        )}
+      </div>
+
+      {outras.length > 0 && (
+        <section className="mt-8" aria-labelledby="titulo-outras">
+          <h2 id="titulo-outras" className="font-semibold">Outras linhas neste ponto</h2>
+          <p className="text-sm text-cinza-texto">Toque numa linha para ver os detalhes.</p>
+          <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {outras.map((c) => (
+              <li key={c.servico}>
+                <button type="button" onClick={() => irParaLinha(c)} className="flex min-h-14 w-full items-center justify-between gap-2 rounded-cartao border border-linha bg-white px-4 py-3 text-left hover:bg-azul-claro">
+                  <span className="rounded-p bg-azul-rio px-2 py-1 font-mono text-sm font-medium text-white">{c.servico}</span>
+                  <span className="font-semibold tabular-nums">{c.minutos < 1 ? "agora" : `${Math.round(c.minutos)} min`}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <p className="mt-8 rounded-p bg-azul-claro p-3 text-sm text-azul-noite">
+        Isto é um replay de um sábado de manhã (10h às 11h10), com a previsão calculada ao vivo pelo servidor. O relógio acima é o horário simulado.
+      </p>
+    </div>
   );
 }
