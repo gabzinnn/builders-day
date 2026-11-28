@@ -18,9 +18,10 @@ api.interceptors.response.use(
 );
 
 export type Estado = { ok: boolean; horario_simulado: string; modo: string };
-export type Ponto = { stop_id: string; nome: string };
-export type Sentido = { shape_id: string; destino: string; pontos: Ponto[] };
-export type Chegada = { id_veiculo: string; servico: string; chegada_prevista: string; minutos: number };
+// lat, lng, trajeto e a posição do veículo são opcionais: o mapa só aparece quando o backend os manda.
+export type Ponto = { stop_id: string; nome: string; lat?: number; lng?: number };
+export type Sentido = { shape_id: string; destino: string; pontos: Ponto[]; trajeto?: [number, number][] };
+export type Chegada = { id_veiculo: string; servico: string; chegada_prevista: string; minutos: number; lat?: number; lng?: number };
 export type ChegadasNoPonto = { feita_em: string; stop_id: string; fonte: string; chegadas: Chegada[] };
 
 export async function buscarEstado() {

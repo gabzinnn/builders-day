@@ -6,6 +6,7 @@ import { buscarChegadas, buscarEstado, buscarLinhas, buscarSentidos, type Chegad
 import { useRelogioSimulado } from "@/lib/relogio";
 import simbolo from "../identidade/logo/simbolo-negativo.svg";
 import { CartaoProximo } from "./CartaoProximo";
+import { MapaRotaCarregavel } from "./MapaRotaCarregavel";
 import { SeletorSentido } from "./SeletorSentido";
 
 const ATUALIZA_MS = 30_000; // o desafio pede atualização a cada ~30 s
@@ -135,6 +136,16 @@ export default function Passageiro() {
           <CartaoProximo servico={servico} destino={sentido.destino} ponto={ponto.nome} proximos={daLinha} fala={fala} />
         )}
       </div>
+
+      {sentido?.trajeto && ponto?.lat !== undefined && ponto.lng !== undefined && (
+        <section className="mt-6 overflow-hidden rounded-cartao border border-linha bg-white" aria-labelledby="titulo-mapa">
+          <h2 id="titulo-mapa" className="px-5 pt-4 font-semibold">Onde o ônibus está</h2>
+          <p className="px-5 pb-3 text-sm text-cinza-texto">O mesmo que está escrito acima, no mapa: o seu ponto em azul e o ônibus em vermelho.</p>
+          <MapaRotaCarregavel trajeto={sentido.trajeto} pontos={sentido.pontos}
+            ponto={{ ...ponto, lat: ponto.lat, lng: ponto.lng }}
+            onibus={daLinha.flatMap((c) => (c.lat !== undefined && c.lng !== undefined ? [{ id_veiculo: c.id_veiculo, lat: c.lat, lng: c.lng, minutos: c.minutos }] : []))} />
+        </section>
+      )}
 
       {outras.length > 0 && (
         <section className="mt-8" aria-labelledby="titulo-outras">
