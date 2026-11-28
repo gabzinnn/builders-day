@@ -2,6 +2,12 @@
 
 Toda decisão grande fica aqui, da mais nova para a mais antiga. Formato: data, decisão, motivo, quem aprovou.
 
+
+## D-009 · Área da Prefeitura com chat em blocos verificados · 28/11/2026
+
+**Decisão:** `/admin/*` reaproveita o login e o papel do operador (o guard `exigir_admin` é o mesmo `operador`). O chat "Pergunte aos dados" responde com blocos de schema fechado (texto, numero, grafico, tabela, mapa, fontes, acao) montados por análises em Python. O Claude só escolhe qual análise responde; os números vêm do registro e são recalculados antes de ganhar o selo "verificado". Detalhes em [prefeitura.md](prefeitura.md).
+**Motivo:** número inventado por IA num painel da Prefeitura é o pior erro possível; com a IA só no roteamento, ele não acontece. Sem dependência nova.
+**Pedido por:** Antonio, 28/11/2026.
 ## D-007 · Planejador de rotas por rodadas, com espera pela frequência · 28/11/2026
 
 **Problema:** `GET /previsao/rotas` só montava uma rota se já houvesse, agora, um ônibus visível chegando a cada ponto de embarque. Em viagem longa (Barra → Zona Sul, ~1 h) o ônibus da segunda perna muitas vezes ainda nem saiu, e a rota sumia. Barra Shopping → Flamengo voltava vazio.
