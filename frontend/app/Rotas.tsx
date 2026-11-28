@@ -75,7 +75,7 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
         <h2 id="titulo-rotas" className="text-lg font-semibold">{rotas.length === 1 ? "1 opção de rota" : `${rotas.length} opções de rota`}</h2>
         <Atualizado quando={atualizadoEm} carregando={carregando} onAtualizar={() => setTick((t) => t + 1)} />
       </div>
-      <p className="text-sm text-cinza-texto">Rotas diretas e com uma troca de ônibus, só com ônibus a caminho agora.</p>
+      <p className="text-sm text-cinza-texto">Rotas diretas e com uma troca de ônibus. O horário vem do GPS do ônibus a caminho; quando ele ainda não aparece, da frequência da linha (marcado como estimado).</p>
       <div role="radiogroup" aria-label="Ordenar as rotas" className="mt-3 inline-flex flex-wrap rounded-p border border-linha bg-white p-0.5 text-sm">
         {CRITERIOS.map((c) => (
           <button key={c.id} type="button" role="radio" aria-checked={criterio === c.id} onClick={() => setCriterio(c.id)}

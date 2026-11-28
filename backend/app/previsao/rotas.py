@@ -1,10 +1,4 @@
-"""Rotas diretas (sem baldeação): da origem ao destino, com os ônibus que estão chegando.
-
-Para cada traçado, pega o ponto de embarque mais perto de quem vai (até RAIO_ORIGEM m) e, depois dele,
-o ponto de desembarque mais perto do destino (até RAIO_DESTINO m). Só entra a rota que tem ônibus chegando
-ao embarque a tempo de a pessoa chegar andando. O tempo no ônibus vem da mesma previsão do Nível 1
-(o próprio veículo, até o ponto de desembarque). Tudo com o dado disponível em T.
-"""
+"""Peças comuns do planejador de rotas: paradas perto de um lugar, trecho do traçado e as rotas diretas."""
 import numpy as np
 
 from app.previsao.modelo import coordenada_no_shape, iso, latlon, xy
@@ -50,54 +44,7 @@ def trecho(shp, d0, d1, passo=40):
     return [[round(float(a), 6), round(float(b), 6)] for a, b in zip(lat, lng)]
 
 
-def planejar(p, origem, destino, T, limite=8, onibus_por_rota=3):
-    """Rotas diretas de `origem` (lat, lng) a `destino` (lat, lng) em T, da mais rápida (porta a porta) para a mais lenta."""
-    ix = indice(p)
-    perto_o = dict(paradas_perto(p, *origem, RAIO_ORIGEM))
-    perto_d = dict(paradas_perto(p, *destino, RAIO_DESTINO))
-    if not perto_o or not perto_d: return []
-    nomes, chegadas, rotas = p.catalogo["nomes"], {}, []
-
-    def no_ponto(sid):
-        if sid not in chegadas: chegadas[sid] = p.proximos(sid, T)
-        return chegadas[sid]
-
-    def parada(sid, metros):
-        lat, lng = ix["coords"][sid]
-        return {"stop_id": sid, "nome": nomes.get(sid, sid), "lat": lat, "lng": lng, "metros": round(metros)}
-
-    for s, pts in p.pontos.items():
-        if s not in ix["shape"]: continue
-        servico, destino_linha = ix["shape"][s]
-        ids = [sid for sid, _ in pts]
-        escolha = None
-        for i in sorted((i for i, sid in enumerate(ids) if sid in perto_o), key=lambda i: perto_o[ids[i]]):
-            depois = [j for j in range(i + 1, len(ids)) if ids[j] in perto_d]
-            if depois: escolha = (i, min(depois, key=lambda j: perto_d[ids[j]])); break
-        if escolha is None: continue
-        i, j = escolha
-        embarque, desembarque = ids[i], ids[j]
-        anda_o, anda_d = perto_o[embarque] / CAMINHADA_MS, perto_d[desembarque] / CAMINHADA_MS
-        onibus = []
-        for t, v, serv in no_ponto(embarque):
-            if serv != servico: continue
-            pos = p.posicao(v, T)
-            if pos is None or pos[0] != s: continue               # o veículo está em outro sentido da linha
-            if t < T + anda_o - MARGEM_EMBARQUE_S: continue       # a pessoa não chega ao ponto a tempo
-            t_fim = p.preve(v, desembarque, T)
-            if t_fim is None or t_fim <= t: continue
-            gps = p.posicao_gps(v, T)
-            onibus.append({"id_veiculo": v, **({"lat": gps[0], "lng": gps[1]} if gps else {}),
-                           "chega_embarque": iso(t), "minutos_ate_embarque": round((t - T) / 60, 1),
-                           "chega_destino": iso(t_fim), "minutos_no_onibus": round((t_fim - t) / 60, 1),
-                           "minutos_total": round((t_fim + anda_d - T) / 60, 1)})   # porta a porta, saindo agora
-            if len(onibus) >= onibus_por_rota: break
-        if not onibus: continue
-        d_emb, d_des = pts[i][1], pts[j][1]
-        rota = {"servico": servico, "destino": destino_linha, "shape_id": s,
-                "embarque": parada(embarque, perto_o[embarque]), "desembarque": parada(desembarque, perto_d[desembarque]),
-                "caminhada_m": round(perto_o[embarque] + perto_d[desembarque]), "minutos_total": onibus[0]["minutos_total"],
-                "trecho": trecho(p.shapes[s], d_emb, d_des), "onibus": onibus}
-        rotas.append({"trocas": 0, **rota, "pernas": [{k: rota[k] for k in ("servico", "destino", "shape_id", "embarque", "desembarque", "trecho", "onibus")}]})
-    rotas.sort(key=lambda r: r["minutos_total"])
-    return rotas[:limite]
+def planejar(p, origem, destino, T, limite=8):
+    """Só as rotas diretas (sem troca), da mais rápida para a mais lenta. A busca está em app/previsao/planejador.py."""
+    from app.previsao.planejador import planejar_rotas
+    return planejar_rotas(p, origem, destino, T, limite, max_trocas=0)

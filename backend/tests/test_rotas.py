@@ -110,3 +110,28 @@ def test_baldeacao_recusa_segundo_onibus_que_ja_passou_pelo_cruzamento():
     la, lo = coordenada_no_shape(shp["S2"], 1000)                                    # o da 200 já está perto do cruzamento
     p.gps["V200"] = [(1990, la, lo, "S2", 1980), (2000, la, lo, "S2", 1980)]
     assert planejar_com_troca(p, coordenada_no_shape(shp["S1"], 500), coordenada_no_shape(shp["S2"], 3000), 2030) == []   # chegaria antes
+
+
+def test_perna_sem_onibus_visivel_sai_pela_frequencia():
+    """Os dois ônibus da 200 já passaram do cruzamento: a segunda perna sai pela frequência (estimada), não some."""
+    from app.previsao.planejador import planejar_rotas
+    p, shp = modelo_com_cruzamento()
+    for v, m in (("V200", 2000), ("V201", 2600)):
+        la, lo = coordenada_no_shape(shp["S2"], m)
+        p.gps[v], p.servico[v] = [(1990, la, lo, "S2", 1980), (2000, la, lo, "S2", 1980)], "200"
+    rotas = planejar_rotas(p, coordenada_no_shape(shp["S1"], 500), coordenada_no_shape(shp["S2"], 3000), 2030)
+    assert len(rotas) == 1 and rotas[0]["servico"] == "100 + 200"
+    a, b = rotas[0]["pernas"]
+    assert a["onibus"][0]["id_veiculo"] == "V100" and not a["onibus"][0].get("estimado")
+    o = b["onibus"][0]
+    assert o["estimado"] and o["id_veiculo"] == "" and ts(o["chega_embarque"]) > ts(a["onibus"][0]["chega_destino"])
+    assert "a cada" in rotas[0]["explicacao"] and "100" in rotas[0]["explicacao"]
+
+
+def test_planejador_diz_a_rota_em_texto_e_respeita_sem_troca():
+    from app.previsao.planejador import planejar_rotas
+    p, shp = modelo_com_cruzamento()
+    origem, destino = coordenada_no_shape(shp["S1"], 500), coordenada_no_shape(shp["S2"], 3000)
+    assert planejar_rotas(p, origem, destino, 2030, max_trocas=0) == []
+    r = planejar_rotas(p, origem, destino, 2030)[0]
+    assert r["explicacao"].startswith("Ande") and "pelo GPS" in r["explicacao"]

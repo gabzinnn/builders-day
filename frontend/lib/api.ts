@@ -91,13 +91,14 @@ export type Parada = { stop_id: string; nome: string; lat: number; lng: number; 
 export type OnibusDaRota = {
   id_veiculo: string; lat?: number; lng?: number; chega_embarque: string; minutos_ate_embarque: number;
   chega_destino: string; minutos_no_onibus: number; minutos_total?: number; // minutos_total só nas rotas diretas; nas com troca vale o da rota
+  estimado?: boolean; intervalo_min?: number; // sem ônibus visível agora: horário pela frequência medida no GPS (id_veiculo vem vazio)
 };
 // Um trecho de ônibus: embarcar numa linha e descer. A rota direta tem uma perna; a com troca, duas.
 export type Perna = { servico: string; destino: string; shape_id: string; embarque: Parada; desembarque: Parada; trecho: [number, number][]; onibus: OnibusDaRota[] };
 export type Rota = {
   trocas: number; servico: string; destino: string; shape_id: string; embarque: Parada; desembarque: Parada;
   caminhada_m: number; minutos_total: number; trecho: [number, number][]; onibus: OnibusDaRota[];
-  pernas: Perna[]; troca?: { metros: number; espera_min: number };
+  pernas: Perna[]; troca?: { metros: number; espera_min: number }; explicacao?: string;
 };
 
 export async function buscarRotas(origem: { lat: number; lng: number }, destino: { lat: number; lng: number }, modo: Modo) {

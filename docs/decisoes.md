@@ -2,6 +2,23 @@
 
 Toda decisão grande fica aqui, da mais nova para a mais antiga. Formato: data, decisão, motivo, quem aprovou.
 
+## D-006 · Planejador de rotas por rodadas, com espera pela frequência · 28/11/2026
+
+**Problema:** `GET /previsao/rotas` só montava uma rota se já houvesse, agora, um ônibus visível chegando a cada ponto de embarque. Em viagem longa (Barra → Zona Sul, ~1 h) o ônibus da segunda perna muitas vezes ainda nem saiu, e a rota sumia. Barra Shopping → Flamengo voltava vazio.
+**Decisão:** `backend/app/previsao/planejador.py`, busca por rodadas no estilo RAPTOR sobre os traçados do GTFS (rodada k = k ônibus). Embarque no ponto onde a pessoa chega mais cedo + metade do intervalo da linha; viagem pelo tempo típico do trecho (o mesmo do Nível 1); baldeação a pé até 300 m entre pontos (antes 150 m). Intervalo = duração da volta ÷ ônibus da linha no ar, medido no GPS de agora (4 a 40 min); linha com um ônibus só não entra por estimativa. Depois de achar o caminho, cada perna é refeita com a previsão do Nível 1 do ônibus real que chega a tempo; sem ônibus visível, a perna vem com `estimado: true` e `intervalo_min`. Alternativas: a busca roda de novo proibindo a linha mais longa da melhor rota. Ranking: porta a porta + 5 min por troca. Cada rota traz `explicacao` em texto simples.
+**Formato:** compatível. Só campos novos opcionais (`estimado`, `intervalo_min`, `explicacao`); `id_veiculo` vem vazio na perna estimada. `planejar` e `planejar_com_troca` (usadas pelo Bora) passam a usar o mesmo planejador.
+**Limites:** até 1 troca na API, porque a tela e o mapa desenham duas pernas (o algoritmo aceita `max_trocas=2`). Só ônibus municipal: o GTFS da SMTR (`gtfs_schedule.zip`) não traz BRT, metrô, trem nem VLT, então não sugerimos nenhum deles.
+**Medido** (replay de 03/01, 6 pares Zona Oeste/Barra → Zona Sul/Centro, às 13:15, 13:30, 13:45 e 14:00 UTC; 24 consultas):
+
+| | Antes | Depois |
+| --- | --- | --- |
+| Consultas sem nenhuma rota | 6 de 24 | 0 de 24 |
+| Barra Shopping → Flamengo | rota em 3 de 4 horários, 1 ou 2 opções | 4 de 4, 8 opções (melhor 51 a 68 min) |
+| Taquara → Botafogo | 2 de 4, melhor 95 a 109 min | 4 de 4, melhor 81 a 87 min |
+| Tempo de resposta | até 0,3 s | até 0,8 s |
+
+**Aprovado por:** pedido do Gabriel (planejador mais assertivo), 28/11/2026; formato da API mantido.
+
 ## D-005 · Modo ao vivo com o GPS da SMTR, replay como alternativa · 28/11/2026
 
 **Decisão:** o backend sobe dois modos com o mesmo modelo treinado nos sábados do histórico. `aovivo` busca cada minuto fechado da API de GPS da SMTR (`its.mobilidade.rio/v1/geolocalizacao/veiculos`, só ônibus, páginas de 5.000, 4 req/s) e guarda os últimos ~40 min. `replay` continua como estava. O padrão vem de `MODO` (padrão `aovivo`) e cada rota de previsão aceita `?modo=`. A tela mostra sempre o modo ativo e o horário (real ou simulado), e tem um seletor para trocar.

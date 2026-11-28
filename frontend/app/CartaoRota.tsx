@@ -44,14 +44,14 @@ export function CartaoRota({ rota, minutosAteEmbarque, vitorias, selecionada, av
         </div>
         <ol className="mt-4 grid gap-3 text-sm">
           <li><b>1. Ande até o ponto {a.embarque.nome}</b>, a {textoDistancia(a.embarque.metros)} de você.</li>
-          <li><b>2. Pegue a {a.servico}</b>: {Math.round(primeiro.minutos_no_onibus)} min no ônibus <span className="font-mono text-cinza-texto">({primeiro.id_veiculo})</span>{b && <>, até <b>{a.desembarque.nome}</b></>}.</li>
+          <li><b>2. Pegue a {a.servico}</b>: {Math.round(primeiro.minutos_no_onibus)} min no ônibus <span className="font-mono text-cinza-texto">({primeiro.estimado ? `estimado, um a cada ~${primeiro.intervalo_min} min` : primeiro.id_veiculo})</span>{b && <>, até <b>{a.desembarque.nome}</b></>}.</li>
           {b ? (
             <>
               <li>
                 <b>3. Troque de ônibus.</b> {caminhaTroca > 0 ? <>Ande {textoDistancia(caminhaTroca)} até o ponto <b>{b.embarque.nome}</b> e espere</> : <>No mesmo ponto, espere</>} a linha {b.servico}
                 {(rota.troca?.espera_min ?? 0) >= 1 && <> (cerca de {Math.round(rota.troca!.espera_min)} min de espera)</>}.
               </li>
-              <li><b>4. Pegue a {b.servico}</b>: {Math.round(b.onibus[0].minutos_no_onibus)} min no ônibus <span className="font-mono text-cinza-texto">({b.onibus[0].id_veiculo})</span>.</li>
+              <li><b>4. Pegue a {b.servico}</b>: {Math.round(b.onibus[0].minutos_no_onibus)} min no ônibus <span className="font-mono text-cinza-texto">({b.onibus[0].estimado ? `estimado, um a cada ~${b.onibus[0].intervalo_min} min` : b.onibus[0].id_veiculo})</span>.</li>
               <li><b>5. Desça em {b.desembarque.nome}</b>, a {textoDistancia(b.desembarque.metros)} do seu destino.</li>
             </>
           ) : (
