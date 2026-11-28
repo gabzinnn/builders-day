@@ -5,6 +5,8 @@ buraco é intervalo maior que o dobro da mediana. Cada evento é candidato, com 
 Limiares versionados no nome da regra (coluna modelo_detector).
 """
 import datetime as dt
+import json
+import os
 
 import numpy as np
 
@@ -12,6 +14,7 @@ from app.eventos.passagens import Passagens
 from app.triagem.modelos import Evento
 
 REGRA_BURACO, REGRA_COMBOIO, REGRA_DESVIO, REGRA_ATRASO = "regra-buraco-v1", "regra-comboio-v1", "regra-desvio-v1", "regra-atraso-v1"
+REGRA_NAO_SAIU = "regra-nao-saiu-v1"
 COMBOIO_S = 120            # passagens com menos de 2 min de diferença
 COMBOIO_MIN_PONTOS = 3     # o par precisa aparecer junto em 3 pontos (menos que isso pode ser ruído de GPS)
 LINHA_FREQUENTE_S = 240    # mediana < 4 min: andar junto é quase normal, confiança cai
@@ -34,6 +37,14 @@ ATRASO_MIN_S = 300          # pelo menos 5 min a mais que o tempo típico somado
 ATRASO_FATOR = 1.5          # e pelo menos 1,5 vez o típico
 ATRASO_INICIO_M = 300       # trechos no começo do traçado (terminal) não contam: lá o ônibus espera
 VIA_LENTA = 1.3             # trânsito dos outros ônibus nos mesmos trechos 1,3 vez o típico: é a via
+NAO_SAIU_INICIO_M = 2000      # passar por um ponto dos primeiros 2 km do traçado = a viagem saiu
+NAO_SAIU_TOLERANCIA_S = 900   # 15 min de folga depois da saída esperada antes de alertar
+NAO_SAIU_PERTO_M = 1500       # ônibus do traçado no começo dele com GPS recente: está saindo, só atrasado
+NAO_SAIU_GPS_RECENTE_S = 300
+NAO_SAIU_LINHA_VIVA_S = 1800  # a linha precisa ter algum ônibus no GPS nos últimos 30 min (senão é falta de dado)
+NAO_SAIU_MAX_POR_LINHA = 1    # no máximo 1 alerta por linha por hora, para não inundar o /operador
+NAO_SAIU_FREQUENTE_S = 600    # programação de menos de 10 min: quem cobre é o buraco, esta regra não olha
+FREQUENCIAS = os.path.join(os.path.dirname(__file__), "..", "..", "modelo", "frequencias.json")
 RIO = dt.timezone(dt.timedelta(hours=-3))
 
 
@@ -42,10 +53,32 @@ def hora_rio(t): return dt.datetime.fromtimestamp(t, RIO).strftime("%Hh%M")
 def minutos(s): return f"{s / 60:.0f} min"
 
 
+def carrega_frequencias(caminho=FREQUENCIAS) -> dict:
+    """Programação por traçado do GTFS (gerada por scripts/gerar_frequencias.py). Sem o arquivo, a regra fica desligada."""
+    try:
+        with open(caminho) as f: return json.load(f)
+    except FileNotFoundError: return {}
+
+
+def dia_do_servico(T):
+    """S (sábado), D (domingo) ou U (dia útil), como os service_id do GTFS. Feriado não é tratado."""
+    return {5: "S", 6: "D"}.get(dt.datetime.fromtimestamp(T, RIO).weekday(), "U")
+
+
+def segundos_do_dia(T):
+    d = dt.datetime.fromtimestamp(T, RIO)
+    return d.hour * 3600 + d.minute * 60 + d.second
+
+
 class Detector:
-    def __init__(self, passagens: Passagens, nomes: dict | None = None, previsor=None):
-        """`previsor` (opcional) confere se há ônibus previsto chegando antes de abrir um buraco."""
+    def __init__(self, passagens: Passagens, nomes: dict | None = None, previsor=None, frequencias: dict | None = None):
+        """`previsor` (opcional) confere se há ônibus previsto chegando antes de abrir um buraco.
+        `frequencias` (opcional, de carrega_frequencias) liga a regra de viagem que não saiu."""
         self.p, self.nomes, self.previsor = passagens, nomes or {}, previsor
+        self.frequencias = frequencias or {}
+        self._saidas: dict[str, tuple] = {}         # shape -> (t, id_veiculo) da última saída vista no GPS
+        self._servico_do_shape: dict[str, str] = {} # shape -> linha, de quem já andou nele no GPS
+        self._nao_saiu_linha: dict[str, list] = {}  # linha -> instantes dos alertas (limite por hora)
         self.eventos: dict[str, Evento] = {}
         self._chaves: dict[tuple, str] = {}       # chave do evento -> id (um evento por situação)
         self._pares: dict[tuple, list] = {}       # (shape, v1, v2) -> [(stop_id, t1, t2)]
@@ -82,6 +115,7 @@ class Detector:
         mudaram.update({e.id_evento: e for e in self._buracos(T)})
         mudaram.update({e.id_evento: e for e in self._desvios(T)})
         mudaram.update({e.id_evento: e for e in self._atrasos(novas, T)})
+        mudaram.update({e.id_evento: e for e in self._nao_saiu(novas, T)})
         return list(mudaram.values())
 
     def _comboios(self, novas, T):
@@ -239,3 +273,71 @@ class Detector:
         ts = [self.previsor.preve(v, sid, T) for v in self.p.gps if self.p.shape_atual(v) == s]
         ts = [t for t in ts if t is not None]
         return min(ts) if ts else None
+
+    def _intervalo(self, s, T):
+        """Intervalo programado (s) do traçado no instante T, ou None se não há viagem programada."""
+        faixas = self.frequencias.get(dia_do_servico(T), {}).get(s)
+        if not faixas: return None
+        h = segundos_do_dia(T)
+        ativos = [hw for ini, fim, hw in faixas if ini <= h < fim or ini <= h + 86400 < fim]
+        return min(ativos) if ativos else None
+
+    def _nao_saiu(self, novas, T):
+        """Viagem que não saiu = o GTFS programa um ônibus a cada N min no traçado, mas nenhum passou pelo começo
+        dele (primeiros 2 km) desde N min depois da última saída vista, com 15 min de folga.
+
+        Para não acusar falta de dado como viagem que não saiu: o traçado precisa ter aparecido no GPS, a linha
+        precisa ter ônibus com GPS na última meia hora, nenhum ônibus do traçado pode estar no começo dele, e um
+        ônibus mais adiante que, pelo tempo típico, saiu depois da hora esperada conta como a viagem (saiu atrasada
+        e o GPS falhou no começo). No máximo 2 alertas por linha por hora."""
+        if not self.frequencias: return []
+        gps = self.p.gps
+        for t, v, s, sid in novas:
+            d = dict(self.p.pontos.get(s, ())).get(sid)
+            if d is not None and d <= NAO_SAIU_INICIO_M and t > self._saidas.get(s, (0,))[0]: self._saidas[s] = (t, v)
+        linhas_vivas, ocupados, adiante = set(), set(), {}
+        for v, i in self.p._proximo.items():
+            if i == 0: continue
+            r = gps[v][i - 1]
+            serv = self.p.servico.get(v, "")
+            if r[3]: self._servico_do_shape.setdefault(r[3], serv)
+            if T - r[4] > NAO_SAIU_LINHA_VIVA_S: continue
+            linhas_vivas.add(serv)
+            est = self.p._estado.get(v)
+            if est is None or est[1] is None or T - r[4] > NAO_SAIU_GPS_RECENTE_S: continue
+            if est[1] <= NAO_SAIU_PERTO_M: ocupados.add(est[0])
+            else: adiante.setdefault(est[0], []).append((v, est[1], r[0]))
+        perfis = getattr(self.previsor, "perfis", None) or {}
+        out = []
+        for s, serv in self._servico_do_shape.items():
+            if s in ocupados or serv not in linhas_vivas or s not in self.p.pontos: continue
+            ultima = self._saidas.get(s)
+            if ultima is None: continue   # nunca vimos este traçado sair: pode ser só falta de GPS no começo dele
+            ref = ultima[0]
+            h = self._intervalo(s, ref)
+            if h is None or h < NAO_SAIU_FREQUENTE_S: continue   # linha muito frequente: quem cobre é o buraco
+            esperada = ref + h
+            if T - esperada < NAO_SAIU_TOLERANCIA_S or self._intervalo(s, esperada) is None: continue
+            if s in perfis and any(t_v - float(np.interp(d_v, perfis[s][0], perfis[s][1])) >= esperada - h / 2
+                                   for _, d_v, t_v in adiante.get(s, ())):
+                continue   # já tem ônibus no caminho que saiu depois da hora: viagem atrasada, não perdida
+            chave = ("viagem_nao_realizada", s, round(esperada))
+            recentes = [x for x in self._nao_saiu_linha.get(serv, []) if T - x < 3600]
+            if chave not in self._chaves and len(recentes) >= NAO_SAIU_MAX_POR_LINHA: continue
+            faltam = 1 + int((T - esperada - NAO_SAIU_TOLERANCIA_S) // h)
+            conf = 0.55 if faltam == 1 else min(0.8, 0.6 + 0.1 * (faltam - 1))   # uma viagem só fica abaixo do corte da triagem
+            if chave in self._chaves and conf <= self.eventos[self._chaves[chave]].confianca: continue
+            p0 = self.p.pontos[s][0][0]
+            novo = chave not in self._chaves
+            ev = self._registrar(
+                chave, detectado_em=iso(T), tipo="viagem_nao_realizada", servico=serv, id_veiculo="", stop_id=p0,
+                modelo_detector=REGRA_NAO_SAIU, confianca=conf,
+                descricao=f"Linha {serv}: a viagem programada para sair do início ({self._nome(p0)}) por volta de "
+                          f"{hora_rio(esperada)} não apareceu no GPS. A programação é um ônibus a cada {minutos(h)}; "
+                          f"a última saída vista foi de {ultima[1]} às {hora_rio(ref)}.",
+                evidencia=f"gtfs: frequencies.txt, traçado {s}, um ônibus a cada {h} s; gps: "
+                          f"última passagem nos primeiros {NAO_SAIU_INICIO_M} m do traçado de {ultima[1]} às {iso(ref)}; "
+                          f" nenhum ônibus do traçado nos primeiros {NAO_SAIU_PERTO_M} m com GPS dos últimos 5 min em {iso(T)}")
+            if novo: self._nao_saiu_linha.setdefault(serv, []).append(T)
+            out.append(ev)
+        return out
