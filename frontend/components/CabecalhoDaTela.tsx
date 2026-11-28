@@ -37,11 +37,11 @@ export function CabecalhoDaTela({ selo, titulo, descricao, children, letreiro }:
 
 
   return (
-    <div className="relative -mt-8 mb-6 pb-24 pt-8 text-white sm:pb-32 sm:pt-12">
+    <div className="relative -mt-8 mb-4 pb-16 pt-6 text-white sm:pb-20 sm:pt-8">
       <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-1/2 w-screen -translate-x-1/2 overflow-hidden bg-azul-noite">
         {/* Curva do calçadão em camadas: uma onda larga e suave, do azul do mar até a cor da página. Esticada na
             largura toda (sem padrão repetido cortado nas bordas). */}
-        <svg viewBox="0 0 1440 120" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-16 w-full sm:h-24">
+        <svg viewBox="0 0 1440 120" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-12 w-full sm:h-16">
           <path d="M0 70 C 240 30, 480 30, 720 62 S 1200 104, 1440 58 L1440 120 L0 120 Z" fill="var(--azul-rio)" />
           <path d="M0 86 C 260 52, 520 56, 760 80 S 1220 112, 1440 76 L1440 120 L0 120 Z" fill="var(--azul-ceu)" />
           <path d="M0 100 C 280 74, 560 78, 800 96 S 1240 120, 1440 94 L1440 120 L0 120 Z" fill="var(--azul-claro)" />
@@ -55,7 +55,7 @@ export function CabecalhoDaTela({ selo, titulo, descricao, children, letreiro }:
         <div className="mt-3 [perspective:1000px]" onPointerMove={inclinar} onPointerLeave={soltar}>
           <div className="rounded-cartao shadow-[0_28px_50px_-18px_color-mix(in_srgb,black_70%,transparent)] transition-transform duration-300 ease-out [transform-style:preserve-3d]"
             ref={placa}>
-            <Letreiro aria-hidden tamanho="g" className="min-h-[5.5rem] rounded-cartao px-5 py-4 sm:min-h-32 sm:px-7">
+            <Letreiro aria-hidden tamanho="g" className="min-h-[4.25rem] rounded-cartao px-5 py-3 sm:min-h-24 sm:px-7">
               <p key={i} className="[perspective:600px]">
                 {frase.split(" ").map((palavra, w, todas) => {
                   const antes = todas.slice(0, w).join(" ").length + (w ? 1 : 0);
@@ -72,8 +72,8 @@ export function CabecalhoDaTela({ selo, titulo, descricao, children, letreiro }:
             </Letreiro>
           </div>
         </div>
-        {descricao && <p className="letreiro-acende mt-4 max-w-xl text-lg text-azul-claro">{descricao}</p>}
-        {children && <div className="letreiro-acende mt-5 flex flex-wrap items-center gap-3">{children}</div>}
+        {descricao && <p className="letreiro-acende mt-3 max-w-xl text-base text-azul-claro sm:text-lg">{descricao}</p>}
+        {children && <div className="letreiro-acende mt-4 flex flex-wrap items-center gap-3">{children}</div>}
 
       </div>
     </div>
