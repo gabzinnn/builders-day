@@ -1,10 +1,16 @@
 "use client";
 
-import { LogOut } from "lucide-react";
+import { ClipboardCheck, LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Atualizado } from "@/components/Atualizado";
-import { baixarEntrega, buscarAlertas, buscarCaos, buscarConcordancia, provocarCaos, registrarDecisao } from "@/lib/api";
+import { Botao } from "@/components/Botao";
+import { CabecalhoDaTela } from "@/components/CabecalhoDaTela";
+import { Mensagem } from "@/components/Mensagem";
+import { RelogioSimulado } from "@/components/RelogioSimulado";
+import { Segmentado } from "@/components/Segmentado";
+import { baixarEntrega, buscarAlertas, buscarCaos, buscarConcordancia, buscarEstado, provocarCaos, registrarDecisao } from "@/lib/api";
+import { useRelogioSimulado } from "@/lib/relogio";
 import { PREVIEW } from "@/lib/preview";
 import { supabase } from "@/lib/supabase";
 import type { Alerta, CasoCaos, Concordancia, Decisao, DecisaoRegistrada } from "@/lib/tipos";
@@ -14,7 +20,7 @@ import { PainelEntregas } from "./PainelEntregas";
 
 const ATUALIZA_MS = 30_000;
 type Filtro = "pendentes" | "decididos" | "todos";
-const FILTROS: { id: Filtro; nome: string }[] = [{ id: "pendentes", nome: "Para decidir" }, { id: "decididos", nome: "Decididos" }, { id: "todos", nome: "Todos" }];
+const FILTROS: readonly { id: Filtro; nome: string }[] = [{ id: "pendentes", nome: "Para decidir" }, { id: "decididos", nome: "Decididos" }, { id: "todos", nome: "Todos" }];
 
 export default function Operador() {
   const router = useRouter();
@@ -31,6 +37,16 @@ export default function Operador() {
     supabase?.auth.getSession().then(({ data }) => (data.session ? setPronto(true) : router.replace("/operador/login")));
     if (!supabase) router.replace("/operador/login");
   }, [router]);
+
+  // O detector e a triagem rodam no replay: o horário simulado fica visível no topo, como na tela do passageiro (regra do evento).
+  const [horarioReplay, setHorarioReplay] = useState<string>();
+  const agora = useRelogioSimulado(horarioReplay);
+  useEffect(() => {
+    const atualiza = () => buscarEstado().then((e) => setHorarioReplay(e.modos.replay?.horario)).catch(() => {});
+    atualiza();
+    const id = setInterval(atualiza, ATUALIZA_MS);
+    return () => clearInterval(id);
+  }, []);
 
   const [ativosCaos, setAtivosCaos] = useState<CasoCaos[]>([]);
   const [concordancia, setConcordancia] = useState<Concordancia | null>(null);
@@ -102,15 +118,13 @@ export default function Operador() {
 
   return (
     <section>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Fila de triagem</h1>
-          <p className="mt-1 max-w-prose text-cinza-texto">Cada alerta traz a evidência. Você decide se vale avisar o público. Sua decisão e seu nome ficam registrados para auditoria.</p>
-        </div>
-        <button type="button" onClick={sair} className="inline-flex min-h-10 items-center gap-2 rounded-p border border-linha bg-white px-4 py-2 text-sm font-medium hover:bg-nevoa">
-          <LogOut size={16} strokeWidth={1.5} aria-hidden="true" /> Sair
-        </button>
-      </div>
+      <CabecalhoDaTela
+        selo={<><ClipboardCheck size={16} strokeWidth={1.5} aria-hidden="true" /> Área do operador</>}
+        titulo="Fila de triagem"
+        descricao="Cada alerta traz a evidência. Você decide se vale avisar o público. Sua decisão e seu nome ficam registrados para auditoria.">
+        <RelogioSimulado ms={agora} modo={horarioReplay ? "replay" : undefined} />
+        <Botao onClick={sair} className="ml-auto"><LogOut size={16} strokeWidth={1.5} aria-hidden="true" /> Sair</Botao>
+      </CabecalhoDaTela>
 
       {alertas && (
         <p className="mt-4 text-sm text-cinza-texto" aria-live="polite">
@@ -122,19 +136,12 @@ export default function Operador() {
         <PainelEntregas concordancia={concordancia} erroConcordancia={erroConcordancia} onBaixar={baixarEntrega} />
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-      <div role="radiogroup" aria-label="Filtrar alertas" className="inline-flex rounded-p border border-linha bg-white p-0.5 text-sm">
-        {FILTROS.map((f) => (
-          <button key={f.id} type="button" role="radio" aria-checked={filtro === f.id} onClick={() => setFiltro(f.id)}
-            className={`min-h-10 rounded-p px-4 ${filtro === f.id ? "bg-azul-claro font-semibold text-azul-noite" : "text-cinza-texto hover:text-azul-noite"}`}>
-            {f.nome}
-          </button>
-        ))}
-      </div>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <Segmentado rotulo="Filtrar alertas" opcoes={FILTROS} valor={filtro} onMudar={setFiltro} />
         <Atualizado quando={atualizadoEm} carregando={carregando} onAtualizar={() => { setCarregando(true); carregar(); }} />
       </div>
 
-      {erro && <p role="alert" className="mt-4 rounded-cartao bg-critico-fundo p-4 text-critico">{erro}</p>}
+      {erro && <Mensagem tom="erro" className="mt-4">{erro}</Mensagem>}
       {!alertas && !erro && <p className="mt-6 text-cinza-texto">Carregando alertas…</p>}
       {alertas && visiveis.length === 0 && (
         <p className="mt-6 rounded-cartao border border-dashed border-azul-ceu bg-white p-6 text-center text-cinza-texto">

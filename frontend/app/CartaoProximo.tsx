@@ -1,4 +1,5 @@
 import { BotaoOuvir } from "@/components/BotaoOuvir";
+import { SeloLinha } from "@/components/SeloLinha";
 import { horaRio } from "@/lib/hora";
 import { RotaOndas } from "./RotaOndas";
 
@@ -15,7 +16,7 @@ export function CartaoProximo({ servico, destino, ponto, proximos, fala }: {
     <section aria-labelledby="titulo-proximo" className="overflow-hidden rounded-cartao border border-linha bg-white">
       <div className="flex flex-wrap items-center justify-between gap-3 bg-azul-noite px-5 py-4 text-white">
         <h2 id="titulo-proximo" className="flex flex-wrap items-center gap-2 font-semibold">
-          <span className="rounded-p bg-amarelo-sol px-2 py-1 font-mono text-sm font-semibold text-azul-noite">{servico}</span>
+          <SeloLinha linha={servico} sobre="escuro" />
           <span>rumo a {destino}</span>
         </h2>
         <BotaoOuvir texto={fala} />

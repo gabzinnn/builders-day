@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Lugar } from "@/lib/geocodificar";
+import { Botao } from "@/components/Botao";
 import { BotaoLocalizacao } from "./BotaoLocalizacao";
 import { BuscaEndereco } from "./BuscaEndereco";
 import { Escolhido } from "./Escolhido";
@@ -17,9 +18,7 @@ export function Origem({ local, onLocal, onPorLinha }: { local?: Lugar; onLocal:
       <div className="mt-3 grid gap-4">
         <BotaoLocalizacao onPosicao={(p) => onLocal({ nome: "Sua localização", lat: p.lat, lng: p.lng })} aviso={aviso} onAviso={setAviso} />
         <BuscaEndereco rotulo="Ou digite o endereço onde você está" placeholder="Ex.: Rua Dias da Cruz, Méier" onEscolher={onLocal} />
-        <button type="button" onClick={onPorLinha} className="min-h-10 justify-self-start rounded-p px-1 text-left text-sm font-semibold text-azul-rio underline underline-offset-4">
-          Já sei a minha linha
-        </button>
+        <Botao variante="link" className="justify-self-start" onClick={onPorLinha}>Já sei a minha linha</Botao>
       </div>
     </section>
   );

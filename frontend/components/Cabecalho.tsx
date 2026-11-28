@@ -1,19 +1,31 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import logo from "../identidade/logo/horizontal-cor.svg";
 import calcadao from "../identidade/elementos/calcadao.svg";
 
+const LINKS = [{ href: "/", nome: "Passageiro" }, { href: "/conta", nome: "Minha rotina" }, { href: "/operador", nome: "Operador" }] as const;
+const foco = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azul-noite";
+
 export function Cabecalho() {
+  const rota = usePathname();
+  // A tela em que a pessoa está fica marcada (cor e traço embaixo) e é anunciada pelo leitor de tela (aria-current).
+  const atual = (href: string) => (href === "/" ? rota === "/" : rota.startsWith(href));
   return (
     <header className="border-b border-linha bg-white">
       <div className="mx-auto flex max-w-[1040px] flex-wrap items-center gap-4 px-4 py-3">
-        <Link href="/" className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azul-noite">
+        <Link href="/" className={foco}>
           <Image src={logo} alt="No Ponto, página inicial" height={40} priority />
         </Link>
         <nav aria-label="Principal" className="ml-auto flex flex-wrap gap-1 text-sm">
-          <Link className="min-h-10 rounded-p px-4 py-2 hover:bg-nevoa focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azul-noite" href="/">Passageiro</Link>
-          <Link className="min-h-10 rounded-p px-4 py-2 hover:bg-nevoa focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azul-noite" href="/conta">Minha rotina</Link>
-          <Link className="min-h-10 rounded-p px-4 py-2 hover:bg-nevoa focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azul-noite" href="/operador">Operador</Link>
+          {LINKS.map((l) => (
+            <Link key={l.href} href={l.href} aria-current={atual(l.href) ? "page" : undefined}
+              className={`inline-flex min-h-10 items-center rounded-t-p border-b-2 px-4 py-2 hover:bg-nevoa ${foco} ${atual(l.href) ? "border-azul-rio font-semibold text-azul-rio" : "border-transparent"}`}>
+              {l.nome}
+            </Link>
+          ))}
         </nav>
       </div>
       <div aria-hidden="true" className="h-6 bg-repeat-x" style={{ backgroundImage: `url(${calcadao.src})` }} />

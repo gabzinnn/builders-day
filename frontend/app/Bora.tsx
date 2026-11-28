@@ -1,7 +1,10 @@
 "use client";
 
-import { Mic, MicOff, Send, Square } from "lucide-react";
+import { MessageCircle, Mic, MicOff, Send, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Botao } from "@/components/Botao";
+import { Mensagem } from "@/components/Mensagem";
+import { SeloLinha } from "@/components/SeloLinha";
 import { type Modo, perguntarAoBora } from "@/lib/api";
 import { apagarDadosDoBora, guardarPreferencias, historicoParaEnviar, lerPreferencias, MAX_PERGUNTA, PREFERENCIAS_PADRAO, SUGESTOES } from "@/lib/bora";
 import { minutosAte } from "@/lib/rotas";
@@ -15,7 +18,6 @@ import { PreferenciasDoBora } from "./PreferenciasBora";
 
 type Mensagem = { id: number; papel: "cidadao" | "bora"; texto: string; resposta?: RespostaBora };
 const campo = "block min-h-12 w-full rounded-p border border-linha bg-white px-3 py-2 text-base text-azul-noite";
-const botao = "inline-flex min-h-12 items-center justify-center gap-2 rounded-p border px-4 py-2 font-semibold disabled:opacity-60";
 
 // O Bora: o agente do cidadão. Conversa por texto ou por voz; cada resposta é lida em voz alta e mostra o que ele consultou.
 // A conversa fica só nesta tela (o servidor não guarda); as preferências ficam só neste aparelho.
@@ -80,16 +82,19 @@ export function Bora({ modo, agora }: { modo: Modo; agora: number | undefined })
 
   return (
     <section aria-labelledby="titulo-bora" className="grid gap-4">
-      <div>
+      <div className="flex items-start gap-3">
+        <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-azul-rio text-white"><MessageCircle size={22} strokeWidth={1.5} /></span>
+        <div>
         <h2 id="titulo-bora" className="text-2xl font-semibold">Bora, me leva</h2>
         <p className="mt-1 max-w-prose text-cinza-texto">Diga pra onde você vai, por texto ou por voz. O Bora acha as linhas, conta os minutos e confere a resposta antes de falar.</p>
+        </div>
       </div>
 
       <div className="grid gap-3 rounded-cartao border border-linha bg-white p-4">
         {posicao ? (
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <p>Usando a sua localização nesta conversa.</p>
-            <button type="button" onClick={() => { setPosicao(undefined); setAvisoLocal(undefined); }} className="min-h-10 rounded-p border border-linha bg-white px-3 py-2 font-medium hover:bg-nevoa">Deixar de usar</button>
+            <Botao onClick={() => { setPosicao(undefined); setAvisoLocal(undefined); }}>Deixar de usar</Botao>
           </div>
         ) : (
           <BotaoLocalizacao onPosicao={setPosicao} aviso={avisoLocal} onAviso={setAvisoLocal} dica="Só mandamos a sua posição junto com a pergunta, e ela não fica guardada. Sem isso, diga o lugar de partida." />
@@ -109,7 +114,7 @@ export function Bora({ modo, agora }: { modo: Modo; agora: number | undefined })
           <p className="text-sm font-semibold">Para começar, toque numa destas:</p>
           <ul className="mt-2 grid gap-2">
             {SUGESTOES.map((s) => (
-              <li key={s}><button type="button" onClick={() => void enviar(s)} disabled={enviando} className="min-h-12 w-full rounded-cartao border border-azul-ceu bg-white px-4 py-3 text-left font-medium hover:bg-azul-claro disabled:opacity-60">“{s}”</button></li>
+              <li key={s}><button type="button" onClick={() => void enviar(s)} disabled={enviando} className="min-h-12 w-full rounded-cartao border border-azul-ceu bg-white px-4 py-3 text-left font-medium transition-colors hover:border-azul-rio hover:bg-azul-claro disabled:opacity-60">“{s}”</button></li>
             ))}
           </ul>
         </div>
@@ -138,7 +143,7 @@ export function Bora({ modo, agora }: { modo: Modo; agora: number | undefined })
                 <ul className="mt-3 grid gap-2">
                   {ultimaResposta!.opcoes.map((o) => (
                     <li key={o.servico} className="rounded-cartao border border-linha bg-white p-3 text-sm">
-                      <b>{o.servico}</b>: {o.embarque} até {o.desembarque} · ônibus em {Math.round(o.minutos_ate_onibus)} min · {Math.round(o.minutos_total)} min no total
+                      <SeloLinha linha={o.servico} /> {o.embarque} até {o.desembarque} · ônibus em {Math.round(o.minutos_ate_onibus)} min · {Math.round(o.minutos_total)} min no total
                     </li>
                   ))}
                 </ul>
@@ -148,7 +153,7 @@ export function Bora({ modo, agora }: { modo: Modo; agora: number | undefined })
         </ol>
       )}
       {enviando && <p className="animate-pulse text-sm text-cinza-texto motion-reduce:animate-none" aria-hidden="true">O Bora está pensando…</p>}
-      {erro && <p role="alert" className="rounded-cartao bg-critico-fundo p-3 text-sm text-critico">{erro}</p>}
+      {erro && <Mensagem tom="erro" compacta>{erro}</Mensagem>}
       <div ref={fim} />
 
       <form onSubmit={(e) => { e.preventDefault(); void enviar(texto); }} className="grid gap-2 rounded-cartao border border-linha bg-white p-4">
@@ -156,20 +161,19 @@ export function Bora({ modo, agora }: { modo: Modo; agora: number | undefined })
         <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
           <input id="pergunta-bora" ref={campoRef} className={campo} value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={MAX_PERGUNTA} autoComplete="off"
             placeholder="Ex.: Como chego na Central do Brasil saindo de Madureira?" />
-          <button type="submit" disabled={enviando || texto.trim().length < 2} className={`${botao} border-azul-rio bg-azul-rio text-white hover:bg-azul-noite`}>
+          <Botao type="submit" variante="principal" tamanho="m" disabled={enviando || texto.trim().length < 2}>
             <Send size={18} strokeWidth={1.5} aria-hidden="true" /> {enviando ? "Enviando…" : "Enviar"}
-          </button>
+          </Botao>
           {voz && (
-            <button type="button" onClick={falarAgora} aria-pressed={ouvindo} disabled={enviando}
-              className={`${botao} ${ouvindo ? "border-critico bg-critico-fundo text-critico" : "border-linha bg-white text-azul-noite hover:bg-nevoa"}`}>
+            <Botao tamanho="m" onClick={falarAgora} aria-pressed={ouvindo} disabled={enviando} className={ouvindo ? "border-critico bg-critico-fundo text-critico" : ""}>
               {ouvindo ? <MicOff size={18} strokeWidth={1.5} aria-hidden="true" /> : <Mic size={18} strokeWidth={1.5} aria-hidden="true" />} {ouvindo ? "Ouvindo… toque para parar" : "Falar"}
-            </button>
+            </Botao>
           )}
         </div>
         {falando && (
-          <button type="button" onClick={() => { pararDeFalar(); setFalando(false); }} className="inline-flex min-h-10 items-center gap-2 justify-self-start rounded-p border border-linha bg-white px-3 py-2 text-sm font-medium hover:bg-nevoa">
+          <Botao onClick={() => { pararDeFalar(); setFalando(false); }} className="justify-self-start">
             <Square size={16} strokeWidth={1.5} aria-hidden="true" /> Parar a leitura
-          </button>
+          </Botao>
         )}
         <p className="text-xs text-cinza-texto">{texto.length}/{MAX_PERGUNTA} · O Bora é uma IA e pode errar: confira os minutos nos cartões. A sua pergunta é enviada ao nosso servidor e a um modelo de IA para ser respondida; a conversa não fica guardada.</p>
         {voz && <p className="text-xs text-cinza-texto">O áudio é transcrito pelo seu navegador (em alguns, por um serviço do fabricante). Nada de áudio chega ao nosso servidor.</p>}
