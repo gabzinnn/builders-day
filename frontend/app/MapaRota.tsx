@@ -5,6 +5,7 @@ import "leaflet/dist/leaflet.css";
 import { useEffect } from "react";
 import { CircleMarker, MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from "react-leaflet";
 import type { Ponto } from "@/lib/api";
+import type { Posicao } from "@/lib/geo";
 
 export type OnibusNoMapa = { id_veiculo: string; lat: number; lng: number; minutos: number };
 
@@ -28,10 +29,10 @@ function Enquadrar({ pontos }: { pontos: [number, number][] }) {
   return null;
 }
 
-export default function MapaRota({ trajeto, pontos, ponto, onibus }: {
-  trajeto: [number, number][]; pontos: Ponto[]; ponto: Ponto & { lat: number; lng: number }; onibus: OnibusNoMapa[];
+export default function MapaRota({ trajeto, pontos, ponto, onibus, voce }: {
+  trajeto: [number, number][]; pontos: Ponto[]; ponto: Ponto & { lat: number; lng: number }; onibus: OnibusNoMapa[]; voce?: Posicao;
 }) {
-  const foco: [number, number][] = [[ponto.lat, ponto.lng], ...onibus.map((o): [number, number] => [o.lat, o.lng])];
+  const foco: [number, number][] = [[ponto.lat, ponto.lng], ...onibus.map((o): [number, number] => [o.lat, o.lng]), ...(voce ? [[voce.lat, voce.lng] as [number, number]] : [])];
   return (
     <MapContainer center={[ponto.lat, ponto.lng]} zoom={15} scrollWheelZoom={false} className="h-72 w-full sm:h-96" aria-label="Mapa com o seu ponto e os ônibus a caminho">
       <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>' url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png" />
@@ -44,8 +45,16 @@ export default function MapaRota({ trajeto, pontos, ponto, onibus }: {
         </CircleMarker>
       ))}
       <CircleMarker center={[ponto.lat, ponto.lng]} radius={11} pathOptions={{ color: cor("--branco"), weight: 3, fillColor: cor("--azul-rio"), fillOpacity: 1 }}>
-        <Tooltip permanent direction="top" offset={[0, -10]}>Você está aqui: {ponto.nome}</Tooltip>
+        <Tooltip permanent direction="top" offset={[0, -10]}>Seu ponto: {ponto.nome}</Tooltip>
       </CircleMarker>
+      {voce && (
+        <>
+          <Polyline positions={[[voce.lat, voce.lng], [ponto.lat, ponto.lng]]} pathOptions={{ color: cor("--azul-noite"), weight: 3, dashArray: "2 8", opacity: 0.9 }} />
+          <CircleMarker center={[voce.lat, voce.lng]} radius={9} pathOptions={{ color: cor("--azul-noite"), weight: 3, fillColor: cor("--amarelo-sol"), fillOpacity: 1 }}>
+            <Tooltip direction="top" offset={[0, -8]}>Você</Tooltip>
+          </CircleMarker>
+        </>
+      )}
       {onibus.map((o) => (
         <Marker key={o.id_veiculo} position={[o.lat, o.lng]} icon={pinoOnibus} keyboard title={`Ônibus ${o.id_veiculo}, ${o.minutos < 1 ? "chegando" : `chega em ${Math.round(o.minutos)} minutos`}`}>
           <Tooltip direction="top" offset={[0, -14]}>{o.minutos < 1 ? "Chegando" : `${Math.round(o.minutos)} min`} · {o.id_veiculo}</Tooltip>

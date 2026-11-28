@@ -13,9 +13,9 @@ export function CartaoProximo({ servico, destino, ponto, proximos, fala }: {
   const [primeiro, ...depois] = proximos;
   return (
     <section aria-labelledby="titulo-proximo" className="overflow-hidden rounded-cartao border border-linha bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-linha px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-azul-noite px-5 py-4 text-white">
         <h2 id="titulo-proximo" className="flex flex-wrap items-center gap-2 font-semibold">
-          <span className="rounded-p bg-azul-rio px-2 py-1 font-mono text-sm font-medium text-white">{servico}</span>
+          <span className="rounded-p bg-amarelo-sol px-2 py-1 font-mono text-sm font-semibold text-azul-noite">{servico}</span>
           <span>rumo a {destino}</span>
         </h2>
         <BotaoOuvir texto={fala} />
@@ -24,16 +24,16 @@ export function CartaoProximo({ servico, destino, ponto, proximos, fala }: {
         {primeiro ? (
           <>
             <p className="text-sm text-cinza-texto">Seu ponto: <b className="text-azul-noite">{ponto}</b></p>
-            <div className="mt-3 flex flex-wrap items-end justify-between gap-2">
+            <div className={`mt-3 flex flex-wrap items-end justify-between gap-3 rounded-cartao p-4 ${primeiro.minutos <= 3 ? "bg-amarelo-sol" : "bg-azul-claro"}`}>
               <div>
-                <p className="inline-flex items-center gap-2 rounded-p bg-no-horario-fundo px-2 py-1 text-sm font-medium text-no-horario">
-                  <span aria-hidden="true" className="size-2 rounded-full bg-no-horario" />{frase(primeiro.minutos)}
+                <p className={`inline-flex items-center gap-2 rounded-p px-2 py-1 text-sm font-semibold ${primeiro.minutos <= 3 ? "bg-white text-azul-noite" : "bg-no-horario-fundo text-no-horario"}`}>
+                  <span aria-hidden="true" className={`size-2 rounded-full ${primeiro.minutos <= 3 ? "animate-pulse bg-vermelho-carioca motion-reduce:animate-none" : "bg-no-horario"}`} />{frase(primeiro.minutos)}
                 </p>
-                <p className="mt-1 text-6xl font-semibold tabular-nums leading-none sm:text-7xl">
-                  {primeiro.minutos < 1 ? "agora" : <>{Math.round(primeiro.minutos)}<span className="ml-2 text-2xl font-medium text-cinza-texto">min</span></>}
+                <p className="mt-1 text-6xl font-semibold tabular-nums leading-none text-azul-noite sm:text-7xl">
+                  {primeiro.minutos < 1 ? "agora" : <>{Math.round(primeiro.minutos)}<span className="ml-2 text-2xl font-medium text-azul-noite/70">min</span></>}
                 </p>
               </div>
-              <p className="text-sm text-cinza-texto">Chega às <b className="font-mono text-base font-medium text-azul-noite">{horaRio(primeiro.chegada_prevista)}</b><br />Veículo <span className="font-mono">{primeiro.id_veiculo}</span></p>
+              <p className="text-sm text-azul-noite">Chega às <b className="font-mono text-base font-medium">{horaRio(primeiro.chegada_prevista)}</b><br />Veículo <span className="font-mono">{primeiro.id_veiculo}</span></p>
             </div>
             <RotaOndas minutos={primeiro.minutos} />
             {depois.length > 0 && (
