@@ -11,7 +11,7 @@ import numpy as np
 from app.eventos.passagens import Passagens
 from app.triagem.modelos import Evento
 
-REGRA_BURACO, REGRA_COMBOIO, REGRA_DESVIO = "regra-buraco-v1", "regra-comboio-v1", "regra-desvio-v1"
+REGRA_BURACO, REGRA_COMBOIO, REGRA_DESVIO, REGRA_ATRASO = "regra-buraco-v1", "regra-comboio-v1", "regra-desvio-v1", "regra-atraso-v1"
 COMBOIO_S = 120            # passagens com menos de 2 min de diferença
 COMBOIO_MIN_PONTOS = 3     # o par precisa aparecer junto em 3 pontos (menos que isso pode ser ruído de GPS)
 LINHA_FREQUENTE_S = 240    # mediana < 4 min: andar junto é quase normal, confiança cai
@@ -27,6 +27,13 @@ DESVIO_MIN_ANDOU_M = 200    # parado longe do traçado é garagem ou terminal, n
 DESVIO_LONGE_DEMAIS_M = 3000  # a km do traçado: mais provável traçado errado no GPS do que desvio
 DESVIO_VIZINHO_M = 800      # outro ônibus da linha fora do traçado perto daqui confirma o desvio
 DESVIO_VIZINHO_S = 900
+ATRASO_JANELA_S = 1200      # trechos do ônibus nos últimos 20 min (10 min era curto para o ônibus muito lento)...
+ATRASO_MIN_TRECHOS = 3      # ...pelo menos 3 trechos seguidos ponto a ponto
+ATRASO_MAX_TRECHOS = 4      # só os últimos 4: atraso pequeno espalhado em muitos trechos não é evento
+ATRASO_MIN_S = 300          # pelo menos 5 min a mais que o tempo típico somado
+ATRASO_FATOR = 1.5          # e pelo menos 1,5 vez o típico
+ATRASO_INICIO_M = 300       # trechos no começo do traçado (terminal) não contam: lá o ônibus espera
+VIA_LENTA = 1.3             # trânsito dos outros ônibus nos mesmos trechos 1,3 vez o típico: é a via
 RIO = dt.timezone(dt.timedelta(hours=-3))
 
 
@@ -43,6 +50,8 @@ class Detector:
         self._chaves: dict[tuple, str] = {}       # chave do evento -> id (um evento por situação)
         self._pares: dict[tuple, list] = {}       # (shape, v1, v2) -> [(stop_id, t1, t2)]
         self._fora_recente: dict[str, list] = {}  # shape -> [(t, id_veiculo, x, y)] de desvios candidatos
+        self._trechos: dict[str, list] = {}       # id_veiculo -> [(t, shape, índice do ponto)] das últimas passagens
+        self._indice: dict[str, dict] = {}        # shape -> {stop_id: índice}
 
     def _nome(self, sid): return self.nomes.get(sid, sid)
 
@@ -72,6 +81,7 @@ class Detector:
         mudaram = {e.id_evento: e for e in self._comboios(novas, T)}
         mudaram.update({e.id_evento: e for e in self._buracos(T)})
         mudaram.update({e.id_evento: e for e in self._desvios(T)})
+        mudaram.update({e.id_evento: e for e in self._atrasos(novas, T)})
         return list(mudaram.values())
 
     def _comboios(self, novas, T):
@@ -175,6 +185,54 @@ class Detector:
                 evidencia=f"gps: {len(regs)} registros de {v} entre {iso(t0)} e {iso(t1)} a mais de 150 m do traçado "
                           f"{s} (até {maximo:.0f} m)"))
         return out
+
+    def _atrasos(self, novas, T):
+        """Atraso = o ônibus levou bem mais que o tempo típico nos últimos trechos (tempo típico por trecho
+        do modelo do Nível 1). Se os outros ônibus estão lentos nos mesmos trechos, é a via; se não, o veículo."""
+        perfis = getattr(self.previsor, "perfis", None)
+        if not perfis: return []
+        out = []
+        for t, v, s, sid in sorted(novas):
+            if s not in perfis: continue
+            idx = self._indice.setdefault(s, {x: i for i, (x, _) in enumerate(self.p.pontos[s])})
+            hist = [h for h in self._trechos.get(v, []) if h[1] == s and t - h[0] <= ATRASO_JANELA_S]
+            self._trechos[v] = hist + [(t, s, idx[sid])]
+            seq = self._trechos[v]
+            pares = [(a, b) for a, b in zip(seq, seq[1:]) if b[2] == a[2] + 1
+                     and self.p.pontos[s][a[2]][1] >= ATRASO_INICIO_M]
+            if len(pares) < ATRASO_MIN_TRECHOS or pares[-1][1][0] != t: continue
+            pares = pares[-ATRASO_MAX_TRECHOS:]
+            acum = perfis[s][1]
+            real = sum(b[0] - a[0] for a, b in pares)
+            tipico = sum(acum[b[2]] - acum[a[2]] for a, b in pares)
+            if tipico <= 0 or real - tipico < ATRASO_MIN_S or real < ATRASO_FATOR * tipico: continue
+            if ("atraso", s, v) in self._chaves: continue
+            pts = self.p.pontos[s]
+            via = self._transito(T, [(pts[a[2]][0], pts[b[2]][0]) for a, b in pares])
+            if via is not None and via >= VIA_LENTA:
+                vezes = f"{via:.1f}".replace(".", ",")
+                # trânsito geral: fica no eventos.csv, mas abaixo do corte da triagem (pouco a fazer no CCO)
+                conf, causa = 0.5, f"Os outros ônibus também estão lentos nesses trechos ({vezes} vezes o normal): parece a via."
+            else:
+                conf, causa = 0.7, "Os outros ônibus nesses trechos estão no tempo normal: parece o veículo."
+            de, ate = pts[pares[0][0][2]][0], pts[pares[-1][1][2]][0]
+            serv = self._servico(v)
+            out.append(self._registrar(
+                ("atraso", s, v), detectado_em=iso(T), tipo="atraso", servico=serv, id_veiculo=v, stop_id=ate,
+                modelo_detector=REGRA_ATRASO, confianca=conf,
+                descricao=f"Linha {serv}: {v} levou {minutos(real)} de {self._nome(de)} até {self._nome(ate)}, "
+                          f"{minutos(real - tipico)} a mais que o típico ({minutos(tipico)}). "
+                          + causa,
+                evidencia=f"gps: passagens de {v} em {len(pares) + 1} pontos seguidos, de {iso(pares[0][0][0])} a {iso(t)}; "
+                          f"tempo típico do trecho pelo histórico dos sábados"))
+        return out
+
+    def _transito(self, T, trechos):
+        """Mediana do trânsito de agora (tempo recente ÷ típico, de qualquer linha) nos trechos; None sem dado."""
+        if self.previsor is None or not hasattr(self.previsor, "condicoes"): return None
+        fat = self.previsor.condicoes(T - T % 300)
+        vals = [fat[k] for k in trechos if k in fat]
+        return float(np.median(vals)) if vals else None
 
     def _proxima_chegada(self, s, sid, T):
         if self.previsor is None: return None
