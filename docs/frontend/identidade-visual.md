@@ -40,7 +40,8 @@ A marca do protótipo é **No Ponto**. Tudo está em [`frontend/identidade/`](..
   Depois é só usar: `bg-azul-rio text-white rounded-p`, `text-cinza-texto`, `bg-atencao-fundo text-atencao`, `font-mono`.
 - **Só as cores da identidade.** Nada de `bg-blue-500`, `text-red-600` ou valor solto como `bg-[#0A75C9]`. Se a cor mudar, muda só no `tokens.css`.
 - **Fontes:** Public Sans nos textos (`font-sans`, o padrão), IBM Plex Mono em linha, veículo e horário (`font-mono`). Carregue com `next/font/google`, que já vem no Next.js.
-- **Logo:** use os SVGs de `logo/` sem girar, esticar, sombrear ou trocar a cor. Sobre fundo azul ou escuro, a versão `negativo`. Abaixo de 32 px, `favicon.svg`.
+- **Logo (marca em letreiro, 28/11, pedido do Antonio):** o site usa a marca desenhada em código, `components/Marca.tsx`: a placa do ponto de ônibus e "NO PONTO" em LED amarelo-sol sobre azul-noite, no estilo do letreiro do topo (`components/Letreiro.tsx`). O ícone da aba é `app/icon.svg`, com a mesma placa. Os SVGs antigos de `logo/` ficam guardados, sem uso no site; não gire, estique nem troque a cor de nenhum dos dois.
+- **Letreiro:** o topo de cada tela e a "frente do ônibus" nos cartões usam `Letreiro` (texto amarelo-sol na IBM Plex Mono em negrito, com trama de LED). Não crie outro estilo de letreiro.
 - **Ícones de evento e de marca:** os de `icones/` (atraso, viagem não saiu, mudança de itinerário, comboio, buraco de intervalo, ponto, veículo, ao vivo). São desenho próprio, não troque por um da biblioteca.
 - **Ícones de interface** (menu, fechar, voltar, busca, alto-falante do "Ouvir", sair): use o [Lucide](https://lucide.dev), pacote `lucide-react`. Para combinar com os ícones da identidade (traço 1,5 em grade de 24):
 
