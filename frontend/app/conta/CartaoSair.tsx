@@ -1,0 +1,43 @@
+import { BotaoOuvir } from "@/components/BotaoOuvir";
+import { SeloLinha } from "@/components/SeloLinha";
+import type { QuandoSair } from "@/lib/api";
+
+// "Saia em N min": o mesmo cartão grande da previsão, para cada trajeto da agenda.
+export function CartaoSair({ item }: { item: QuandoSair }) {
+  const sair = item.sair_em_min ?? null;
+  const urgente = sair !== null && sair <= 3;
+  return (
+    <li className="overflow-hidden rounded-cartao border border-linha bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-azul-noite px-5 py-3 text-white">
+        <h3 className="flex flex-wrap items-center gap-2 font-semibold">
+          {item.proximo && <SeloLinha linha={item.proximo.servico} sobre="escuro" />}
+          <span>{item.nome}</span>
+          <span className="rounded-full bg-white/15 px-2 py-0.5 text-xs font-semibold">{item.hoje ? `Hoje às ${item.hora_planejada}` : "Não é dia deste trajeto"}</span>
+        </h3>
+        <BotaoOuvir texto={item.frase} />
+      </div>
+      <div className="p-5">
+        {sair !== null && item.proximo ? (
+          <div className={`flex flex-wrap items-end justify-between gap-3 rounded-cartao p-4 ${urgente ? "bg-amarelo-sol" : "bg-azul-claro"}`}>
+            <div>
+              <p className="text-sm font-semibold text-azul-noite">{sair === 0 ? "Hora de sair" : "Saia de casa em"}</p>
+              <p className="text-5xl font-semibold tabular-nums leading-none text-azul-noite">
+                {sair === 0 ? "agora" : <>{sair}<span className="ml-2 text-xl font-medium text-azul-noite/70">min</span></>}
+              </p>
+            </div>
+            <p className="text-right text-sm text-azul-noite">
+              {item.sair_as && <>Saia às <b className="font-mono text-base font-medium">{item.sair_as}</b><br /></>}
+              A {item.proximo.servico} passa no ponto às <b className="font-mono text-base font-medium">{item.proximo.chegada}</b>
+            </p>
+          </div>
+        ) : (
+          <p className="rounded-cartao bg-nevoa p-4 text-azul-noite">{item.frase}</p>
+        )}
+        <p className="mt-3 text-sm text-cinza-texto">
+          Ponto: <b className="text-azul-noite">{item.origem}</b>
+          {item.depois && item.depois.length > 0 && <> · depois vêm em {item.depois.map((d) => `${d.chega_em_min} min`).join(" e ")}</>}
+        </p>
+      </div>
+    </li>
+  );
+}

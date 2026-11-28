@@ -2,6 +2,13 @@
 
 Toda decisão grande fica aqui, da mais nova para a mais antiga. Formato: data, decisão, motivo, quem aprovou.
 
+## D-006 · Agenda do passageiro com aviso por e-mail (Resend) · 28/11/2026
+
+**Decisão:** a agenda (extra 2.2) avisa por **e-mail**, enviado pelo backend com o Resend (`RESEND_API_KEY` e `EMAIL_REMETENTE` no Railway). O cálculo de quando sair é um algoritmo em Python (`app/agenda.py`): previsão do Nível 1 no ponto de origem, menos a caminhada até o ponto e 1 min de folga. Sem IA. Os avisos rodam só no ao vivo (horário real).
+**Motivo:** e-mail sobe hoje com uma chave e uma chamada HTTP, sem dependência nova. O WhatsApp oficial exige aprovação de modelo de mensagem pela Meta (dias); sem ela, só o sandbox, para números cadastrados à mão.
+**Descartado:** WhatsApp (prazo); notificação do navegador (Web Push: dependência nova e não funciona com o navegador fechado em todo celular).
+**Pedido por:** Antonio, 28/11/2026. **Aguarda o ok do Gabriel** (serviço externo novo).
+
 ## D-005 · Modo ao vivo com o GPS da SMTR, replay como alternativa · 28/11/2026
 
 **Decisão:** o backend sobe dois modos com o mesmo modelo treinado nos sábados do histórico. `aovivo` busca cada minuto fechado da API de GPS da SMTR (`its.mobilidade.rio/v1/geolocalizacao/veiculos`, só ônibus, páginas de 5.000, 4 req/s) e guarda os últimos ~40 min. `replay` continua como estava. O padrão vem de `MODO` (padrão `aovivo`) e cada rota de previsão aceita `?modo=`. A tela mostra sempre o modo ativo e o horário (real ou simulado), e tem um seletor para trocar.
