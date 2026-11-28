@@ -5,7 +5,7 @@ Uma pessoa por área. Antes de criar uma branch, olhe aqui e no GitHub (ver "Ant
 | Área | Pessoa | Branch | PR | Situação |
 | --- | --- | --- | --- | --- |
 | Backend previsão + tela do passageiro (Nível 1) | gaabrielpereiraa | `feat/previsao-nivel1` | #11 | feita; coordenadas para o mapa em `feat/previsao-coordenadas` (juuj-carneiro, campos novos opcionais) |
-| Frontend: componentes, passageiro, operador (telas de todo o back existente) | juuj-carneiro | `feat/frontend-leitor`, depois `feat/frontend-rodape` | | #13 a #48 feitos; botão de acessibilidade que lê o site em voz alta (extra 2.1, pedido da Júlia) em andamento; depois o rodapé |
+| Frontend: componentes, passageiro, operador (telas de todo o back existente) | juuj-carneiro | `feat/frontend-rodape` | | #13 a #49 feitos (modo caos, Bora, entregas e botão de acessibilidade incluídos); rodapé com a identidade em andamento |
 | Visual unificado: componentes de base (botão, recado, selo da linha, seletor, topo das telas, login) usados no passageiro e no operador | antoniolenzcesar | `claude/fervent-maxwell-9usvfm` | | feita no PR; não mexe no rodapé (fica com o #51 da Júlia) |
 | Minha rotina (extra 2.2): cadastro com nome e CPF validados, editor de trajetos e aviso por e-mail (Resend) na hora de sair | antoniolenzcesar | `claude/fervent-maxwell-9usvfm` | | em PR; aguarda o ok do Gabriel (serviço de e-mail) e as migrações 002 e 003 no Supabase |
 | Área da Prefeitura (/prefeitura): `/admin/*` e chat "Pergunte aos dados" | antoniolenzcesar | `claude/fervent-maxwell-9usvfm` | | backend no ar (#64); tela `/prefeitura` com as 8 abas e o chat em PR |
