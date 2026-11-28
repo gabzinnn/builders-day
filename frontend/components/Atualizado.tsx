@@ -1,6 +1,7 @@
 "use client";
 
 import { RefreshCw } from "lucide-react";
+import { Girando } from "./Girando";
 import { useEffect, useState } from "react";
 import { Botao } from "./Botao";
 
@@ -26,8 +27,7 @@ export function Atualizado({ quando, carregando = false, onAtualizar }: { quando
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
       {texto && <p className={velho ? "font-medium text-atencao" : "text-cinza-texto"}>Atualizado {texto}</p>}
       <Botao onClick={onAtualizar} disabled={carregando}>
-        <RefreshCw size={16} strokeWidth={1.5} aria-hidden="true" className={carregando ? "animate-spin motion-reduce:animate-none" : ""} />
-        {carregando ? "Atualizando…" : "Atualizar"}
+        {carregando ? <Girando /> : <RefreshCw size={16} strokeWidth={1.5} aria-hidden="true" />} Atualizar
       </Botao>
       <span role="status" className="sr-only">{carregando ? "Atualizando…" : quando !== undefined ? "Atualizado." : ""}</span>
     </div>

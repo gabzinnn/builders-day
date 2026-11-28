@@ -1,6 +1,7 @@
 "use client";
 
 import { BadgeCheck, CircleAlert, MessageSquareText, PlayCircle, Send, Square } from "lucide-react";
+import { Carregando } from "@/components/Girando";
 import { useEffect, useRef, useState } from "react";
 import { Botao } from "@/components/Botao";
 import { BotaoOuvir } from "@/components/BotaoOuvir";
@@ -107,7 +108,7 @@ export function Chat() {
           </li>
         ))}
       </ol>
-      {enviando && <p className="animate-pulse text-cinza-texto motion-reduce:animate-none">Consultando os dados: “{enviando}”…</p>}
+      {enviando && <Carregando>Consultando os dados: “{enviando}”</Carregando>}
       {erro && <Mensagem tom="erro">{erro}</Mensagem>}
       <div ref={fim} />
 

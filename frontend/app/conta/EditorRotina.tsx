@@ -1,6 +1,7 @@
 "use client";
 
 import { Plus, Save } from "lucide-react";
+import { Girando } from "@/components/Girando";
 import { useEffect, useState } from "react";
 import { Botao } from "@/components/Botao";
 import { Mensagem } from "@/components/Mensagem";
@@ -171,7 +172,7 @@ export function EditorRotina({ inicial, modo, onSalvar, onCancelar }: {
 
       {erro && <Mensagem tom="erro" compacta className="sm:col-span-2">{erro}</Mensagem>}
       <div className="flex flex-wrap gap-2 sm:col-span-2">
-        <Botao type="submit" variante="principal" tamanho="m" disabled={enviando}><Save size={18} strokeWidth={1.5} aria-hidden="true" /> {enviando ? "Salvando…" : "Salvar trajeto"}</Botao>
+        <Botao type="submit" variante="principal" tamanho="m" disabled={enviando}>{enviando ? <Girando /> : <Save size={18} strokeWidth={1.5} aria-hidden="true" />} Salvar trajeto</Botao>
         <Botao tamanho="m" onClick={onCancelar} disabled={enviando}>Cancelar</Botao>
       </div>
     </form>

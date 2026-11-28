@@ -1,6 +1,7 @@
 "use client";
 
 import { Download } from "lucide-react";
+import { Carregando } from "@/components/Girando";
 import { useState } from "react";
 import { Botao } from "@/components/Botao";
 import { Mensagem } from "@/components/Mensagem";
@@ -69,7 +70,7 @@ export function PainelEntregas({ concordancia, erroConcordancia, onBaixar }: {
 
       <h3 className="mt-5 text-base font-semibold">Concordância IA × operadora</h3>
       {erroConcordancia && <Mensagem tom="erro" compacta className="mt-2">{erroConcordancia}</Mensagem>}
-      {!c && !erroConcordancia && <p className="mt-2 text-sm text-cinza-texto">Carregando…</p>}
+      {!c && !erroConcordancia && <Carregando className="mt-2">Carregando</Carregando>}
       {c && c.decisoes === 0 && (
         <p className="mt-2 rounded-cartao border border-dashed border-azul-ceu p-4 text-sm text-cinza-texto">Ainda sem decisões. Quando a operadora aceitar, ajustar ou rejeitar um alerta, a concordância com a IA aparece aqui.</p>
       )}

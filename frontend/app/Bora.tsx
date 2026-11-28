@@ -1,6 +1,7 @@
 "use client";
 
 import { MessageCircle, Mic, MicOff, Send, Square } from "lucide-react";
+import { Girando } from "@/components/Girando";
 import { useEffect, useRef, useState } from "react";
 import { Botao } from "@/components/Botao";
 import { Mensagem } from "@/components/Mensagem";
@@ -156,9 +157,8 @@ export function Bora({ modo, agora }: { modo: Modo; agora: number | undefined })
               </MensagemBora>
             ))}
             {enviando && (
-              <li className={`${balaoBora} flex items-center gap-1.5 py-3`} aria-hidden="true">
-                {[0, 1, 2].map((i) => <span key={i} className="size-2 animate-bounce rounded-full bg-azul-rio motion-reduce:animate-none" style={{ animationDelay: `${i * 150}ms` }} />)}
-                <span className="ml-2 text-sm text-cinza-texto">consultando os ônibus…</span>
+              <li className={`${balaoBora} flex items-center gap-2 py-3 text-sm text-cinza-texto`}>
+                <Girando className="text-azul-rio" /> consultando os ônibus
               </li>
             )}
           </ol>

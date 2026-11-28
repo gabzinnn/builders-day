@@ -1,5 +1,6 @@
 "use client";
 import { Search } from "lucide-react";
+import { Carregando, Girando } from "@/components/Girando";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Lugar } from "@/lib/geocodificar";
 import { buscarPontosProximos, buscarAvisos, buscarChegadas, buscarLinhas, buscarSentidos, type Aviso, type Chegada, type Modo, type Ponto, type Sentido, type Sugestao } from "@/lib/api";
@@ -222,7 +223,7 @@ export function PorLinha({ modo, agora, origem: deOnde, destino: paraOnde }: { m
           <datalist id="linhas">{linhas.map((l) => <option key={l} value={l} />)}</datalist>
           {busca && !linhas.includes(busca) && (
             <span role="status" className="mt-1 block text-sm text-cinza-texto">
-              {linhas.length ? "Nenhum ônibus dessa linha rodando agora." : "Carregando as linhas…"}
+              {linhas.length ? "Nenhum ônibus dessa linha rodando agora." : <span className="inline-flex items-center gap-2"><Girando /> Carregando as linhas</span>}
             </span>
           )}
         </label>
@@ -267,7 +268,7 @@ export function PorLinha({ modo, agora, origem: deOnde, destino: paraOnde }: { m
         )}
         {consulta && !erro && chegadas === undefined && (
           <div className="animate-pulse py-2 motion-reduce:animate-none" aria-live="polite">
-            <p className="text-cinza-texto">Calculando a previsão…</p>
+            <Carregando>Calculando a previsão</Carregando>
             <div className="mt-4 h-16 w-40 rounded-p bg-azul-claro" />
           </div>
         )}

@@ -1,6 +1,7 @@
 "use client";
 
 import { CalendarClock, IdCard, LogIn, User, UserPlus } from "lucide-react";
+import { Girando } from "@/components/Girando";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -104,8 +105,8 @@ export default function EntrarConta() {
           {aviso && <Mensagem tom="sucesso" compacta role="status">{aviso}</Mensagem>}
         </div>
         <Botao type="submit" variante="principal" tamanho="m" disabled={enviando}>
-          {criar ? <UserPlus size={18} strokeWidth={1.5} aria-hidden="true" /> : <LogIn size={18} strokeWidth={1.5} aria-hidden="true" />}
-          {enviando ? "Enviando…" : criar ? "Criar conta" : "Entrar"}
+          {enviando ? <Girando /> : criar ? <UserPlus size={18} strokeWidth={1.5} aria-hidden="true" /> : <LogIn size={18} strokeWidth={1.5} aria-hidden="true" />}
+          {criar ? "Criar conta" : "Entrar"}
         </Botao>
         <p className="text-xs text-cinza-texto">
           No nosso banco guardamos só o que você salvar na rotina, depois de concordar, e você pode apagar tudo quando quiser.{" "}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Girando } from "@/components/Girando";
 import { Search } from "lucide-react";
 import { Botao } from "@/components/Botao";
 import { Mensagem } from "@/components/Mensagem";
@@ -36,7 +37,7 @@ export function BuscaEndereco({ onEscolher, rotulo = "Ou digite um endereço", p
             className="mt-1 block min-h-12 w-full rounded-p border border-linha bg-white px-3 py-2 text-azul-noite" />
         </label>
         <Botao variante="principal" tamanho="m" onClick={buscar} disabled={carregando}>
-          <Search size={18} strokeWidth={1.5} aria-hidden="true" /> {carregando ? "Procurando…" : "Buscar endereço"}
+          {carregando ? <Girando /> : <Search size={18} strokeWidth={1.5} aria-hidden="true" />} Buscar endereço
         </Botao>
       </div>
       <p className="mt-1 text-xs text-cinza-texto">O endereço que você digita é enviado ao OpenStreetMap para achar o lugar. A gente não guarda nada.</p>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Carregando } from "@/components/Girando";
 import { Footprints } from "lucide-react";
 import { buscarAvisos, buscarRotas, type Aviso, type Modo, type Rota } from "@/lib/api";
 import type { Lugar } from "@/lib/geocodificar";
@@ -67,7 +68,7 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
   if (!rotas) {
     return (
       <div className="animate-pulse py-2 motion-reduce:animate-none" aria-live="polite">
-        <p className="text-cinza-texto">Procurando os ônibus que levam você até lá…</p>
+        <Carregando>Procurando os ônibus que levam você até lá</Carregando>
         <div className="mt-4 h-16 w-40 rounded-p bg-azul-claro" />
       </div>
     );

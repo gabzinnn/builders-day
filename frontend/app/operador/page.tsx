@@ -1,6 +1,7 @@
 "use client";
 
 import { ClipboardCheck, LogOut } from "lucide-react";
+import { Carregando } from "@/components/Girando";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Atualizado } from "@/components/Atualizado";
@@ -118,7 +119,7 @@ export default function Operador() {
     router.push("/operador/login");
   }
 
-  if (!pronto) return <p className="text-cinza-texto">Verificando sessão…</p>;
+  if (!pronto) return <Carregando>Verificando a sessão</Carregando>;
 
   return (
     <section>
@@ -146,7 +147,7 @@ export default function Operador() {
       </div>
 
       {erro && <Mensagem tom="erro" className="mt-4">{erro}</Mensagem>}
-      {!alertas && !erro && <p className="mt-6 text-cinza-texto">Carregando alertas…</p>}
+      {!alertas && !erro && <Carregando className="mt-6">Carregando os alertas</Carregando>}
       {alertas && visiveis.length === 0 && (
         <p className="mt-6 rounded-cartao border border-dashed border-azul-ceu bg-white p-6 text-center text-cinza-texto">
           {filtro === "pendentes" ? "Nada para decidir agora. Quando o detector achar algo, aparece aqui." : "Nenhum alerta nesta lista."}

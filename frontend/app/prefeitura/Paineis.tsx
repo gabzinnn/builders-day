@@ -1,6 +1,7 @@
 "use client";
 
 import { Download } from "lucide-react";
+import { Carregando } from "@/components/Girando";
 import { useEffect, useState } from "react";
 import { Botao } from "@/components/Botao";
 import { EtiquetaStatus, statusDoTipo } from "@/components/EtiquetaStatus";
@@ -29,7 +30,7 @@ function useConsulta<T>(buscar: () => Promise<T>, chave = "") {
 
 function Estado({ erro, carregando }: { erro?: string; carregando: boolean }) {
   if (erro) return <Mensagem tom="erro">{erro}</Mensagem>;
-  if (carregando) return <p className="animate-pulse text-cinza-texto motion-reduce:animate-none">Carregando…</p>;
+  if (carregando) return <Carregando>Carregando</Carregando>;
   return null;
 }
 

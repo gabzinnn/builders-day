@@ -1,6 +1,7 @@
 "use client";
 
 import { Bus, FlaskConical } from "lucide-react";
+import { Girando } from "@/components/Girando";
 import { useState } from "react";
 import { Botao } from "@/components/Botao";
 import { Mensagem } from "@/components/Mensagem";
@@ -55,7 +56,7 @@ export function PainelCaos({ ativos, semReplay, onProvocar }: { ativos: CasoCaos
               className="mt-1 block min-h-12 w-full rounded-p border border-linha bg-white px-3 py-2 font-mono text-lg text-azul-noite" />
           </label>
           <Botao type="submit" variante="principal" tamanho="m" disabled={enviando || !valida} className="justify-self-start">
-            <Bus size={18} strokeWidth={1.5} aria-hidden="true" /> {enviando ? "Removendo…" : "Remover ônibus"}
+            {enviando ? <Girando /> : <Bus size={18} strokeWidth={1.5} aria-hidden="true" />} Remover ônibus
           </Botao>
         </form>
       )}
