@@ -1,9 +1,10 @@
 import type { TipoEvento } from "@/lib/tipos";
 import { IconeEvento, type NomeIcone } from "./IconeEvento";
 
-export type Status = "no-horario" | "atraso" | "viagem-nao-saiu" | "mudanca-itinerario" | "comboio" | "buraco-intervalo";
+export type Status = "relato-operacao" | "no-horario" | "atraso" | "viagem-nao-saiu" | "mudanca-itinerario" | "comboio" | "buraco-intervalo";
 
 const dados: Record<Status, { texto: string; icone: NomeIcone; cor: string }> = {
+  "relato-operacao": { texto: "Relato da operação", icone: "atraso", cor: "bg-critico" },
   "no-horario": { texto: "No horário", icone: "veiculo", cor: "bg-no-horario" },
   atraso: { texto: "Atraso", icone: "atraso", cor: "bg-atencao" },
   "viagem-nao-saiu": { texto: "Viagem não saiu", icone: "viagem-nao-saiu", cor: "bg-critico" },
@@ -14,7 +15,7 @@ const dados: Record<Status, { texto: string; icone: NomeIcone; cor: string }> = 
 
 // Nome do tipo no backend (eventos.csv) para o status da identidade visual.
 const doTipo: Record<TipoEvento, Status> = {
-  buraco: "buraco-intervalo", comboio: "comboio", atraso: "atraso", desvio: "mudanca-itinerario", viagem_nao_realizada: "viagem-nao-saiu",
+  buraco: "buraco-intervalo", comboio: "comboio", atraso: "atraso", desvio: "mudanca-itinerario", viagem_nao_realizada: "viagem-nao-saiu", relato_operacao: "relato-operacao",
 };
 export const statusDoTipo = (tipo: TipoEvento): Status => doTipo[tipo] ?? "atraso";
 

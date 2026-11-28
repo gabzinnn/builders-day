@@ -74,9 +74,10 @@ export async function registrarDecisao(idEvento: string, decisao: Decisao, texto
 }
 
 // Modo caos (só operador, só no replay): tira do replay os ônibus a caminho de um ponto da linha para provocar um buraco.
-export async function provocarCaos(servico: string): Promise<CasoCaos> {
-  if (PREVIEW) return casoCaosExemplo(servico);
-  return (await api.post<CasoCaos>("/operador/caos", { servico })).data;
+// O motivo é obrigatório: o backend interpreta e repassa ao passageiro (aviso da linha e status no card da rota).
+export async function provocarCaos(servico: string, motivo: string): Promise<CasoCaos> {
+  if (PREVIEW) return casoCaosExemplo(servico, motivo);
+  return (await api.post<CasoCaos>("/operador/caos", { servico, motivo })).data;
 }
 
 export async function buscarCaos(): Promise<CasoCaos[]> {

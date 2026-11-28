@@ -47,9 +47,10 @@ export const alertasExemplo: Alerta[] = [
   },
 ];
 
-export const casoCaosExemplo = (servico: string): CasoCaos => ({
+export const casoCaosExemplo = (servico: string, motivo = ""): CasoCaos => ({
   servico, shape_id: "exemplo", stop_id: "P6", ponto: "Igrejinha", veiculos_removidos: ["EX-01234", "EX-05678", "EX-09999"],
   inicio: "2026-01-03T14:01:30Z", volta: 1, pedido_por: "você (exemplo)", buraco_previsto_vezes_o_normal: 3.1, intervalo_normal_min: 4, buraco_aparece_em_min: 5.4,
+  motivo, categoria: "ocorrência na operação", impacto_min: 8, aviso: `Linha ${servico}: 3 ônibus saíram de circulação por ocorrência na operação (motivo informado pela operação: “${motivo}”). Isso deve aumentar a espera perto de Igrejinha em cerca de 8 min.`,
 });
 
 
