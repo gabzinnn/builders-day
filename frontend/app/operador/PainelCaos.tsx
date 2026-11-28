@@ -2,6 +2,9 @@
 
 import { Bus, FlaskConical } from "lucide-react";
 import { useState } from "react";
+import { Botao } from "@/components/Botao";
+import { Mensagem } from "@/components/Mensagem";
+import { SeloLinha } from "@/components/SeloLinha";
 import { horaRio } from "@/lib/hora";
 import type { CasoCaos } from "@/lib/tipos";
 
@@ -41,9 +44,9 @@ export function PainelCaos({ ativos, semReplay, onProvocar }: { ativos: CasoCaos
       </p>
 
       {semReplay ? (
-        <p role="status" className="mt-4 rounded-p bg-atencao-fundo p-3 text-sm text-atencao">
+        <Mensagem tom="atencao" role="status" compacta className="mt-4">
           O replay não está rodando neste servidor, então não dá para provocar o caos agora. O modo caos só funciona no replay.
-        </p>
+        </Mensagem>
       ) : (
         <form onSubmit={provocar} className="mt-4 grid gap-3 sm:grid-cols-[10rem_auto] sm:items-end">
           <label className="min-w-0 text-sm font-medium">
@@ -51,20 +54,19 @@ export function PainelCaos({ ativos, semReplay, onProvocar }: { ativos: CasoCaos
             <input value={servico} onChange={(e) => setServico(e.target.value)} maxLength={40} required pattern="[A-Za-z0-9_\-]+" inputMode="text" autoComplete="off"
               className="mt-1 block min-h-12 w-full rounded-p border border-linha bg-white px-3 py-2 font-mono text-lg text-azul-noite" />
           </label>
-          <button type="submit" disabled={enviando || !valida}
-            className="inline-flex min-h-12 items-center justify-center gap-2 justify-self-start rounded-p border border-azul-rio bg-azul-rio px-5 py-2 font-semibold text-white hover:bg-azul-noite disabled:opacity-60">
+          <Botao type="submit" variante="principal" tamanho="m" disabled={enviando || !valida} className="justify-self-start">
             <Bus size={18} strokeWidth={1.5} aria-hidden="true" /> {enviando ? "Removendo…" : "Remover ônibus"}
-          </button>
+          </Botao>
         </form>
       )}
 
       <div aria-live="polite">
-        {erro && <p role="alert" className="mt-3 rounded-p bg-critico-fundo p-3 text-sm text-critico">{erro}</p>}
+        {erro && <Mensagem tom="erro" compacta className="mt-3">{erro}</Mensagem>}
         {resultado && (
-          <p className="mt-3 rounded-p bg-no-horario-fundo p-3 text-sm text-no-horario">
+          <Mensagem tom="sucesso" compacta className="mt-3">
             Removemos {resultado.veiculos_removidos.length} {resultado.veiculos_removidos.length === 1 ? "ônibus" : "ônibus"} da linha {resultado.servico} a caminho do ponto <b>{resultado.ponto}</b>.
             O buraco deve aparecer na fila em cerca de {minutosFalados(resultado.buraco_aparece_em_min)} de horário simulado.
-          </p>
+          </Mensagem>
         )}
       </div>
 
@@ -75,7 +77,7 @@ export function PainelCaos({ ativos, semReplay, onProvocar }: { ativos: CasoCaos
         <ul className="mt-2 grid gap-2">
           {ativos.map((c, i) => (
             <li key={`${c.servico}-${c.inicio}-${i}`} className="rounded-p border border-linha bg-nevoa p-3 text-sm">
-              <span className="rounded-p bg-azul-rio px-2 py-1 font-mono text-xs font-medium text-white">{c.servico}</span>{" "}
+              <SeloLinha linha={c.servico} />{" "}
               ponto <b>{c.ponto}</b> · desde {horaRio(c.inicio)} (horário simulado) · pedido por {c.pedido_por} · {c.veiculos_removidos.length} {c.veiculos_removidos.length === 1 ? "ônibus removido" : "ônibus removidos"}
             </li>
           ))}

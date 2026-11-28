@@ -1,4 +1,5 @@
 import { Eye } from "lucide-react";
+import { Mensagem } from "@/components/Mensagem";
 import { PassosDoAgente } from "@/components/PassosDoAgente";
 import type { Alerta } from "@/lib/tipos";
 
@@ -11,9 +12,7 @@ export function Investigacao({ alerta }: { alerta: Alerta }) {
   return (
     <div className="mt-4 grid gap-3">
       {problemas.length > 0 && (
-        <p role="alert" className="rounded-p bg-critico-fundo p-3 text-sm text-critico">
-          A conferência do texto encontrou problemas: {problemas.join("; ")}.
-        </p>
+        <Mensagem tom="erro" compacta>A conferência do texto encontrou problemas: {problemas.join("; ")}.</Mensagem>
       )}
       {revisao && (
         <div className={`rounded-cartao border p-4 text-sm ${discorda ? "border-atencao bg-atencao-fundo" : "border-linha bg-white"}`}>

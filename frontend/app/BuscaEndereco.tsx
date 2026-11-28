@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { Search } from "lucide-react";
+import { Botao } from "@/components/Botao";
+import { Mensagem } from "@/components/Mensagem";
 import { buscarEndereco, type Lugar } from "@/lib/geocodificar";
 
 export function BuscaEndereco({ onEscolher, rotulo = "Ou digite um endereço", placeholder = "Ex.: Rua Dias da Cruz, Méier" }: {
@@ -32,13 +35,13 @@ export function BuscaEndereco({ onEscolher, rotulo = "Ou digite um endereço", p
           <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); buscar(); } }} autoComplete="street-address" placeholder={placeholder}
             className="mt-1 block min-h-12 w-full rounded-p border border-linha bg-white px-3 py-2 text-azul-noite" />
         </label>
-        <button type="button" onClick={buscar} disabled={carregando} className="min-h-12 rounded-p bg-azul-rio px-5 py-2 font-semibold text-white hover:bg-azul-noite disabled:opacity-60">
-          {carregando ? "Procurando…" : "Buscar endereço"}
-        </button>
+        <Botao variante="principal" tamanho="m" onClick={buscar} disabled={carregando}>
+          <Search size={18} strokeWidth={1.5} aria-hidden="true" /> {carregando ? "Procurando…" : "Buscar endereço"}
+        </Botao>
       </div>
       <p className="mt-1 text-xs text-cinza-texto">O endereço que você digita é enviado ao OpenStreetMap para achar o lugar. A gente não guarda nada.</p>
       <div aria-live="polite">
-        {erro && <p role="alert" className="mt-2 rounded-p bg-atencao-fundo p-3 text-sm text-atencao">{erro}</p>}
+        {erro && <Mensagem tom="atencao" role="alert" compacta className="mt-2">{erro}</Mensagem>}
         {opcoes && (
           <div className="mt-2">
             <p className="text-sm font-medium">É este? Toque para usar:</p>
@@ -46,7 +49,7 @@ export function BuscaEndereco({ onEscolher, rotulo = "Ou digite um endereço", p
               {opcoes.map((o) => (
                 <li key={`${o.lat}-${o.lng}`}>
                   <button type="button" onClick={() => { setOpcoes(undefined); onEscolher(o); }}
-                    className="min-h-12 w-full rounded-p border border-linha bg-white px-3 py-2 text-left text-sm hover:bg-azul-claro">{o.nome}</button>
+                    className="min-h-12 w-full rounded-p border border-linha bg-white px-3 py-2 text-left text-sm transition-colors hover:border-azul-rio hover:bg-azul-claro">{o.nome}</button>
                 </li>
               ))}
             </ul>

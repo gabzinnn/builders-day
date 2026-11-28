@@ -2,6 +2,8 @@
 
 import { Download } from "lucide-react";
 import { useState } from "react";
+import { Botao } from "@/components/Botao";
+import { Mensagem } from "@/components/Mensagem";
 import type { Concordancia } from "@/lib/tipos";
 
 type Arquivo = "eventos.csv" | "decisoes.csv";
@@ -18,7 +20,7 @@ function Barra({ rotulo, valor, meta }: { rotulo: string; valor: number | null; 
         <span className="font-mono text-xl font-semibold text-azul-noite">{pct(valor)}</span>
       </p>
       <div role="meter" aria-valuenow={v} aria-valuemin={0} aria-valuemax={100} aria-valuetext={valor === null ? "sem dados" : `${pct(valor)}${meta ? `, meta de ${meta}%` : ""}`} aria-label={rotulo}
-        className="relative my-2 h-3 overflow-hidden rounded bg-azul-claro">
+        className="relative my-2 h-3 overflow-hidden rounded-full bg-azul-claro">
         <i className={`block h-full ${meta !== undefined && v >= meta ? "bg-no-horario" : "bg-azul-rio"}`} style={{ width: `${Math.min(100, v)}%` }} />
         {meta !== undefined && <i aria-hidden="true" className="absolute inset-y-0 w-0.5 bg-azul-noite" style={{ left: `${meta}%` }} />}
       </div>
@@ -55,19 +57,18 @@ export function PainelEntregas({ concordancia, erroConcordancia, onBaixar }: {
 
       <div className="mt-3 flex flex-wrap gap-2">
         {ARQUIVOS.map((a) => (
-          <button key={a} type="button" onClick={() => baixar(a)} disabled={baixando !== null}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-p border border-linha bg-white px-4 py-2 text-sm font-semibold text-azul-noite hover:bg-nevoa disabled:opacity-60">
+          <Botao key={a} onClick={() => baixar(a)} disabled={baixando !== null}>
             <Download size={16} strokeWidth={1.5} aria-hidden="true" /> {baixando === a ? `Baixando ${a}…` : `Baixar ${a}`}
-          </button>
+          </Botao>
         ))}
       </div>
       <div aria-live="polite">
-        {erro && <p role="alert" className="mt-2 rounded-p bg-critico-fundo p-3 text-sm text-critico">{erro}</p>}
+        {erro && <Mensagem tom="erro" compacta className="mt-2">{erro}</Mensagem>}
         {feito && <p className="mt-2 text-sm text-no-horario">{feito} baixado.</p>}
       </div>
 
       <h3 className="mt-5 text-base font-semibold">Concordância IA × operadora</h3>
-      {erroConcordancia && <p role="alert" className="mt-2 rounded-p bg-critico-fundo p-3 text-sm text-critico">{erroConcordancia}</p>}
+      {erroConcordancia && <Mensagem tom="erro" compacta className="mt-2">{erroConcordancia}</Mensagem>}
       {!c && !erroConcordancia && <p className="mt-2 text-sm text-cinza-texto">Carregando…</p>}
       {c && c.decisoes === 0 && (
         <p className="mt-2 rounded-cartao border border-dashed border-azul-ceu p-4 text-sm text-cinza-texto">Ainda sem decisões. Quando a operadora aceitar, ajustar ou rejeitar um alerta, a concordância com a IA aparece aqui.</p>
