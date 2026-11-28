@@ -1,9 +1,9 @@
-import { MapPin } from "lucide-react";
+import { CircleCheck, Clock, MapPin, Megaphone, TrafficCone, Wrench } from "lucide-react";
 import { Botao } from "@/components/Botao";
 import { BotaoOuvir } from "@/components/BotaoOuvir";
 import { Letreiro } from "@/components/Letreiro";
 import { Ticket } from "@/components/Ticket";
-import type { Aviso, Rota } from "@/lib/api";
+import type { Aviso, Rota, StatusOnibus } from "@/lib/api";
 import { minutosAPe, textoDistancia } from "@/lib/geo";
 import { horaRio } from "@/lib/hora";
 import { CRITERIOS, falaDaRota, type Criterio } from "@/lib/rotas";
@@ -53,14 +53,14 @@ export function CartaoRota({ rota, minutosAteEmbarque, vitorias, selecionada, av
         <>
         <ol className="grid gap-3 text-sm">
           <li className={passo}>Ande até o ponto <b>{a.embarque.nome}</b>, a {textoDistancia(a.embarque.metros)}.</li>
-          <li className={passo}>Pegue a <b>{a.servico}</b>: {Math.round(primeiro.minutos_no_onibus)} min no ônibus <span className="text-cinza-texto">({primeiro.estimado ? `estimado, um a cada ~${primeiro.intervalo_min} min` : primeiro.id_veiculo})</span>{b && <>, até <b>{a.desembarque.nome}</b></>}.</li>
+          <li className={passo}>Pegue a <b>{a.servico}</b>: {Math.round(primeiro.minutos_no_onibus)} min no ônibus <span className="text-cinza-texto">({primeiro.estimado ? `estimado, um a cada ~${primeiro.intervalo_min} min` : primeiro.id_veiculo})</span>{b && <>, até <b>{a.desembarque.nome}</b></>}.<Status s={primeiro.status} /></li>
           {b ? (
             <>
               <li className={passo}>
                 Troque de ônibus: {caminhaTroca > 0 ? <>ande {textoDistancia(caminhaTroca)} até <b>{b.embarque.nome}</b> e espere</> : <>no mesmo ponto, espere</>} a {b.servico}
                 {(rota.troca?.espera_min ?? 0) >= 1 && <> (cerca de {Math.round(rota.troca!.espera_min)} min)</>}.
               </li>
-              <li className={passo}>Pegue a <b>{b.servico}</b>: {Math.round(b.onibus[0].minutos_no_onibus)} min no ônibus <span className="text-cinza-texto">({b.onibus[0].estimado ? `estimado, um a cada ~${b.onibus[0].intervalo_min} min` : b.onibus[0].id_veiculo})</span>.</li>
+              <li className={passo}>Pegue a <b>{b.servico}</b>: {Math.round(b.onibus[0].minutos_no_onibus)} min no ônibus <span className="text-cinza-texto">({b.onibus[0].estimado ? `estimado, um a cada ~${b.onibus[0].intervalo_min} min` : b.onibus[0].id_veiculo})</span>.<Status s={b.onibus[0].status} /></li>
               <li className={passo}>Desça em <b>{b.desembarque.nome}</b>, a {textoDistancia(b.desembarque.metros)} do destino.</li>
             </>
           ) : (
@@ -81,5 +81,23 @@ export function CartaoRota({ rota, minutosAteEmbarque, vitorias, selecionada, av
         </div>
         </>
       } />
+  );
+}
+
+// Status do ônibus, interpretado no backend (trânsito x possível problema no veículo x aviso da operação). É leitura, não fato.
+const ESTILO: Record<StatusOnibus["codigo"], [typeof Clock, string]> = {
+  no_horario: [CircleCheck, "bg-no-horario-fundo text-no-horario"],
+  transito: [TrafficCone, "bg-atencao-fundo text-atencao"],
+  problema_veiculo: [Wrench, "bg-critico-fundo text-critico"],
+  saiu_tarde: [Clock, "bg-atencao-fundo text-atencao"],
+  relato: [Megaphone, "bg-critico-fundo text-critico"],
+};
+function Status({ s }: { s?: StatusOnibus }) {
+  if (!s) return null;
+  const [Icone, cor] = ESTILO[s.codigo] ?? ESTILO.no_horario;
+  return (
+    <span className={`mt-1 flex w-fit items-start gap-1.5 rounded-p px-2 py-1 text-xs font-medium ${cor}`}>
+      <Icone size={14} strokeWidth={1.75} aria-hidden="true" className="mt-px shrink-0" /> {s.texto}
+    </span>
   );
 }

@@ -6,6 +6,7 @@ from app.previsao.modelo import iso
 from app.previsao.a_pe import paradas_a_pe
 from app.previsao.aproximacao import linhas_perto
 from app.previsao.planejador import planejar_rotas
+from app.previsao.modelo import ts
 from app.previsao.rotas import indice, paradas_perto
 
 router = APIRouter(prefix="/previsao", tags=["previsão"], dependencies=[Depends(rate_limit)])
@@ -105,7 +106,40 @@ def rotas(request: Request, origem_lat: float = Query(**LAT), origem_lng: float 
     lista, ampliado = planejar_rotas(p, origem, destino, T, limite, max_trocas=trocas), False
     if not lista:   # destino grande ou mal servido: aceita andar mais antes de dizer que não há rota
         lista, ampliado = planejar_rotas(p, origem, destino, T, limite, max_trocas=trocas, raio_origem=RAIO_AMPLIADO[0], raio_destino=RAIO_AMPLIADO[1]), True
+    try: _com_status(request, lista, T)
+    except Exception: pass   # o status é interpretação extra: se falhar, a rota sai sem ele
     return {"modo": nome, "feita_em": iso(T), "fonte": "SMTR, Prefeitura do Rio de Janeiro", "rotas": lista, "raio_ampliado": ampliado and bool(lista)}
+
+
+STATUS_JANELA_S = 1800   # eventos dos últimos 30 min valem para o status
+
+
+def status_do_onibus(eventos, decisoes, v, servico, T):
+    """Interpreta o estado de um ônibus com o que o detector e o operador já registraram até T (nada do futuro):
+    relato aprovado da linha > atraso do veículo (via lenta = trânsito; só ele lento = possível problema) > no horário."""
+    recentes = [e for e in eventos.values() if e.get("detectado_em") and T - STATUS_JANELA_S <= ts(e["detectado_em"]) <= T]
+    for e in recentes:
+        d = decisoes.get(e.get("id_evento"))
+        if e.get("servico") == servico and d and d.get("decisao_humana") in ("aceitou", "ajustou"):
+            return {"codigo": "relato", "texto": "Aviso da operação para esta linha"}
+    for e in sorted(recentes, key=lambda e: e["detectado_em"], reverse=True):
+        if not v or e.get("id_veiculo") != v: continue
+        if e.get("tipo") == "atraso":
+            if "parece a via" in e.get("descricao", "").lower():
+                return {"codigo": "transito", "texto": "Atrasado por trânsito: os outros ônibus no trecho também estão lentos"}
+            return {"codigo": "problema_veiculo", "texto": "Atrasado: só este ônibus está lento com o trânsito fluindo (possível problema no ônibus, sem relato da operação)"}
+        if e.get("tipo") in ("nao_saiu", "viagem_nao_realizada", "partida_atrasada"):
+            return {"codigo": "saiu_tarde", "texto": "Saiu mais tarde que o previsto"}
+    return {"codigo": "no_horario", "texto": "No horário"}
+
+
+def _com_status(request, lista, T):
+    reg = getattr(request.app.state, "registro", None)
+    if reg is None: return
+    for r in lista:
+        for perna in r.get("pernas", []):
+            for o in perna.get("onibus", []):
+                if not o.get("estimado"): o["status"] = status_do_onibus(reg.eventos, reg.decisoes, o.get("id_veiculo"), perna.get("servico"), T)
 
 
 @router.get("/linhas-perto")

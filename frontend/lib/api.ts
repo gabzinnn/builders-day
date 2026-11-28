@@ -97,7 +97,9 @@ export type OnibusDaRota = {
   id_veiculo: string; lat?: number; lng?: number; chega_embarque: string; minutos_ate_embarque: number;
   chega_destino: string; minutos_no_onibus: number; minutos_total?: number; // minutos_total só nas rotas diretas; nas com troca vale o da rota
   estimado?: boolean; intervalo_min?: number; // sem ônibus visível agora: horário pela frequência medida no GPS (id_veiculo vem vazio)
+  status?: StatusOnibus; // interpretação do backend com o que o detector e o operador registraram até agora
 };
+export type StatusOnibus = { codigo: "no_horario" | "transito" | "problema_veiculo" | "saiu_tarde" | "relato"; texto: string };
 // Um trecho de ônibus: embarcar numa linha e descer. A rota direta tem uma perna; a com troca, duas.
 export type Perna = { servico: string; destino: string; shape_id: string; embarque: Parada; desembarque: Parada; trecho: [number, number][]; onibus: OnibusDaRota[] };
 export type Rota = {
