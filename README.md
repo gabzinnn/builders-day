@@ -1,6 +1,6 @@
 # No Ponto
 
-**Time:** `<NOME DO TIME>` · **Integrantes:** `<Nome>` (@gaabrielpereiraa), `<Nome>` (@juuj-carneiro), `<Nome>` (@antoniolenzcesar)
+**Time:** Mente Boa · **Integrantes:** Gabriel Pereira (@gaabrielpereiraa), Júlia Carneiro (@juuj-carneiro), Antonio Lenz Cesar (@antoniolenzcesar)
 **Trilha:** Prefeitura do Rio · Desafio "Monitor Inteligente da Mobilidade"
 
 **Deploy:** https://no-ponto-wine.vercel.app · **API:** https://builders-day-production.up.railway.app
