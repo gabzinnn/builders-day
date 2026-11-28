@@ -9,6 +9,7 @@ Só mexe no replay (nunca nos dados oficiais nem no modo ao vivo). Tudo é desfe
 recomeça. Eventos provocados ficam marcados (`caos`) e fora de eventos.csv e decisoes.csv.
 """
 from app.eventos.regras import BURACO_FATOR, BURACO_MIN_S, iso
+from app.motivo import aviso, categoria, impacto_min
 
 MAX_ATIVOS = 3
 HORIZONTE_S = 900      # remove os ônibus previstos no ponto nos próximos 15 min
@@ -20,7 +21,7 @@ class Caos:
         self.ativos: list[dict] = []
         self._guardados: dict[str, list] = {}   # id_veiculo -> GPS original, para desfazer
 
-    def remover_onibus(self, servico: str, quem: str) -> dict:
+    def remover_onibus(self, servico: str, quem: str, motivo: str = "") -> dict:
         op = self.op
         if len(self.ativos) >= MAX_ATIVOS: raise ValueError(f"Já há {MAX_ATIVOS} casos de caos ativos. Espere o replay recomeçar.")
         shapes = list(op.prev.catalogo["linhas"].get(servico, {}))
@@ -37,6 +38,10 @@ class Caos:
                 "veiculos_removidos": alvo, "inicio": iso(T), "inicio_epoch": T, "volta": op.volta, "pedido_por": quem,
                 "buraco_previsto_vezes_o_normal": round(razao, 1), "intervalo_normal_min": round(mediana / 60, 1),
                 "buraco_aparece_em_min": round(espera / 60 + 0.5, 1)}   # + meio minuto do tick do detector
+        if motivo.strip():   # motivo do operador do ônibus: vira aviso ao passageiro (/avisos) e status no card da rota
+            minutos = impacto_min(mediana, razao)
+            caso |= {"motivo": motivo.strip(), "categoria": categoria(motivo), "impacto_min": minutos,
+                     "aviso": aviso(servico, motivo, caso["ponto"], len(alvo), minutos)}
         self.ativos.append(caso)
         return {k: v for k, v in caso.items() if k != "inicio_epoch"}
 

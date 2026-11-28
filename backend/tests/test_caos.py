@@ -73,3 +73,11 @@ def test_linha_desconhecida_e_limite_de_casos(tmp_path):
     with pytest.raises(LookupError): op.caos.remover_onibus("999", "Ana (time)")
     op.caos.ativos = [{}] * 3
     with pytest.raises(ValueError): op.caos.remover_onibus("371", "Ana (time)")
+
+
+def test_motivo_do_operador_vira_aviso_com_impacto(tmp_path):
+    op, replay, prev = montar(tmp_path)
+    andar(op, replay, 1000 + INTERVALO * 22)
+    caso = op.caos.remover_onibus("371", "Ana (time)", "Pneu furado na Av. Brasil")
+    assert caso["categoria"] == "problema mecânico no ônibus" and caso["impacto_min"] >= 1
+    assert "“Pneu furado na Av. Brasil”" in caso["aviso"] and f"cerca de {caso['impacto_min']} min" in caso["aviso"]

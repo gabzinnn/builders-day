@@ -3,7 +3,7 @@ import type { Rota } from "./api";
 // Formato dos alertas do backend (backend/app/routes/operador.py, `_alerta`) e do eventos.csv/decisoes.csv.
 // Identificadores são sempre texto.
 
-export type TipoEvento = "buraco" | "comboio" | "atraso" | "desvio" | "viagem_nao_realizada";
+export type TipoEvento = "buraco" | "comboio" | "atraso" | "desvio" | "viagem_nao_realizada" | "relato_operacao";
 
 export type Passo = { ordem: number; ferramenta: string; entrada: Record<string, unknown>; resumo_saida: string; erro: boolean };
 
@@ -64,6 +64,7 @@ export type CasoCaos = {
   veiculos_removidos: string[]; inicio: string; volta: number; pedido_por: string;
   buraco_previsto_vezes_o_normal: number; intervalo_normal_min: number;
   buraco_aparece_em_min: number; // em minutos de horário simulado
+  motivo?: string; categoria?: string; impacto_min?: number; aviso?: string; // motivo do operador, interpretado; `aviso` vai ao passageiro
 };
 
 // Bora, o agente do cidadão (POST /bora, público). O servidor não guarda a conversa: o histórico vem a cada pergunta.

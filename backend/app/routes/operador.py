@@ -92,13 +92,24 @@ def avisos(request: Request, servico: str = Query(**ID), stop_id: str | None = Q
         saida.append({"id_evento": d["id_evento"], "tipo": ev["tipo"], "stop_id": ev.get("stop_id", ""),
                       "ponto": nomes.get(ev.get("stop_id", ""), ""), "texto": d["texto_final"],
                       "aprovado_em": d["decidido_em"], "aprovado_por_humano": True})
+    saida += avisos_do_caos(request, servico)
     saida.sort(key=lambda a: a["aprovado_em"], reverse=True)
     saida.sort(key=lambda a: a["stop_id"] != stop_id)
     return {"servico": servico, "modo": "replay", "avisos": saida[:5]}
 
 
+def avisos_do_caos(request: Request, servico: str) -> list[dict]:
+    """Motivos lançados pelo operador do ônibus no modo caos (só da volta atual do replay): já são decisão humana."""
+    op = getattr(request.app.state, "operacao", None)
+    if op is None: return []
+    return [{"id_evento": f"caos-{c['servico']}-{c['inicio']}", "tipo": "relato_operacao", "stop_id": c["stop_id"], "ponto": c["ponto"],
+             "texto": c["aviso"], "aprovado_em": c["inicio"], "aprovado_por_humano": True}
+            for c in op.caos.ativos if c["servico"] == servico and c.get("aviso") and c.get("volta") == op.volta]
+
+
 class PedidoCaos(BaseModel):
     servico: str = Field(min_length=1, max_length=40, pattern=r"^[A-Za-z0-9_\-]+$")
+    motivo: str = Field(min_length=3, max_length=200)   # obrigatório: vai ao passageiro, interpretado (app/motivo.py)
 
 
 @router.post("/operador/caos")
@@ -107,7 +118,7 @@ def caos(request: Request, corpo: PedidoCaos, quem: str = Depends(operador)):
     buraco e ver detector, triagem, revisor e decisão humana reagirem ao vivo. Desfeito quando o replay recomeça."""
     op = getattr(request.app.state, "operacao", None)
     if op is None: raise HTTPException(503, "O replay não está rodando.")
-    try: return op.caos.remover_onibus(corpo.servico, quem)
+    try: return op.caos.remover_onibus(corpo.servico, quem, corpo.motivo)
     except LookupError as e: raise HTTPException(404, str(e))
     except ValueError as e: raise HTTPException(409, str(e))
 
