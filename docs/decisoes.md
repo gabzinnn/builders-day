@@ -24,7 +24,7 @@ Toda decisão grande fica aqui, da mais nova para a mais antiga. Formato: data, 
 Por horizonte (21/11, versão 2): até 5 min 97,2%, de 5 a 10 min 81,1%, de 10 a 20 min 63,0%. Meta da Prefeitura: 90%.
 **Testado e descartado** (pioraram em 21/11): média e média aparada no lugar da mediana; usar só trechos depois das 13h30 UTC; corrigir pelo ritmo recente do próprio veículo; multiplicar o tempo típico por 1,05 ou 1,1; correção pela mediana do erro (a distribuição no terminal tem dois picos); janela de trânsito de 15 ou 60 min.
 **Entregas:** `entregas/previsoes-caso-principal.csv` (42.480 pedidos) e `entregas/previsoes-caso-adicional.csv` (226), todos respondidos, gerados com o modelo dos três sábados.
-**Deploy:** o build do Railway baixa os dados oficiais (commit fixo, SHA-256 conferido) e treina lá; nada de `data/` no Git.
+**Deploy:** o build do Railway baixa os dados oficiais (commit fixo, SHA-256 conferido) e treina lá; nada de `data/` no Git. Backend: https://builders-day-production.up.railway.app (serviço `builders-day`, Root Directory `/backend`; o Railway não lê o `railway.json` de subpasta, então build e start estão gravados no próprio serviço). Frontend: https://no-ponto-wine.vercel.app (projeto `no-ponto`, `NEXT_PUBLIC_API_URL` aponta para o backend).
 **Aprovado por:** Gabriel, 28/11/2026 (formato dos endpoints `GET /previsao` e `GET /previsao/ponto`, e deploy treinando no build).
 
 ## D-002 · Bibliotecas do frontend · 28/11/2026
