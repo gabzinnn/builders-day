@@ -116,3 +116,45 @@ def test_sem_desvio_parado_longe_ou_que_nunca_esteve_no_tracado():
     for det in (parado, nunca, curto):
         for T in range(1000, 1700, 30): det.avancar(T)
         assert not desvios(det)
+
+
+# --- atraso ---
+from types import SimpleNamespace as NS
+
+
+def viagem_lenta(saida, vel):
+    """Ônibus a `vel` m/s do começo ao fim do traçado, GPS a cada 10 s."""
+    n = int(3000 / (vel * 10)) + 1
+    return [(saida + 10 * k, LAT, lon(min(vel * 10 * k, 3000)), "S1", saida + 10 * k) for k in range(n)]
+
+
+def detector_com_tempo_tipico(gps, transito=1.0):
+    """Tempo típico de 50 s por trecho de 500 m (10 m/s); `transito` = fator dos outros ônibus agora."""
+    acum = np.array([50.0 * i for i in range(7)])
+    prev = NS(perfis={"S1": (np.array([500.0 * i for i in range(7)]), acum)},
+              condicoes=lambda T: {(f"P{i}", f"P{i + 1}"): transito for i in range(6)},
+              preve=lambda v, sid, T: None)
+    return Detector(Passagens(SHAPES, PONTOS, gps, {v: "371" for v in gps}), previsor=prev)
+
+
+def atrasos(det): return [e for e in det.eventos.values() if e.tipo == "atraso"]
+
+
+def test_onibus_lento_com_via_normal_e_atraso_do_veiculo():
+    det = detector_com_tempo_tipico({"V1": viagem_lenta(1000, 2.0)})
+    for T in range(1000, 3000, 30): det.avancar(T)
+    [ev] = atrasos(det)
+    assert ev.confianca == 0.7 and "parece o veículo" in ev.descricao and ev.modelo_detector == "regra-atraso-v1"
+
+
+def test_via_lenta_quando_os_outros_tambem_estao_lentos():
+    det = detector_com_tempo_tipico({"V1": viagem_lenta(1000, 2.0)}, transito=2.0)
+    for T in range(1000, 3000, 30): det.avancar(T)
+    [ev] = atrasos(det)
+    assert ev.confianca == 0.5 and "parece a via" in ev.descricao   # abaixo do corte da triagem
+
+
+def test_sem_atraso_no_tempo_normal():
+    det = detector_com_tempo_tipico({"V1": viagem_lenta(1000, 9.0)})
+    for T in range(1000, 2000, 30): det.avancar(T)
+    assert not atrasos(det)
