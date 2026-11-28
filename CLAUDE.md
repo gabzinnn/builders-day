@@ -62,6 +62,7 @@ Detalhes em [docs/estrutura-de-pastas.md](docs/estrutura-de-pastas.md).
 | [docs/escopo.md](docs/escopo.md) | O que fazemos e em que ordem: obrigatório primeiro, extras depois |
 | [docs/processo.md](docs/processo.md) | Como decidimos, como uma regra nasce e como muda |
 | [docs/gitflow.md](docs/gitflow.md) | Branches, commits, PRs e memória depois do pull |
+| [docs/quadro.md](docs/quadro.md) | Quem está fazendo o quê: uma pessoa por área |
 | [docs/boas-praticas.md](docs/boas-praticas.md) | Como escrever código aqui |
 | [docs/estrutura-de-pastas.md](docs/estrutura-de-pastas.md) | Onde cada coisa fica |
 | [docs/seguranca-lgpd.md](docs/seguranca-lgpd.md) | Segredos, guards nos endpoints, dados pessoais |
@@ -87,6 +88,7 @@ Mais detalhes em [docs/processo.md](docs/processo.md).
 
 Siga sempre o [docs/gitflow.md](docs/gitflow.md). O essencial:
 
+- Antes de criar uma branch, procure PRs, branches e o [quadro](docs/quadro.md) da mesma área. Se alguém já está fazendo, combine em vez de duplicar.
 - Nunca trabalhe nem faça commit direto na `main`. Cada tarefa vira uma branch (`feat/`, `fix/`, `docs/`, `chore/`) que entra por PR. Quem abriu o PR pode fazer o merge.
 - Commit e push só quando a pessoa pedir. Depois de abrir o PR, o Claude **faz o merge sozinho** (squash), sem esperar pedido, assim que confere o diff e vê que nada quebrou. Exceção: PR que precisa da aprovação do Gabriel (ver [docs/gitflow.md](docs/gitflow.md)).
 - Nunca commitar `.env`, chaves, tokens ou arquivos de `data/`.

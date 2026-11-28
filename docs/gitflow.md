@@ -82,6 +82,9 @@ gh pr create --base main --fill
 ## Regras para o Claude de cada pessoa
 
 - Ao começar uma tarefa, crie a branch certa a partir da `main` atualizada. Nunca trabalhe na `main`.
+- **Antes de criar a branch, procure quem já está fazendo** (regra do Gabriel, 28/11, depois de PRs duplicados no frontend): rode `gh pr list` e `git branch -r` e leia o [quadro.md](quadro.md). Se já existir PR, branch ou linha do quadro na mesma área ou nos mesmos arquivos, **não crie outra**: avise a pessoa e combine com quem está fazendo (continuar na branch dela, ou dividir os arquivos). Uma pessoa por área.
+- Ao criar a branch, atualize a linha da área no [quadro.md](quadro.md) no mesmo PR.
+- **Sem PR empilhado**: todo PR sai da `main` e tem `--base main`. PR em cima de outro PR quebra em cadeia quando o primeiro entra com squash.
 - **Antes de todo push, olhe o remoto** (`git fetch` e `git log --all`). Se já tiver trabalho de outra pessoa na mesma branch ou nos mesmos arquivos, integre por rebase. Nunca sobrescreva. Na dúvida, pare e pergunte.
 - Commit e push só quando a pessoa pedir.
 - Abra o PR com `gh pr create --base main`.
