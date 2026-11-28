@@ -24,8 +24,9 @@ O modelo pronto fica versionado em `modelo/modelo-previsao.pkl`. Só retreine qu
 
 ## Previsão (Nível 1)
 
-- `GET /` estado e horário simulado do replay (UTC).
-- `GET /previsao?id_veiculo=SA-02828&stop_id=1014O00094C0&feita_em=2026-01-03T14:10:00Z` quando o veículo chega ao ponto. Sem `feita_em`, usa o horário simulado.
+- `GET /` estado: modo padrão (`aovivo` ou `replay`, variável `MODO`) e, para cada modo ligado, o horário (UTC; no replay é simulado). No ao vivo traz também `ultimo_minuto` recebido da SMTR, `veiculos` e `erro`.
+- Toda rota de previsão aceita `?modo=aovivo|replay`; sem ele, usa o padrão. O ao vivo busca cada minuto fechado da API da SMTR e começa com os últimos 15 min (leva ~3 min depois de subir). O replay só sobe se o arquivo de GPS existir. Detalhes em D-005.
+- `GET /previsao?id_veiculo=SA-02828&stop_id=1014O00094C0&feita_em=2026-01-03T14:10:00Z` quando o veículo chega ao ponto. Sem `feita_em`, usa o agora do modo (real no ao vivo, simulado no replay).
 - `GET /previsao/ponto?stop_id=1014O00094C0` próximos veículos no ponto (até 30 min).
 - `GET /previsao/linhas/{servico}` sentidos da linha. Cada sentido traz `trajeto` (`[[lat, lng], ...]`, um vértice a cada ~40 m) e cada ponto traz `lat` e `lng`, para o mapa. O ponto fica projetado no traçado, a menos de 80 m do ponto real. Vêm do traçado já guardado no modelo; nada a baixar.
 - Em `GET /previsao/ponto`, cada chegada traz `lat` e `lng` do último GPS recebido (mesma regra do instante da previsão). Os campos novos são opcionais: o frontend continua funcionando sem eles.

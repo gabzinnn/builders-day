@@ -48,6 +48,15 @@ def trajeto_do_shape(shp, passo=40):
     return [[round(float(a), 6), round(float(b), 6)] for a, b in zip(lat, lon)]
 
 
+def registro(r, m):
+    """(t, lat, lon, shape_id, minuto) de um registro de GPS recebido no minuto `m`, ou None.
+    Descarta sem posição e relógio errado ou reenvio velho (mesma regra do gabarito). Vale para replay e ao vivo."""
+    if r.get("latitude") is None or not r.get("datetime"): return None
+    t = ts(r["datetime"])
+    if t < m - 600 or t > m + 120: return None
+    return (t, r["latitude"], r["longitude"], r.get("shape_id") or "", m)
+
+
 def ts(s): return dt.datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp()
 def iso(t): return dt.datetime.fromtimestamp(round(t), dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -181,11 +190,10 @@ class Previsor:
                     m = ts(obj["minuto_utc"])
                     if (desde and m < desde - max(900, JANELA_RECENTE)) or (ate and m >= ate): continue
                     for r in obj["registros"]:
-                        if r.get("latitude") is None or not r.get("datetime"): continue
-                        t = ts(r["datetime"])
-                        if t < m - 600 or t > m + 120: continue
+                        q = registro(r, m)
+                        if q is None: continue
                         if r.get("servico"): self.servico[r["id_veiculo"]] = r["servico"]
-                        self.gps[r["id_veiculo"]].append((t, r["latitude"], r["longitude"], r.get("shape_id") or "", m))
+                        self.gps[r["id_veiculo"]].append(q)
         for v in self.gps: self.gps[v] = sorted(set(self.gps[v]))
 
     def posicao(self, id_veiculo, T):
