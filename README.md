@@ -105,8 +105,8 @@ Por horizonte: até 5 min, 97,2%; de 5 a 10 min, 81,1%; de 10 a 20 min, 63,0%. A
 | --- | --- |
 | [`entregas/previsoes-caso-principal.csv`](entregas/previsoes-caso-principal.csv) | 42.480 pedidos, todos respondidos |
 | [`entregas/previsoes-caso-adicional.csv`](entregas/previsoes-caso-adicional.csv) | 226 pedidos, todos respondidos |
-| `entregas/eventos.csv` | Eventos do detector no replay, colunas oficiais (`backend/scripts/exportar_csvs.py`) |
-| `entregas/decisoes.csv` | Decisões humanas sobre os alertas triados, colunas oficiais |
+| `entregas/eventos.csv` | Eventos do detector no replay, colunas oficiais (baixados de `GET /operador/exportar/eventos.csv`) |
+| `entregas/decisoes.csv` | Decisões humanas sobre os alertas triados, colunas oficiais (`GET /operador/exportar/decisoes.csv`; concordância em `GET /operador/concordancia`) |
 
 Os eventos provocados pelo modo caos são demonstração e ficam fora dos CSVs.
 
