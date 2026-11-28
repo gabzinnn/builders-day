@@ -5,7 +5,7 @@ Toda decisão grande fica aqui, da mais nova para a mais antiga. Formato: data, 
 ## D-011 · Frontend também como site estático no Render · 28/11/2026
 
 **Problema:** a Vercel bloqueou deploys por 24 h (limite de 100 por dia no plano grátis); o site publicado parou antes do Bora, da conta e do planejador novo.
-**Decisão:** exportar o Next.js como site estático (`output: "export"`) e publicar `frontend/out/` no Render (Static Site, não dorme). A Vercel segue ligada. Passos em [deploy-render.md](deploy-render.md).
+**Decisão:** exportar o Next.js como site estático (`output: "export"`) e publicar `frontend/out/` no Render (Static Site, não dorme). **Atualização (Gabriel, 28/11):** o Render é o frontend oficial (https://builders-day.onrender.com); a Vercel ficou só de reserva. Passos em [deploy-render.md](deploy-render.md).
 **Consequência:** sem rotas de servidor no Next (API routes, middleware, Server Actions); tudo de servidor fica no backend. Saíram `cacheComponents` e `partialPrefetching`, que não funcionam com export. Vercel também aceita o export, então o deploy manual da D-008 segue valendo.
 **Aprovado por:** Gabriel, 28/11/2026.
 
@@ -22,7 +22,10 @@ Toda decisão grande fica aqui, da mais nova para a mais antiga. Formato: data, 
 **Motivo:** número inventado por IA num painel da Prefeitura é o pior erro possível; com a IA só no roteamento, ele não acontece. Sem dependência nova.
 **Pedido por:** Antonio, 28/11/2026.
 
-## D-008 · Deploy manual do frontend com `vercel --prod` · 28/11/2026
+## D-008 · Deploy manual do frontend com `vercel --prod` · 28/11/2026 · substituída pela D-011
+
+**Substituída:** às 15h40 a Vercel recusou também o `vercel --prod`. O frontend oficial passou a ser o Render (D-011).
+
 
 **Problema:** às 14h45 a Vercel passou a recusar o deploy automático de cada commit na `main` ("Deployment rate limited — retry in 24 hours"). O plano gratuito aceita 100 deploys por dia, e os previews de cada PR gastaram a cota. O site ficou parado no #54 enquanto a `main` seguia (#57 a #60).
 **Decisão:** enquanto durar o bloqueio, quem faz o merge de algo que mude `frontend/` publica na mão com `vercel --prod --yes` na raiz do repositório, de uma cópia limpa da `main`, e confere o site. Passo a passo em [gitflow.md](gitflow.md#deploy-manual-do-frontend-na-vercel). Testado às 15h01: o deploy pelo CLI passou e o site foi para o #60.

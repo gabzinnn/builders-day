@@ -36,7 +36,7 @@ Responde em tempo real (ou em replay com horário simulado visível):
 
 Aprovada pelo Gabriel em 28/11/2026 (D-001 em [docs/decisoes.md](docs/decisoes.md)):
 
-- **frontend/**: Next.js (TypeScript), deploy na Vercel.
+- **frontend/**: Next.js (TypeScript), site estático no **Render**: https://builders-day.onrender.com (D-011). A Vercel ficou só de reserva.
 - **backend/**: Python 3.12 + FastAPI, deploy no Railway.
 - **Banco**: Supabase (Postgres) para eventos, decisões e login do operador.
 - **Detector**: regras em Python. **Triagem**: Claude. São modelos diferentes, como o desafio exige.
@@ -91,6 +91,6 @@ Siga sempre o [docs/gitflow.md](docs/gitflow.md). O essencial:
 - Antes de criar uma branch, procure PRs, branches e o [quadro](docs/quadro.md) da mesma área. Se alguém já está fazendo, combine em vez de duplicar.
 - Nunca trabalhe nem faça commit direto na `main`. Cada tarefa vira uma branch (`feat/`, `fix/`, `docs/`, `chore/`) que entra por PR. Quem abriu o PR pode fazer o merge.
 - Commit e push só quando a pessoa pedir. Depois de abrir o PR, o Claude **faz o merge sozinho** (squash), sem esperar pedido, assim que confere o diff e vê que nada quebrou. Exceção: PR que precisa da aprovação do Gabriel (ver [docs/gitflow.md](docs/gitflow.md)).
-- **Deploy do frontend é manual por enquanto** (a Vercel bloqueou o automático): depois de mergear algo que mude `frontend/`, rode `vercel --prod --yes` na raiz, numa cópia limpa da `main`, e confira o site. Detalhes em [docs/gitflow.md](docs/gitflow.md#deploy-manual-do-frontend-na-vercel).
+- **Deploy do frontend:** o Render publica sozinho cada merge na `main` ([docs/deploy-render.md](docs/deploy-render.md)). Confira o site depois do merge. Não rode mais `vercel --prod`.
 - Nunca commitar `.env`, chaves, tokens ou arquivos de `data/`.
 - Mensagens de commit em português, curtas: `previsão: usa tempo típico por trecho`.

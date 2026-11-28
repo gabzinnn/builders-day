@@ -1,5 +1,7 @@
 # Deploy do frontend no Render (site estático)
 
+**Endereço oficial do frontend: https://builders-day.onrender.com** (Gabriel, 28/11/2026). A Vercel parou de vez por causa do limite do plano grátis, e até o `vercel --prod` foi recusado. Ela fica só de reserva: não mande o link da Vercel para ninguém e não entregue com ele. O Render publica sozinho a cada merge na `main`.
+
 **Por quê:** em 28/11/2026 a Vercel bloqueou deploys por 24 h (limite de 100 deploys por dia no plano grátis). O frontend passou a ser exportado como site estático (pasta `frontend/out/`) e publicado no Render. A Vercel continua ligada e volta a funcionar quando o limite zerar. Decisão em [decisoes.md](decisoes.md) (D-011).
 
 ## O que mudou no código
