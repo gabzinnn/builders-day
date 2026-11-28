@@ -24,8 +24,9 @@ O modelo pronto fica versionado em `modelo/modelo-previsao.pkl`. Só retreine qu
 
 ## Previsão (Nível 1)
 
-- `GET /` estado e horário simulado do replay (UTC).
-- `GET /previsao?id_veiculo=SA-02828&stop_id=1014O00094C0&feita_em=2026-01-03T14:10:00Z` quando o veículo chega ao ponto. Sem `feita_em`, usa o horário simulado.
+- `GET /` estado: modo padrão (`aovivo` ou `replay`, variável `MODO`) e, para cada modo ligado, o horário (UTC; no replay é simulado). No ao vivo traz também `ultimo_minuto` recebido da SMTR, `veiculos` e `erro`.
+- Toda rota de previsão aceita `?modo=aovivo|replay`; sem ele, usa o padrão. O ao vivo busca cada minuto fechado da API da SMTR e começa com os últimos 15 min (leva ~3 min depois de subir). O replay só sobe se o arquivo de GPS existir. Detalhes em D-005.
+- `GET /previsao?id_veiculo=SA-02828&stop_id=1014O00094C0&feita_em=2026-01-03T14:10:00Z` quando o veículo chega ao ponto. Sem `feita_em`, usa o agora do modo (real no ao vivo, simulado no replay).
 - `GET /previsao/ponto?stop_id=1014O00094C0` próximos veículos no ponto (até 30 min).
 - `GET /previsao/linhas/{servico}` sentidos da linha. Cada sentido traz `trajeto` (`[[lat, lng], ...]`, um vértice a cada ~40 m) e cada ponto traz `lat` e `lng`, para o mapa. O ponto fica projetado no traçado, a menos de 80 m do ponto real. Vêm do traçado já guardado no modelo; nada a baixar.
 - Em `GET /previsao/ponto`, cada chegada traz `lat` e `lng` do último GPS recebido (mesma regra do instante da previsão). Os campos novos são opcionais: o frontend continua funcionando sem eles.
@@ -55,7 +56,8 @@ A API roda o detector (`app/eventos/`) a cada 30 s do replay e manda cada evento
 - Depois da triagem (Claude Sonnet 5.5), um **revisor com outro modelo** (Claude Haiku 5.5, `app/triagem/revisor.py`) tenta derrubar a recomendação com as mesmas ferramentas. Discordância com força ≥ 0,6 põe o alerta como `precisa_olho_humano`. Modelos trocáveis por `MODELO_TRIAGEM` e `MODELO_REVISOR`.
 - `GET /eventos` (operador): fila de alertas já triados, com o parecer da IA, o parecer do revisor e os passos que cada agente seguiu.
 - `POST /triagem/{id_evento}` (operador) `{"decisao_humana": "aceitou|rejeitou|ajustou", "texto_final": "..."}`: registra a decisão. O operador vem do login.
+- `GET /avisos?servico=371&stop_id=...` (**público**, com rate limit): avisos que a operadora aceitou ou ajustou para a linha, nos últimos 30 min, primeiro os do ponto pedido. Rejeitado ou sem decisão nunca aparece. Vem do replay (`"modo": "replay"`).
 - Rotas do operador exigem `Authorization: Bearer <token do Supabase>`. Sem `SUPABASE_URL` e `SUPABASE_ANON_KEY`, respondem 503. Conta sem `app_metadata.papel = "operador"` recebe 403.
 - Sem `ANTHROPIC_API_KEY`, os alertas chegam como "triagem indisponível" e o operador decide sozinho.
 - Validar o detector nos exemplos: `.venv/bin/python -m scripts.validar_detector`.
-- Gerar `entregas/eventos.csv` e `entregas/decisoes.csv`: `.venv/bin/python -m scripts.exportar_csvs --registro <pasta do registro>`. **No Railway o disco é apagado a cada deploy: exporte antes.**
+- Gerar `entregas/eventos.csv` e `entregas/decisoes.csv`: `.venv/bin/python -m scripts.exportar_csvs --registro <pasta do registro>`. Com o Supabase configurado, o registro sobrevive ao deploy; sem ele, o disco do Railway é apagado a cada deploy: exporte antes.

@@ -49,3 +49,23 @@ def test_coordenadas_para_o_mapa():
     assert p.posicao_gps("V1", 2005) == (-22.9, -43.19)       # o de 2000 só chega no minuto 2010
     assert p.posicao_gps("V1", 2000 + 301 + 30) is None
     assert p.posicao_gps("V9", 2030) is None
+
+
+def test_ao_vivo_limpa_e_deduz_tracado():
+    """Minuto da API: relógio errado sai, registro sem shape_id ganha o traçado da linha se anda para a frente nele."""
+    from app.previsao.aovivo import AoVivo
+    p = Previsor({"shapes": {"S1": gtfs["S1"][0]}, "pontos": {"S1": pts}, "perfis": treina(gtfs, chegadas),
+                  "catalogo": {"nomes": {}, "linhas": {"L1": {"S1": "Fim"}}}})
+    vivo = AoVivo(p)
+    lon_v = lambda m: -43.2 + m / 102500
+    reg = lambda v, seg, m, shape="", serv="L1": {"id_veiculo": v, "servico": serv, "latitude": -22.9, "longitude": lon_v(m),
+                                                  "shape_id": shape, "datetime": iso(seg)}
+    M = 1_800_000_000 // 60 * 60
+    vivo.ingere(M, [reg("V1", M + 10, 400), reg("V1", M + 40, 500),       # sem shape, andando para a frente
+                    reg("V2", M + 20, 900), reg("V2", M + 50, 800),       # sem shape, andando para trás: não deduz
+                    reg("V3", M - 4000, 100, "S1")])                      # relógio ~1 h atrasado: descartado
+    assert [r[3] for r in p.gps["V1"]] == ["S1", "S1"] and [r[3] for r in p.gps["V2"]] == ["", ""]
+    assert "V3" not in p.gps and p.servico["V1"] == "L1"
+    assert abs(p.preve("V1", "P2", M + 70) - (M + 40 + 60 + 120)) < 2
+    vivo.ingere(M + 60, [reg("V1", M + 70, 500)])                         # parado: mantém o traçado de antes
+    assert p.gps["V1"][-1][3] == "S1" and len(p.gps["V1"]) == 3

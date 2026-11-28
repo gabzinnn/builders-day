@@ -2,19 +2,25 @@
 
 import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { buscarAlertas, registrarDecisao } from "@/lib/api";
 import { PREVIEW } from "@/lib/preview";
 import { supabase } from "@/lib/supabase";
-import type { Alerta } from "@/lib/tipos";
+import type { Alerta, Decisao, DecisaoRegistrada } from "@/lib/tipos";
 import { CartaoAlerta } from "./CartaoAlerta";
+
+const ATUALIZA_MS = 30_000;
+type Filtro = "pendentes" | "decididos" | "todos";
+const FILTROS: { id: Filtro; nome: string }[] = [{ id: "pendentes", nome: "Para decidir" }, { id: "decididos", nome: "Decididos" }, { id: "todos", nome: "Todos" }];
 
 export default function Operador() {
   const router = useRouter();
   const [pronto, setPronto] = useState(PREVIEW);
   const [alertas, setAlertas] = useState<Alerta[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const operador = "Operador (time)";
+  const [filtro, setFiltro] = useState<Filtro>("pendentes");
+  // Decisões que acabaram de ser registradas aqui: aparecem na hora, até a próxima atualização trazer a versão do servidor.
+  const [locais, setLocais] = useState<Record<string, DecisaoRegistrada>>({});
 
   // Só conforto: quem barra de verdade é o guard do backend.
   useEffect(() => {
@@ -23,10 +29,27 @@ export default function Operador() {
     if (!supabase) router.replace("/operador/login");
   }, [router]);
 
+  const carregar = useCallback(() => {
+    buscarAlertas().then((a) => { setAlertas(a); setErro(null); }).catch((e) => setErro(e.mensagem ?? "Não foi possível carregar os alertas."));
+  }, []);
+
   useEffect(() => {
     if (!pronto) return;
-    buscarAlertas().then(setAlertas).catch((e) => setErro(e.mensagem ?? "Não foi possível carregar os alertas."));
-  }, [pronto]);
+    carregar();
+    const id = setInterval(carregar, ATUALIZA_MS); // o detector e a triagem trazem alertas novos o tempo todo
+    return () => clearInterval(id);
+  }, [pronto, carregar]);
+
+  async function decidir(a: Alerta, d: Decisao, texto: string) {
+    await registrarDecisao(a.id_evento, d, texto);
+    setLocais((l) => ({ ...l, [a.id_evento]: { decisao_humana: d, operador: "você", decidido_em: new Date().toISOString(), texto_final: d === "aceitou" ? a.triagem?.texto_sugerido ?? "" : texto } }));
+    if (!PREVIEW) carregar();
+  }
+
+  const lista = useMemo(() => (alertas ?? []).map((a) => ({ ...a, decisao: a.decisao ?? locais[a.id_evento] ?? null })), [alertas, locais]);
+  const pendentes = lista.filter((a) => !a.decisao);
+  const olhar = pendentes.filter((a) => a.precisa_olho_humano).length;
+  const visiveis = filtro === "todos" ? lista : filtro === "pendentes" ? pendentes : lista.filter((a) => a.decisao);
 
   async function sair() {
     await supabase?.auth.signOut();
@@ -42,17 +65,34 @@ export default function Operador() {
           <h1 className="text-2xl font-semibold">Fila de triagem</h1>
           <p className="mt-1 max-w-prose text-cinza-texto">Cada alerta traz a evidência. Você decide se vale avisar o público. Sua decisão e seu nome ficam registrados para auditoria.</p>
         </div>
-        <button type="button" onClick={sair} className="inline-flex min-h-10 items-center gap-2 rounded-p border border-linha bg-white px-4 py-2 text-sm font-medium hover:bg-nevoa focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azul-noite">
+        <button type="button" onClick={sair} className="inline-flex min-h-10 items-center gap-2 rounded-p border border-linha bg-white px-4 py-2 text-sm font-medium hover:bg-nevoa">
           <LogOut size={16} strokeWidth={1.5} aria-hidden="true" /> Sair
         </button>
       </div>
+
+      {alertas && (
+        <p className="mt-4 text-sm text-cinza-texto" aria-live="polite">
+          <b className="text-azul-noite">{pendentes.length}</b> para decidir{olhar > 0 && <>, <b className="text-atencao">{olhar} precisam do seu olhar</b></>} · {lista.length - pendentes.length} já decididos
+        </p>
+      )}
+      <div role="radiogroup" aria-label="Filtrar alertas" className="mt-3 inline-flex rounded-p border border-linha bg-white p-0.5 text-sm">
+        {FILTROS.map((f) => (
+          <button key={f.id} type="button" role="radio" aria-checked={filtro === f.id} onClick={() => setFiltro(f.id)}
+            className={`min-h-10 rounded-p px-4 ${filtro === f.id ? "bg-azul-claro font-semibold text-azul-noite" : "text-cinza-texto hover:text-azul-noite"}`}>
+            {f.nome}
+          </button>
+        ))}
+      </div>
+
       {erro && <p role="alert" className="mt-4 rounded-cartao bg-critico-fundo p-4 text-critico">{erro}</p>}
       {!alertas && !erro && <p className="mt-6 text-cinza-texto">Carregando alertas…</p>}
-      {alertas?.length === 0 && <p className="mt-6 text-cinza-texto">Nenhum alerta na fila.</p>}
-      <ul className="mt-6 grid gap-4">
-        {alertas?.map((a) => (
-          <CartaoAlerta key={a.id_evento} alerta={a} operador={operador} onDecidir={(d, t) => registrarDecisao(a.id_evento, d, t)} />
-        ))}
+      {alertas && visiveis.length === 0 && (
+        <p className="mt-6 rounded-cartao border border-dashed border-azul-ceu bg-white p-6 text-center text-cinza-texto">
+          {filtro === "pendentes" ? "Nada para decidir agora. Quando o detector achar algo, aparece aqui." : "Nenhum alerta nesta lista."}
+        </p>
+      )}
+      <ul className="mt-4 grid gap-4">
+        {visiveis.map((a) => <CartaoAlerta key={a.id_evento} alerta={a} onDecidir={(d, t) => decidir(a, d, t)} />)}
       </ul>
     </section>
   );
