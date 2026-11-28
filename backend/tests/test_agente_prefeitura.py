@@ -83,7 +83,7 @@ def test_chat_usa_o_agente_na_pergunta_livre_e_grava_auditoria(tmp_path, monkeyp
     monkeypatch.setattr(agente, "perguntar", lambda p, d: _real(p, d, cliente=cli))
     r = responder("Quantos buracos teve a 371?", d, aud, quem="Equipe")
     Resposta.model_validate(r.model_dump())
-    assert r.roteamento == "agente" and r.verificado and aud.itens[-1]["uso"]["passos"] == 2
+    assert r.roteamento == "agente" and r.modelo_ia and r.verificado and aud.itens[-1]["uso"]["passos"] == 2
 
 
 _real = agente.perguntar

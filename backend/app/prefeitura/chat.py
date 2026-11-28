@@ -293,7 +293,7 @@ def responder(pergunta: str, d: Dados, auditoria: Auditoria | None = None, quem:
         if res is not None:
             r = Resposta(id=uuid.uuid4().hex[:12], pergunta=pergunta[:500], criado_em=iso(time.time()), modo=d.modo, horario_dos_dados=d.horario,
                          conclusao=res["conclusao"], blocos=res["blocos"], consultas=res["consultas"], sugestoes=res["sugestoes"] or SEGUINTES["boletim"],
-                         verificado=res["verificado"], roteamento="agente")
+                         verificado=res["verificado"], roteamento="agente", modelo_ia=res["uso"]["modelo"])
             _auditar(auditoria, r, quem, res["uso"])
             return r
     if analise is None:

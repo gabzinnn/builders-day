@@ -95,7 +95,7 @@ export function Chat() {
                     <li key={i}><span className="font-mono">{c.ferramenta}</span> <span className="text-cinza-texto">{JSON.stringify(c.parametros)}</span><br />{c.resumo}</li>
                   ))}
                 </ol>
-                <p className="mt-2 text-xs text-cinza-texto">{r.roteamento === "agente" ? "Quem respondeu: o Claude, pesquisando nos dados com as consultas acima (só leitura); os números foram conferidos no registro" : "Quem escolheu a análise: " + (r.roteamento === "modelo" ? "o Claude (só escolhe; não vê dados nem escreve números)" : r.roteamento === "pronta" ? "pergunta pronta" : "busca por palavras")}. Resposta gravada para auditoria.</p>
+                <p className="mt-2 text-xs text-cinza-texto">{r.roteamento === "agente" ? `Quem respondeu: a IA${r.modelo_ia ? ` (${r.modelo_ia})` : ""}, pesquisando nos dados com as consultas acima (só leitura); os números foram conferidos no registro` : "Quem escolheu a análise: " + (r.roteamento === "modelo" ? "a IA (só escolhe; não vê dados nem escreve números)" : r.roteamento === "pronta" ? "pergunta pronta" : "busca por palavras")}. Resposta gravada para auditoria.</p>
               </details>
             )}
             {r.sugestoes.length > 0 && (
