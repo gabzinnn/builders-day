@@ -17,19 +17,19 @@
 
 ## 1. Decisões para o Gabriel aprovar
 
-Cada item segue o formato de `docs/processo.md`: problema, opções e recomendação. Depois do "ok", registrar em `docs/decisoes.md` como D-003, D-004 e assim por diante (D-000 a D-002 já existem).
+Cada item segue o formato de `docs/processo.md`: problema, opções e recomendação. Os itens são **propostas (P-1 a P-9)**, não decisões. Quando o Gabriel aprovar um item, ele vai para `docs/decisoes.md` com o **próximo número D livre** naquele momento, porque outras decisões podem entrar antes.
 
-### D-003 · Nome e posicionamento do produto
+### P-1 · Nome e posicionamento do produto
 - **Problema:** o projeto se chama "Monitor Inteligente da Mobilidade", que é o nome do desafio e o mesmo de todos os outros times.
 - **Proposta:** chamar o produto de **No Ponto**. Posicionamento: *"O Moovit mostra o ônibus. O No Ponto diz à cidade o que está dando errado, quanto isso custa ao passageiro e o que fazer, e um humano assina cada aviso."*
 - **Recomendação:** aprovar.
 
-### D-004 · Escopo ampliado (os diferenciais da seção 3)
+### P-2 · Escopo ampliado (os diferenciais da seção 3)
 - **Problema:** fazer só os 3 níveis nos deixa iguais aos outros times.
 - **Opções:** (a) só os 3 níveis; (b) os 3 níveis + diferenciais marcados P1/P2, que só entram depois do P0 estar no ar.
 - **Recomendação:** (b). Nenhum diferencial cria serviço novo: cada um é uma função do backend, uma ferramenta do agente ou uma tela.
 
-### D-005 · Trabalho em paralelo × "um nível por vez"
+### P-3 · Trabalho em paralelo × "um nível por vez"
 - **Problema:** `docs/processo.md` diz "não comece o próximo nível sem o anterior funcionando no deploy". Com 3 pessoas, isso deixa 2 paradas.
 - **Proposta:** cada pessoa desenvolve o seu nível em paralelo, numa branch própria, mas **a ordem de merge na `main` respeita a regra**:
   1. deploy;
@@ -39,14 +39,14 @@ Cada item segue o formato de `docs/processo.md`: problema, opções e recomenda�
   5. diferenciais.
 - **Recomendação:** aprovar e ajustar a frase em `processo.md`.
 
-### D-006 · Modelos de IA
+### P-4 · Modelos de IA
 - **Problema:** o desafio exige que a triagem seja um modelo diferente do que gerou o evento. O "advogado do diabo" (seção 10.4) também deveria ser outro modelo.
 - **Opções:**
   - (a) Detector por regras + triagem com **Claude Sonnet** + advogado com **Claude Haiku**: mesmo fornecedor, mesma chave, zero dependência nova.
   - (b) Advogado com outro fornecedor: exige mais uma chave e um SDK.
 - **Recomendação:** (a), com o nome do modelo gravado em cada decisão.
 
-### D-007 · Dependências novas
+### P-5 · Dependências novas
 | Onde | Dependência | Para quê | Alternativa |
 |---|---|---|---|
 | backend | `numpy` | Projeção no traçado, reaproveitando o script oficial `chegadas_observadas.py`, que já usa numpy | Nenhuma razoável |
@@ -58,7 +58,7 @@ Cada item segue o formato de `docs/processo.md`: problema, opções e recomenda�
 
 **Recomendação:** aprovar todas. `pandas` fica só nos scripts, se alguém quiser.
 
-### D-008 · Pastas novas
+### P-6 · Pastas novas
 - **Backend:**
   - `backend/app/nucleo/`: leitura, limpeza, traçado e replay, usados por previsão, eventos e triagem;
   - `backend/app/publicacao/`: GTFS-RT.
@@ -66,17 +66,17 @@ Cada item segue o formato de `docs/processo.md`: problema, opções e recomenda�
 - **Frontend:** rotas `app/painel/[stopId]/` (painel do ponto) e `app/placar/`. As telas do operador ficam todas dentro de `app/operador/`.
 - **Recomendação:** aprovar `nucleo/` e `publicacao/` e as duas rotas.
 
-### D-009 · Replay por sessão
+### P-7 · Replay por sessão
 - **Problema:** os jurados testam ao mesmo tempo. Um replay global compartilhado faria o "modo caos" de um jurado bagunçar a tela do outro.
 - **Opções:** (a) um replay global em loop; (b) um replay por sessão de operador, guardado em memória no backend e limitado a ~10 sessões.
 - **Recomendação:** (b). Os cenários da demo são de uma linha só (~11 mil registros), então cabe na memória do Railway.
 
-### D-010 · Dados no deploy
+### P-8 · Dados no deploy
 - **Problema:** `data/` fica fora do Git, e o deploy precisa de GTFS, exemplos e caso adicional.
 - **Proposta:** `backend/scripts/baixar_dados.py` baixa os arquivos do repositório público da organização no build do Railway e gera as tabelas pré-calculadas em `data/`. O caso principal e o histórico bruto ficam só na máquina de quem gera os CSVs.
 - **Recomendação:** aprovar.
 
-### D-011 · Formato dos CSVs de entrega
+### P-9 · Formato dos CSVs de entrega
 - **Proposta:** **não mudar nada.** Os CSVs saem exatamente com as colunas dos modelos oficiais. Os campos extras (custo em espera, parecer do advogado, nível de comunicação) ficam só no Supabase.
 - **Não precisa de aprovação.** Fica registrado para ninguém mexer.
 
@@ -274,28 +274,28 @@ Um registro vale em `T` se `datetime < T` **e** `minuto_utc < T` truncado ao min
 ```
 builders-day/
 ├── CLAUDE.md · README.md · .env.example · .githooks/ · docs/
-├── entregas/                         # os 4 CSVs, formato oficial exato (D-011)
-├── data/                             # fora do Git; gerado por backend/scripts/baixar_dados.py (D-010)
+├── entregas/                         # os 4 CSVs, formato oficial exato (P-9)
+├── data/                             # fora do Git; gerado por backend/scripts/baixar_dados.py (P-8)
 ├── backend/
-│   ├── requirements.txt              # fastapi, uvicorn, pydantic, numpy, anthropic, psycopg[binary], pyyaml, gtfs-realtime-bindings, protobuf, pytest (D-007)
+│   ├── requirements.txt              # fastapi, uvicorn, pydantic, numpy, anthropic, psycopg[binary], pyyaml, gtfs-realtime-bindings, protobuf, pytest (P-5)
 │   ├── app/
 │   │   ├── main.py                   # API, CORS só para o domínio do frontend, rotas
 │   │   ├── guards.py                 # auth Supabase (operador), rate limit, validação
 │   │   ├── db.py                     # acesso ao Postgres (consultas parametrizadas)
 │   │   ├── routes/                   # previsao.py, eventos.py, triagem.py, replay.py, publicacao.py, fiscalizacao.py
-│   │   ├── nucleo/                   # (D-008) dados.py, tracado.py, passagens.py, replay.py, chegadas_oficial.py (cópia do script da organização)
+│   │   ├── nucleo/                   # (P-6) dados.py, tracado.py, passagens.py, replay.py, chegadas_oficial.py (cópia do script da organização)
 │   │   ├── previsao/                 # historico.py, modelo.py, autoauditoria.py, quando_sair.py
 │   │   ├── eventos/                  # regras.py, config.yaml, impacto.py, vigias.py
 │   │   ├── triagem/                  # provedor.py, ferramentas.py, agente.py, advogado.py, guarda.py, vigias_llm.py, engenheiro.py, boletim.py
-│   │   └── publicacao/               # (D-008) gtfsrt.py
+│   │   └── publicacao/               # (P-6) gtfsrt.py
 │   ├── scripts/                      # baixar_dados.py, construir_tabelas.py, gerar_previsoes.py, validar_exemplos.py, exportar_csvs.py
 │   └── tests/                        # test_disponivel_em.py, test_previsao_exemplo.py, test_regras.py
 └── frontend/
     ├── app/
     │   ├── page.tsx                  # passageiro: linha + ponto → previsão, Ouvir, quando sair
     │   ├── operador/                 # login + CCO (fila, alerta, decisão, caos, vigias, engenheiro, boletim, fiscalização)
-    │   ├── painel/[stopId]/page.tsx  # (D-008) letreiro do ponto
-    │   └── placar/page.tsx           # (D-008) placar
+    │   ├── painel/[stopId]/page.tsx  # (P-6) letreiro do ponto
+    │   └── placar/page.tsx           # (P-6) placar
     ├── components/                   # RelogioSimulado, BotaoOuvir, CartaoAlerta, MapaAlerta...
     └── lib/api.ts                    # único lugar que chama o backend
 ```
@@ -317,7 +317,7 @@ builders-day/
   - `carregar_rede(gtfs_zip, cache="data/rede.pkl")` devolve `Rede`, com stops, `pontos_por_shape[shape] = [(n, stop_id, nome, dist_m)]` via `pontos_no_shape`, shapes, `info_shape`, `shapes_por_servico`, `servicos_por_ponto` (para as linhas alternativas), headway de sábado por shape e hora, e consórcio por servico;
   - `estado_veiculos(regs_ate_T, T, rede)` devolve `EstadoVeiculo`: servico, shape (informado ou inferido), `dist_m` monótona via `projeta(prev=…)`, afastamento, `t_ultimo`, velocidade calculada pelo avanço no traçado, `parado_desde`, `no_terminal` (dist < 300 m e parado) e os próximos pontos.
 - `passagens.py`: `passagens_ate(regs_ate_T, T, rede)` aplica `chegadas()` do script oficial **só ao que está disponível em T**, incrementalmente por veículo.
-- `replay.py`: classe `Replay`, com cenário, `T`, velocidade, `avancar()`, `registros_ate_T()`, `aplicar_caos()` e `ctx`. Os ticks são de 30 s simulados. Uma instância por sessão de operador (D-009), com no máximo 10 e expiração após 30 min parada.
+- `replay.py`: classe `Replay`, com cenário, `T`, velocidade, `avancar()`, `registros_ate_T()`, `aplicar_caos()` e `ctx`. Os ticks são de 30 s simulados. Uma instância por sessão de operador (P-7), com no máximo 10 e expiração após 30 min parada.
 
 ---
 
@@ -497,7 +497,7 @@ Todo acesso usa consulta parametrizada em `db.py`.
 - `aceitou` ou `ajustou` + `avisar` → aviso publicado (feed, tela do passageiro, painel, voz).
 - A concordância = % de `aceitou` sem ajuste, total e por tipo (meta 85%).
 
-**Exportação:** `backend/scripts/exportar_csvs.py` gera `entregas/eventos.csv` e `entregas/decisoes.csv` com **as colunas oficiais exatas** (D-011). Antes das 17h, alguém do time decide ~20 alertas reais na demo e exporta.
+**Exportação:** `backend/scripts/exportar_csvs.py` gera `entregas/eventos.csv` e `entregas/decisoes.csv` com **as colunas oficiais exatas** (P-9). Antes das 17h, alguém do time decide ~20 alertas reais na demo e exporta.
 
 ---
 
@@ -534,7 +534,7 @@ Todo acesso usa consulta parametrizada em `db.py`.
 - CORS só para `FRONTEND_ORIGIN`.
 - Os erros não mostram stack trace.
 
-**Replay público × replay do operador:** as telas públicas (passageiro, painel, placar) leem um replay público em loop, a 10×. O operador tem a própria sessão, onde o caos só afeta ele (D-009).
+**Replay público × replay do operador:** as telas públicas (passageiro, painel, placar) leem um replay público em loop, a 10×. O operador tem a própria sessão, onde o caos só afeta ele (P-7).
 
 **Modo caos:**
 - `remover_veiculo` gera buraco;
@@ -611,7 +611,7 @@ Até o núcleo ficar pronto (~12h30): a Pessoa 2 usa direto as funções do scri
 
 ## 16. Divisão (3 pessoas) e horário
 
-Branches seguindo o `gitflow.md`: `feat/<assunto>` a partir da `main` atualizada, PR com squash. Quem abriu o PR pode fazer o merge. Merge na `main` na ordem da D-005.
+Branches seguindo o `gitflow.md`: `feat/<assunto>` a partir da `main` atualizada, PR com squash. Quem abriu o PR pode fazer o merge. Merge na `main` na ordem da P-3.
 
 | | Pessoa 1 · Dados e previsão | Pessoa 2 · Detector e agentes | Pessoa 3 · Produto, replay e deploy |
 |---|---|---|---|
@@ -732,7 +732,7 @@ Trip Updates com trip_id representativo. Próximos: API ao vivo, BigQuery rj-smt
 - [ ] `entregas/eventos.csv` e `entregas/decisoes.csv` com as colunas oficiais exatas
 - [ ] README completo; credenciais de demonstração enviadas em privado
 - [ ] Nenhum segredo no repositório nem no frontend; CORS restrito
-- [ ] Decisões D-003 a D-011 registradas em `docs/decisoes.md` (as aprovadas)
+- [ ] Propostas P-1 a P-9 aprovadas registradas em `docs/decisoes.md`, cada uma com o próximo número D livre
 - [ ] Formulário enviado
 
 ---
