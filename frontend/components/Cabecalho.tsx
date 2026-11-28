@@ -1,6 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
-import logo from "../identidade/logo/horizontal-negativo.svg";
+import { Marca } from "./Marca";
 import { MenuPerfil } from "./MenuPerfil";
 
 const foco = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amarelo-sol";
@@ -12,7 +11,8 @@ export function Cabecalho() {
     <header className="sticky top-0 z-[1000] bg-azul-noite">
       <div className="mx-auto flex max-w-[1040px] items-center gap-4 px-4 py-3">
         <Link href="/" className={foco}>
-          <Image src={logo} alt="No Ponto, página inicial" height={36} priority />
+          <span className="sr-only">No Ponto, página inicial</span>
+          <span aria-hidden="true"><Marca /></span>
         </Link>
         <MenuPerfil />
       </div>

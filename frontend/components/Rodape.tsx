@@ -1,5 +1,4 @@
-import Image from "next/image";
-import logo from "../identidade/logo/horizontal-negativo.svg";
+import { Marca } from "./Marca";
 
 // Rodapé com a identidade: fundo azul-noite, a marca em versão negativa e a fonte dos dados (sem a onda nas bordas).
 // Sem menu de páginas: a navegação fica na bolinha do perfil, no topo.
@@ -9,7 +8,7 @@ export function Rodape() {
     <footer className="bg-azul-noite text-white">
       <div className="mx-auto grid max-w-[1040px] gap-8 px-4 py-10 sm:grid-cols-[1.5fr_1.3fr]">
         <div>
-          <Image src={logo} alt="No Ponto" height={36} className="h-9 w-auto" />
+          <span role="img" aria-label="No Ponto"><Marca tamanho="g" /></span>
           <p className="mt-4 max-w-xs text-sm text-azul-claro">Quando o ônibus chega, o que saiu do planejado e o que vale avisar. Feito pro carioca.</p>
         </div>
 
