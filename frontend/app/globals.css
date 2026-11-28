@@ -63,3 +63,13 @@ html.contraste-alto #app-raiz img, html.contraste-alto #app-raiz .leaflet-contai
 @media (prefers-reduced-motion: reduce) {
   .letreiro-linha, .letreiro-acende { animation: none; }
 }
+
+/* Linha do ônibus no topo: o ônibus anda devagar pela rua tracejada, de ponto em ponto. Sem movimento reduzido, fica parado. */
+@keyframes onibus-anda {
+  0% { left: 0; }
+  100% { left: calc(100% - 2.25rem); }
+}
+.onibus-anda { animation: onibus-anda 16s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .onibus-anda { animation: none; left: 58%; }
+}

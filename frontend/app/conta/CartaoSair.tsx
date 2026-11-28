@@ -1,5 +1,6 @@
 import { BotaoOuvir } from "@/components/BotaoOuvir";
 import { Mensagem } from "@/components/Mensagem";
+import { Letreiro } from "@/components/Letreiro";
 import { SeloLinha } from "@/components/SeloLinha";
 import type { QuandoSair } from "@/lib/api";
 
@@ -10,9 +11,9 @@ export function CartaoSair({ item }: { item: QuandoSair }) {
   return (
     <li className="overflow-hidden rounded-cartao bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 bg-azul-noite px-5 py-3 text-white">
-        <h3 className="flex flex-wrap items-center gap-2 font-semibold">
-          {item.proximo && <SeloLinha linha={item.proximo.servico} sobre="escuro" />}
-          <span>{item.nome}</span>
+        <h3 className="flex min-w-0 flex-wrap items-center gap-2 font-semibold">
+          <span className="sr-only">{item.proximo ? `Linha ${item.proximo.servico}, ` : ""}{item.nome}</span>
+          <Letreiro aria-hidden tamanho="p" className="px-3 py-1.5">{item.proximo && <span className="mr-3">{item.proximo.servico}</span>}{item.nome}</Letreiro>
           <span className="rounded-full bg-white/15 px-2 py-0.5 text-xs font-semibold">{item.hoje ? `Hoje às ${item.hora_planejada}` : "Não é dia deste trajeto"}</span>
         </h3>
         <BotaoOuvir texto={[...(item.problemas ?? []), item.frase].join(" ")} />
