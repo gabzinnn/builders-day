@@ -56,6 +56,7 @@ class Triagem(BaseModel):
     passos: list[Passo]
     problemas_guarda: list[str] = []
     revisao: Revisao | None = None
+    motivo: str = ""          # por que a IA não deu parecer (aparece para a operadora e ajuda a diagnosticar)
 
 
 # Schema da resposta final (structured outputs). Limites numéricos são conferidos depois, em código.

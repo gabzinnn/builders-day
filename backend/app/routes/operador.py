@@ -35,6 +35,7 @@ def _alerta(reg, id_evento):
         "passos": (tri or {}).get("passos", []),       # "O que o agente investigou"
         "revisao": (tri or {}).get("revisao"),         # parecer do revisor (outro modelo)
         "problemas_guarda": (tri or {}).get("problemas_guarda", []),
+        "motivo_sem_parecer": (tri or {}).get("motivo", ""),
         "decisao": dec,
     }
 
