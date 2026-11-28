@@ -2,6 +2,12 @@
 
 Toda decisão grande fica aqui, da mais nova para a mais antiga. Formato: data, decisão, motivo, quem aprovou.
 
+## D-013 · "Pergunte aos dados" vira um agente com ferramentas de leitura · 28/11/2026
+
+**Decisão:** pergunta livre no chat da /prefeitura é respondida por um agente (Claude Haiku 5.5, loop de tool use da API Anthropic em `backend/app/prefeitura/agente.py`) que pesquisa nos dados com ferramentas somente leitura e escreve a resposta em blocos do esquema da D-009. Sem SQL livre, sem dado pessoal, até 30 linhas por consulta, 6 rodadas, 120 mil tokens e ~38 s por pergunta. Números recontados no registro cru antes do selo "verificado". As 6 perguntas prontas seguem como atalho; sem chave ou com falha, volta o roteador antigo.
+**Motivo:** o Gabriel pediu um chat real que pesquisa nos dados do banco, não só um escolhedor de análise pronta. Haiku 5.5 pelo custo e pela latência (a tela espera até 60 s); dá para trocar por `MODELO_PREFEITURA_AGENTE`.
+**Aprovado por:** pedido do Gabriel na thread, 28/11/2026.
+
 ## D-011 · Frontend também como site estático no Render · 28/11/2026
 
 **Problema:** a Vercel bloqueou deploys por 24 h (limite de 100 por dia no plano grátis); o site publicado parou antes do Bora, da conta e do planejador novo.
