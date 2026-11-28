@@ -2,7 +2,7 @@
 import { Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Lugar } from "@/lib/geocodificar";
-import { buscarAvisos, buscarChegadas, buscarLinhas, buscarSentidos, type Aviso, type Chegada, type Modo, type Ponto, type Sentido, type Sugestao } from "@/lib/api";
+import { buscarPontosProximos, buscarAvisos, buscarChegadas, buscarLinhas, buscarSentidos, type Aviso, type Chegada, type Modo, type Ponto, type Sentido, type Sugestao } from "@/lib/api";
 import { pontoMaisPerto, textoDistancia, type Posicao } from "@/lib/geo";
 import { Atualizado } from "@/components/Atualizado";
 import { Botao } from "@/components/Botao";
@@ -44,6 +44,7 @@ export function PorLinha({ modo, agora, origem: deOnde, destino: paraOnde }: { m
   const [avisos, setAvisos] = useState<{ chave: string; lista: Aviso[] }>();
   const [origem, setOrigem] = useState<string | undefined>(deOnde?.nome);   // endereço escolhido (vazio quando é a localização do aparelho)
   const alvo = useRef<Partial<Sugestao> & { servico: string } | null>(null);
+  const pedidoPerto = useRef(0);   // só a resposta do último pedido de "ponto mais perto pela rua" vale
   const voceRef = useRef<Posicao | undefined>(deOnde && { lat: deOnde.lat, lng: deOnde.lng });
   const sugerida = useRef(false);   // já abriu numa linha que leva ao destino: a sugestão genérica do backend não passa por cima
   const mexeu = useRef(false);      // a pessoa já escolheu a linha: a sugestão automática não troca mais
@@ -53,10 +54,22 @@ export function PorLinha({ modo, agora, origem: deOnde, destino: paraOnde }: { m
   const falha = (e: { mensagem?: string }) => setErro(e.mensagem ?? "Algo deu errado. Tenta de novo daqui a pouco.");
 
   // Ponto mais perto da pessoa dentro de um sentido; guarda a distância para mostrar na tela.
-  function escolherPerto(s: Sentido | undefined): string | undefined {
+  // Na hora usa a linha reta; logo em seguida o servidor responde com a distância ANDANDO pelas ruas e o ponto é corrigido
+  // (em linha reta, a Urca fica "perto" do Flamengo, do outro lado da água).
+  function escolherPerto(s: Sentido | undefined, linha: string): string | undefined {
     if (!s || !voceRef.current) return undefined;
     const achado = pontoMaisPerto(s.pontos, voceRef.current);
     setPerto(achado && { nome: achado.ponto.nome, metros: achado.metros });
+    const vez = ++pedidoPerto.current;
+    buscarPontosProximos(voceRef.current, 5000, 20, linha).then((lista) => {
+      if (vez !== pedidoPerto.current) return;   // a pessoa já mudou de linha, sentido ou lugar
+      const pelaRua = lista.find((x) => s.pontos.some((q) => q.stop_id === x.stop_id));
+      const ponto = pelaRua && s.pontos.find((q) => q.stop_id === pelaRua.stop_id);
+      if (!pelaRua || !ponto) return;
+      setStopId(ponto.stop_id);
+      setPerto({ nome: ponto.nome, metros: pelaRua.metros });
+      setConsulta((c) => (c && c.sentido.shape_id === s.shape_id && c.ponto.stop_id !== ponto.stop_id ? { ...c, ponto } : c));
+    }).catch(() => {});
     return achado?.ponto.stop_id;
   }
 
@@ -94,7 +107,7 @@ export function PorLinha({ modo, agora, origem: deOnde, destino: paraOnde }: { m
       // Linha sugerida para o destino: embarca no ponto da rota calculada; nos outros casos, no ponto mais perto da pessoa.
       const daSugestao = pedido && sugerida.current ? pedidoNoSentido : undefined;
       if (daSugestao) setPerto(undefined);
-      const escolhidoStop = daSugestao ?? escolherPerto(escolhido) ?? pedidoNoSentido ?? escolhido?.pontos[0]?.stop_id ?? "";
+      const escolhidoStop = daSugestao ?? escolherPerto(escolhido, servico) ?? pedidoNoSentido ?? escolhido?.pontos[0]?.stop_id ?? "";
       setStopId(escolhidoStop);
       const p = escolhido?.pontos.find((x) => x.stop_id === escolhidoStop);
       if (buscarAoCarregar.current && pedido && escolhido && p) { setConsulta({ servico, sentido: escolhido, ponto: p }); buscarAoCarregar.current = false; }
@@ -155,7 +168,7 @@ export function PorLinha({ modo, agora, origem: deOnde, destino: paraOnde }: { m
     setOrigem(endereco);
     voceRef.current = p;
     setVoce(p);
-    const id = escolherPerto(sentido);
+    const id = escolherPerto(sentido, servico);
     if (id) setStopId(id);
     else setAvisoLocal("Esta linha ainda não tem as coordenadas dos pontos. Escolha o ponto na lista.");
   }
@@ -217,7 +230,7 @@ export function PorLinha({ modo, agora, origem: deOnde, destino: paraOnde }: { m
           {sentidos.length > 0 && <SeletorSentido sentidos={sentidos} shape={shape} onEscolher={(s) => {
             setShape(s);
             const novo = sentidos.find((x) => x.shape_id === s);
-            setStopId(escolherPerto(novo) ?? novo?.pontos[0]?.stop_id ?? "");
+            setStopId(escolherPerto(novo, servico) ?? novo?.pontos[0]?.stop_id ?? "");
           }} />}
         </div>
         <label className="min-w-0 sm:col-span-2">
