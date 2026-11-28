@@ -69,11 +69,12 @@ Detalhes em [docs/estrutura-de-pastas.md](docs/estrutura-de-pastas.md).
 | [docs/decisoes.md](docs/decisoes.md) | Registro das decisões grandes (stack, arquitetura) |
 | [docs/desafio/](docs/desafio/README.md) | Contexto completo do problema e das regras do evento |
 
-## As três regras de ouro do processo
+## As quatro regras de ouro do processo
 
 1. **Decisão grande de arquitetura passa pelo Gabriel antes.** (stack, banco, nuvem, novo serviço, nova dependência pesada, mudança no formato dos dados)
 2. **Regra nova é registrada** no `.md` certo, no mesmo commit que a introduz.
 3. **Mudar uma regra que já existe exige perguntar ao Gabriel antes.** Não edite a regra por conta própria, nem "só um pouquinho".
+4. **Memória da IA é compartilhada pelos docs.** Tudo o que o Claude de qualquer pessoa salvar na memória do projeto também vai para o `.md` certo em `docs/`, no mesmo PR. O que só está na memória de uma máquina não existe para o resto do time.
 
 Mais detalhes em [docs/processo.md](docs/processo.md).
 
