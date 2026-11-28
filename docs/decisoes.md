@@ -2,6 +2,13 @@
 
 Toda decisão grande fica aqui, da mais nova para a mais antiga. Formato: data, decisão, motivo, quem aprovou.
 
+## D-008 · Frontend também como site estático no Render · 28/11/2026
+
+**Problema:** a Vercel bloqueou deploys por 24 h (limite de 100 por dia no plano grátis); o site publicado parou antes do Bora, da conta e do planejador novo.
+**Decisão:** exportar o Next.js como site estático (`output: "export"`) e publicar `frontend/out/` no Render (Static Site, não dorme). A Vercel segue ligada. Passos em [deploy-render.md](deploy-render.md).
+**Consequência:** sem rotas de servidor no Next (API routes, middleware, Server Actions); tudo de servidor fica no backend. Saíram `cacheComponents` e `partialPrefetching`, que não funcionam com export.
+**Aprovado por:** Gabriel, 28/11/2026.
+
 ## D-007 · Planejador de rotas por rodadas, com espera pela frequência · 28/11/2026
 
 **Problema:** `GET /previsao/rotas` só montava uma rota se já houvesse, agora, um ônibus visível chegando a cada ponto de embarque. Em viagem longa (Barra → Zona Sul, ~1 h) o ônibus da segunda perna muitas vezes ainda nem saiu, e a rota sumia. Barra Shopping → Flamengo voltava vazio.
