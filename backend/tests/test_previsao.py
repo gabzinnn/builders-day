@@ -69,3 +69,45 @@ def test_ao_vivo_limpa_e_deduz_tracado():
     assert abs(p.preve("V1", "P2", M + 70) - (M + 40 + 60 + 120)) < 2
     vivo.ingere(M + 60, [reg("V1", M + 70, 500)])                         # parado: mantém o traçado de antes
     assert p.gps["V1"][-1][3] == "S1" and len(p.gps["V1"]) == 3
+
+
+def _pb(campos):
+    """Codifica uma mensagem protobuf mínima: [(número, valor)] com int, float (32 bits), str/bytes ou submensagem (lista)."""
+    import struct
+    def var(n):
+        out = b""
+        while True:
+            b = n & 0x7F; n >>= 7
+            if n: out += bytes([b | 0x80])
+            else: return out + bytes([b])
+    out = b""
+    for num, v in campos:
+        if isinstance(v, list): v = _pb(v)
+        if isinstance(v, str): v = v.encode()
+        if isinstance(v, bytes): out += var(num << 3 | 2) + var(len(v)) + v
+        elif isinstance(v, float): out += var(num << 3 | 5) + struct.pack("<f", v)
+        else: out += var(num << 3) + var(v)
+    return out
+
+
+def test_ao_vivo_pelo_gtfs_realtime():
+    """Duas fotos do vehicle-positions: route_id vira a linha, trip_id que o modelo não conhece não atrapalha,
+    o traçado sai da posição andando para a frente e a previsão funciona como no replay."""
+    from app.previsao import gtfsrt
+    from app.previsao.aovivo import AoVivo
+    p = Previsor({"shapes": {"S1": gtfs["S1"][0]}, "pontos": {"S1": pts}, "perfis": treina(gtfs, chegadas),
+                  "catalogo": {"nomes": {}, "linhas": {"L1": {"S1": "Fim"}}}})
+    vivo, tradutor = AoVivo(p), gtfsrt.Tradutor()
+    tradutor.linha["OL1"] = "L1"; tradutor.shape["T9"] = "shape-novo-que-o-modelo-nao-tem"
+    lon_v = lambda m: -43.2 + m / 102500
+    def foto(seg, metros):
+        veic = [(1, [(5, "OL1"), (1, "T9")]), (2, [(1, -22.9), (2, lon_v(metros)), (5, 8.0)]), (5, seg), (8, [(1, "V1"), (2, "A1")])]
+        return _pb([(1, [(1, "2.0"), (3, seg + 20)]), (2, [(1, "e1"), (4, veic)]), (2, [(1, "alerta"), (5, [(1, 1)])])])
+    M = 1_800_000_000 // 60 * 60
+    feito, lista = gtfsrt.veiculos(foto(M + 10, 400))
+    assert feito == M + 30 and lista[0]["id_veiculo"] == "V1" and lista[0]["route_id"] == "OL1" and len(lista) == 1
+    assert abs(lista[0]["latitude"] + 22.9) < 1e-5
+    vivo.ingere(M, [tradutor.registro(v) for v in lista])
+    vivo.ingere(M + 60, [tradutor.registro(v) for v in gtfsrt.veiculos(foto(M + 40, 500))[1]])
+    assert p.servico["V1"] == "L1" and p.gps["V1"][-1][3] == "S1"
+    assert abs(p.preve("V1", "P2", M + 70) - (M + 40 + 60 + 120)) < 2

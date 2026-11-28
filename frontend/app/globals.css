@@ -29,9 +29,13 @@ body {
   color: var(--azul-noite);
 }
 
-:focus-visible {
-  outline: 2px solid var(--azul-noite);
-  outline-offset: 2px;
+/* Foco padrão. Fica na camada base para que as classes focus-visible:outline-* do Tailwind (camada utilities) possam trocar a cor,
+   por exemplo para amarelo sobre fundo azul-noite; fora de camada, esta regra ganhava de todas elas. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--azul-noite);
+    outline-offset: 2px;
+  }
 }
 
 /* Acessibilidade: o que o leitor está falando agora fica marcado na tela. */

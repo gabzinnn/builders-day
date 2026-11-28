@@ -19,7 +19,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="pt-BR" className={`${publicSans.variable} ${plexMono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans text-base">
         {/* O alto contraste inverte só este bloco; o botão de acessibilidade fica de fora, para não rolar junto nem inverter. */}
-        <div id="app-raiz" className="flex min-h-full flex-1 flex-col pb-20">
+        <div id="app-raiz" className="flex min-h-full flex-1 flex-col">
           <AvisoPreview />
           <Cabecalho />
           <main className="mx-auto w-full max-w-[1040px] flex-1 px-4 py-8">{children}</main>

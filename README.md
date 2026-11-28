@@ -22,7 +22,7 @@ O No Ponto prevê quando cada ônibus chega, detecta o que saiu do planejado, us
 
 ## Como testar (para o jurado)
 
-> **Use o modo Replay** (botão no topo da tela). Ele roda sobre os dados oficiais do desafio com **horário simulado visível**. O modo Ao vivo usa a API de GPS da SMTR, que às vezes fica fora do ar; nesse caso, use o Replay.
+> **Use o modo Replay** (botão no topo da tela). Ele roda sobre os dados oficiais do desafio com **horário simulado visível**. O modo Ao vivo usa o GTFS-Realtime da SMTR (posições dos ônibus, atualizadas a cada 30 s); se o feed cair, a tela abre no Replay com aviso.
 
 **1. Passageiro (sem login), cerca de 1 minuto**
 1. Abra https://no-ponto-wine.vercel.app e toque em **Replay**.
@@ -113,7 +113,7 @@ Os eventos provocados pelo modo caos são demonstração e ficam fora dos CSVs.
 ## O que veio pronto
 
 - **Dados:** GPS, GTFS, exemplos, casos e scripts oficiais do desafio (SMTR, Prefeitura do Rio de Janeiro). A geometria de `scripts/chegadas_observadas.py` foi copiada para `backend/app/previsao/modelo.py`, para usar a mesma régua do gabarito.
-- **Ao vivo:** API de GPS da SMTR (`its.mobilidade.rio`).
+- **Ao vivo:** GTFS-Realtime `vehicle-positions` da SMTR (`dados.mobilidade.rio`), consultado a cada 30 s (D-010).
 - **Bibliotecas:** FastAPI, Uvicorn, NumPy, Pydantic, SDK `anthropic` · Next.js, React, Tailwind, axios, lucide-react, Leaflet e react-leaflet, `@supabase/supabase-js`.
 - **Serviços:** Supabase (Auth e Postgres), mapa base da CARTO e busca de endereço no OpenStreetMap (Nominatim).
 - **Modelos:** Claude Sonnet 5.5 e Claude Haiku 5.5 (Anthropic).
