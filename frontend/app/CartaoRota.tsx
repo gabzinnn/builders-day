@@ -27,13 +27,18 @@ export function CartaoRota({ rota, minutosAteEmbarque, vitorias, selecionada, av
   return (
     <Ticket as="li" destaque={selecionada}
       topo={
-        <div className="grid gap-4 sm:grid-cols-[9rem_1fr] sm:gap-8">
+        <div className="grid gap-4 sm:grid-cols-[minmax(9rem,auto)_1fr] sm:gap-8">
           <div>
             <p className="text-sm text-cinza-texto">{minutosAteEmbarque < 1 ? "O ônibus está chegando" : "Ônibus no ponto em"}</p>
             <p className={`font-mono text-5xl font-bold tabular-nums leading-none ${urgente && !selecionada ? "text-vermelho-carioca" : "text-azul-noite"}`}>
               {minutosAteEmbarque < 1 ? "já" : <>{Math.round(minutosAteEmbarque)}<span className="ml-1 text-xl font-medium text-cinza-texto">min</span></>}
             </p>
-            <p className="mt-2 text-sm text-cinza-texto">chega às <b className="font-mono text-azul-noite">{horaRio(chegaDestino)}</b><br />{Math.round(rota.minutos_total)} min no total · {textoDistancia(rota.caminhada_m)} a pé (~{minutosAPe(rota.caminhada_m)} min)</p>
+            {/* Uma informação por linha, sem quebrar no meio ("710 / m a pé"); a coluna cresce até o texto caber. */}
+            <p className="mt-2 grid text-sm text-cinza-texto [&>span]:whitespace-nowrap">
+              <span>chega às <b className="font-mono text-azul-noite">{horaRio(chegaDestino)}</b></span>
+              <span>{Math.round(rota.minutos_total)} min no total</span>
+              <span>{textoDistancia(rota.caminhada_m)} a pé (~{minutosAPe(rota.caminhada_m)} min)</span>
+            </p>
           </div>
           <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">

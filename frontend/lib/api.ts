@@ -1,5 +1,6 @@
 import axios from "axios";
 import { agoraExemplo, alertasExemplo, casoCaosExemplo, ocorrenciaExemplo, contaExemplo, PREVIEW } from "./preview";
+import { tratarNaoAutorizado } from "./sessao";
 import { supabase } from "./supabase";
 import type { Alerta, CasoCaos, Concordancia, Decisao, PreferenciasBora, RespostaBora, TurnoBora } from "./tipos";
 
@@ -15,7 +16,10 @@ api.interceptors.request.use(async (config) => {
 
 api.interceptors.response.use(
   (resposta) => resposta,
-  (erro) => {
+  async (erro) => {
+    // 401: renova a sessão e repete o pedido uma vez; se não der, lib/sessao.ts manda para o login da área.
+    const repetida = await tratarNaoAutorizado(erro, api);
+    if (repetida) return repetida;
     const status = erro.response?.status;
     const detalhe = erro.response?.data?.detail; // o backend responde em português e explica o que fazer
     erro.status = status;

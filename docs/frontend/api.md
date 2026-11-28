@@ -35,8 +35,8 @@ api.interceptors.response.use(
   (erro) => {
     const status = erro.response?.status;
     if (status === 401) {
-      erro.mensagem = "Sua sessão acabou. Entre de novo.";
-      window.location.href = "/operador/login";
+      // No código real: tratarNaoAutorizado() (lib/sessao.ts) renova a sessão, repete o pedido e, se falhar, vai ao login da área.
+      erro.mensagem = "Sua sessão expirou. Entre de novo.";
     } else if (status === 403) erro.mensagem = "Você não tem permissão para isso.";
     else if (status === 429) erro.mensagem = "Muitas consultas. Tente de novo em instantes.";
     else erro.mensagem = "Não foi possível falar com o servidor. Tente de novo.";
