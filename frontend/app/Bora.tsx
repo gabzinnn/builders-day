@@ -102,7 +102,7 @@ export function Bora({ modo, agora }: { modo: Modo; agora: number | undefined })
         )}
         {temSintese() && (
           <label className="flex min-h-10 items-center gap-3 text-sm font-medium">
-            <input type="checkbox" checked={lerEmVoz} onChange={(e) => { setLerEmVoz(e.target.checked); if (!e.target.checked) { pararDeFalar(); setFalando(false); } }} className="size-5 accent-azul-rio" />
+            <input type="checkbox" checked={lerEmVoz} onChange={(e) => { setLerEmVoz(e.target.checked); if (!e.target.checked) { pararDeFalar(); setFalando(false); } }} className="size-6 shrink-0 accent-azul-rio" />
             Ler as respostas em voz alta
           </label>
         )}

@@ -11,7 +11,7 @@ export function AvisosDaOperacao({ servico, avisos }: { servico: string; avisos:
       <h2 id="titulo-avisos" className="font-semibold">Aviso da operação para a linha {servico}</h2>
       <ul className="grid gap-3">
         {avisos.map((a) => (
-          <li key={a.id_evento} className="rounded-cartao border-l-4 border-amarelo-sol bg-atencao-fundo p-4">
+          <li key={a.id_evento} className="border-l-4 border-amarelo-sol bg-atencao-fundo p-4">
             <EtiquetaStatus status={statusDoTipo(a.tipo as TipoEvento)} />
             <p className="mt-2 text-lg font-medium text-azul-noite">{a.texto}</p>
             <p className="mt-1 text-sm text-atencao">

@@ -32,7 +32,7 @@ export function PainelLogin({ selo, area, titulo, descricao, itens, children }: 
   );
 }
 
-const campo = "block min-h-12 w-full rounded-p border bg-white py-2 pl-11 text-base text-azul-noite placeholder:text-cinza-texto/70 focus-visible:border-azul-rio";
+const campo = "block min-h-12 w-full rounded-p border bg-white py-2 pl-11 text-base text-azul-noite focus-visible:border-azul-rio";
 
 type Icone = typeof Mail;
 type PropsCampo = InputHTMLAttributes<HTMLInputElement> & { rotulo: string; Icone: Icone; erro?: string; dica?: string; depois?: ReactNode };

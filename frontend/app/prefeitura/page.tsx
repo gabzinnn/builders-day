@@ -63,7 +63,7 @@ export default function Prefeitura() {
               {ABAS.map((a) => (
                 <li key={a.id}>
                   <button type="button" aria-current={aba === a.id ? "page" : undefined} onClick={() => setAba(a.id)}
-                    className={`min-h-10 rounded-t-p border-b-2 px-3 text-sm ${aba === a.id ? "border-azul-rio font-semibold text-azul-rio" : "border-transparent text-cinza-texto hover:text-azul-noite"}`}>
+                    className={`min-h-10 border-b-2 px-3 text-sm ${aba === a.id ? "border-azul-rio font-semibold text-azul-rio" : "border-transparent text-cinza-texto hover:text-azul-noite"}`}>
                     {a.nome}
                   </button>
                 </li>

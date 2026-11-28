@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { Letreiro } from "./Letreiro";
 
 // O topo de cada tela é um letreiro de ônibus: fundo azul-noite, o texto em amarelo-sol na fonte de dados, com a trama
@@ -22,14 +22,18 @@ export function CabecalhoDaTela({ selo, titulo, descricao, children, letreiro }:
   }, [frases.length]);
   const frase = frases[i % frases.length];
 
-  // Inclinação 3D da placa com o ponteiro (mouse ou caneta). Desligada com movimento reduzido ou toque.
-  const [inclina, setInclina] = useState({ x: 0, y: 0 });
+  // Inclinação 3D da placa com o ponteiro (mouse ou caneta). Escreve o ângulo direto no estilo, num quadro de animação,
+  // sem re-renderizar o topo. Desligada com movimento reduzido ou toque.
+  const placa = useRef<HTMLDivElement>(null);
+  const quadro = useRef(0);
   function inclinar(e: React.PointerEvent<HTMLDivElement>) {
     if (e.pointerType === "touch" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const r = e.currentTarget.getBoundingClientRect();
     const px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
-    setInclina({ x: Math.round(-py * 14 * 10) / 10, y: Math.round(px * 10 * 10) / 10 });
+    cancelAnimationFrame(quadro.current);
+    quadro.current = requestAnimationFrame(() => { if (placa.current) placa.current.style.transform = `rotateX(${(-py * 14).toFixed(1)}deg) rotateY(${(px * 10).toFixed(1)}deg)`; });
   }
+  function soltar() { cancelAnimationFrame(quadro.current); if (placa.current) placa.current.style.transform = ""; }
 
 
   return (
@@ -48,9 +52,9 @@ export function CabecalhoDaTela({ selo, titulo, descricao, children, letreiro }:
         {selo && <p className="letreiro-acende flex items-center gap-2 text-sm font-medium text-azul-claro [&_svg]:text-amarelo-sol">{selo}</p>}
         <h1 className="sr-only">{titulo}</h1>
         {/* Placa 3D: inclina com o ponteiro (perspectiva) e cada letra vira como plaquinha de painel de horários. */}
-        <div className="mt-3 [perspective:1000px]" onPointerMove={inclinar} onPointerLeave={() => setInclina({ x: 0, y: 0 })}>
+        <div className="mt-3 [perspective:1000px]" onPointerMove={inclinar} onPointerLeave={soltar}>
           <div className="rounded-cartao shadow-[0_28px_50px_-18px_color-mix(in_srgb,black_70%,transparent)] transition-transform duration-300 ease-out [transform-style:preserve-3d]"
-            style={{ transform: `rotateX(${inclina.x}deg) rotateY(${inclina.y}deg)` }}>
+            ref={placa}>
             <Letreiro aria-hidden tamanho="g" className="min-h-[5.5rem] rounded-cartao px-5 py-4 sm:min-h-32 sm:px-7">
               <p key={i} className="[perspective:600px]">
                 {frase.split(" ").map((palavra, w, todas) => {

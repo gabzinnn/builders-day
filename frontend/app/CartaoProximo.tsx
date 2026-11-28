@@ -29,7 +29,7 @@ export function CartaoProximo({ servico, destino, ponto, proximos, fala }: {
             <div className="grid gap-4 sm:grid-cols-[auto_1fr] sm:items-end sm:gap-10">
               <div>
                 <p className={`inline-flex items-center gap-2 text-sm font-semibold ${primeiro.minutos <= 3 ? "text-vermelho-carioca" : "text-no-horario"}`}>
-                  <span aria-hidden="true" className={`size-2 rounded-full ${primeiro.minutos <= 3 ? "animate-pulse bg-vermelho-carioca motion-reduce:animate-none" : "bg-no-horario"}`} />{frase(primeiro.minutos)}
+                  <span aria-hidden="true" className={`size-2 rounded-full ${primeiro.minutos <= 3 ? "bg-vermelho-carioca" : "bg-no-horario"}`} />{frase(primeiro.minutos)}
                 </p>
                 <p className="mt-1 font-mono text-7xl font-bold tabular-nums leading-none text-azul-noite sm:text-8xl">
                   {primeiro.minutos < 1 ? "já" : <>{Math.round(primeiro.minutos)}<span className="ml-2 text-2xl font-medium text-cinza-texto">min</span></>}
