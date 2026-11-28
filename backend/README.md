@@ -53,7 +53,8 @@ No serviço: **Root Directory** `/backend`, variáveis `DATA_DIR=dados` e `FRONT
 
 A API roda o detector (`app/eventos/`) a cada 30 s do replay e manda cada evento com confiança ≥ 0,6 para o agente de triagem (`app/triagem/`), em segundo plano. Tudo fica em `DATA_DIR/registro/*.jsonl` (`app/registro.py`; trocar por Supabase muda só essa classe).
 
-- `GET /eventos` (operador): fila de alertas já triados, com o parecer da IA e os passos que o agente seguiu.
+- Depois da triagem (Claude Sonnet 5.5), um **revisor com outro modelo** (Claude Haiku 5.5, `app/triagem/revisor.py`) tenta derrubar a recomendação com as mesmas ferramentas. Discordância com força ≥ 0,6 põe o alerta como `precisa_olho_humano`. Modelos trocáveis por `MODELO_TRIAGEM` e `MODELO_REVISOR`.
+- `GET /eventos` (operador): fila de alertas já triados, com o parecer da IA, o parecer do revisor e os passos que cada agente seguiu.
 - `POST /triagem/{id_evento}` (operador) `{"decisao_humana": "aceitou|rejeitou|ajustou", "texto_final": "..."}`: registra a decisão. O operador vem do login.
 - Rotas do operador exigem `Authorization: Bearer <token do Supabase>`. Sem `SUPABASE_URL` e `SUPABASE_ANON_KEY`, respondem 503.
 - Sem `ANTHROPIC_API_KEY`, os alertas chegam como "triagem indisponível" e o operador decide sozinho.

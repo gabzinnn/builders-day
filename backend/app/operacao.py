@@ -12,6 +12,7 @@ import time
 from app.eventos.passagens import Passagens
 from app.eventos.regras import Detector, iso
 from app.triagem.agente import triar
+from app.triagem import revisor
 from app.triagem.fontes import FontesReplay
 
 TICK_S = 30
@@ -65,7 +66,11 @@ class Operacao:
         from app.triagem.modelos import Evento
         T = self.replay.agora()
         fontes = FontesReplay(self.prev, self.det, self.reg, T, self.trava)
-        resultado = triar(Evento(**self.reg.eventos[id_evento]), fontes, avaliado_em=iso(T))
+        evento = Evento(**self.reg.eventos[id_evento])
+        resultado = triar(evento, fontes, avaliado_em=iso(T))
+        if resultado.parecer is not None:   # outro modelo tenta derrubar a recomendação
+            resultado.revisao = revisor.revisar(evento, resultado.parecer, fontes)
+            revisor.aplicar(resultado.parecer, resultado.revisao)
         self.reg.salvar_triagem(resultado.model_dump())
 
     def iniciar(self):

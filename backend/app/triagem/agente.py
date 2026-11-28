@@ -90,28 +90,14 @@ def triar(evento: Evento, fontes: ferramentas.Fontes, avaliado_em: str | None = 
     while True:
         try:
             cliente = cliente or _cliente()
-            resposta = _chamar(cliente, mensagens, sem_ferramentas=len(passos) >= MAX_FERRAMENTAS)
+            resposta = ferramentas.investigar(lambda msgs, sem: _chamar(cliente, msgs, sem), mensagens, fontes,
+                                              passos, saidas, MAX_FERRAMENTAS)
         except anthropic.AnthropicError as e:   # sem chave, fora do ar, limite: o humano decide sem parecer
-            print("triagem indisponível:", repr(e))   # vai para a fila sem parecer; o humano decide
+            print("triagem indisponível:", repr(e))
+            return encerrar("indisponivel")
+        if resposta is None:
             return encerrar("indisponivel")
         modelo_usado = resposta.model
-        if resposta.stop_reason in ("refusal", "max_tokens"):
-            return encerrar("indisponivel")
-        mensagens.append({"role": "assistant", "content": resposta.content})
-
-        chamadas = [b for b in resposta.content if b.type == "tool_use"]
-        if chamadas:
-            resultados = []
-            for c in chamadas:
-                saida = ferramentas.executar(fontes, c.name, c.input)
-                saidas.append(saida)
-                passos.append(Passo(ordem=len(passos) + 1, ferramenta=c.name, entrada=c.input,
-                                    resumo_saida=ferramentas.resumir(saida), erro="erro" in saida))
-                resultados.append({"type": "tool_result", "tool_use_id": c.id,
-                                   "content": json.dumps(saida, ensure_ascii=False), "is_error": "erro" in saida})
-            mensagens.append({"role": "user", "content": resultados})
-            continue
-
         parecer = _ler_parecer(resposta)
         if parecer is None:
             return encerrar("indisponivel")
