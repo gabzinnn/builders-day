@@ -88,7 +88,7 @@ export function Chat() {
             </p>
             <BlocosAdmin blocos={r.blocos} onExportar={() => exportarBoletim().catch(() => setErro("Não deu para exportar o boletim agora."))} />
             {r.consultas.length > 0 && (
-              <details className="rounded-cartao bg-white shadow-sm p-4 text-sm">
+              <details className="border-l-2 border-azul-rio/30 py-1 pl-4 text-sm">
                 <summary className="cursor-pointer font-semibold">Como cheguei nisso ({r.consultas.length} {r.consultas.length === 1 ? "consulta" : "consultas"})</summary>
                 <ol className="mt-2 grid gap-2">
                   {r.consultas.map((c, i) => (

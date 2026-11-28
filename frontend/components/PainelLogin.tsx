@@ -1,32 +1,33 @@
 "use client";
 
 import { Check, Eye, EyeOff, Lock, Mail } from "lucide-react";
-import Image from "next/image";
 import { useId, useState, type InputHTMLAttributes, type ReactNode } from "react";
-import simbolo from "../identidade/logo/simbolo-negativo.svg";
+import { Letreiro } from "./Letreiro";
+import { Ticket } from "./Ticket";
 
-// Moldura das telas de login (operador e agenda do passageiro): à esquerda a marca e o que a pessoa ganha ao entrar,
-// à direita o formulário. No celular, a faixa azul fica em cima.
-export function PainelLogin({ selo, titulo, descricao, itens, children }: {
-  selo: ReactNode; titulo: string; descricao: string; itens: string[]; children: ReactNode;
+// Moldura das telas de login (operador e Minha rotina), sem caixa: à esquerda, direto na página, o título e o que a
+// pessoa ganha ao entrar; à direita, o formulário como cartão de embarque (Ticket), com o nome da área no letreiro.
+export function PainelLogin({ selo, area, titulo, descricao, itens, children }: {
+  selo: ReactNode; area: string; titulo: string; descricao: string; itens: string[]; children: ReactNode;
 }) {
   return (
-    <section aria-labelledby="titulo-login" className="mx-auto grid w-full max-w-4xl overflow-hidden rounded-cartao bg-white shadow-sm md:grid-cols-[1fr_1.1fr]">
-      <div className="relative overflow-hidden bg-gradient-to-br from-azul-noite to-azul-rio p-6 pb-12 text-white sm:p-10 sm:pb-16">
-        <Image src={simbolo} alt="" aria-hidden="true" className="pointer-events-none absolute -right-6 -top-4 w-32 opacity-20 sm:w-44" />
-        <p className="relative inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">{selo}</p>
-        <h1 id="titulo-login" className="relative mt-4 text-3xl font-semibold leading-tight">{titulo}</h1>
-        <p className="relative mt-2 max-w-sm text-azul-claro">{descricao}</p>
-        <ul className="relative mt-6 grid gap-3 text-sm">
+    <section aria-labelledby="titulo-login" className="mx-auto grid w-full max-w-5xl items-start gap-10 py-4 md:grid-cols-[1fr_1.05fr] md:gap-14 md:py-10">
+      <div className="surge">
+        <p className="flex items-center gap-2 text-sm font-semibold text-azul-rio [&_svg]:!text-azul-rio">{selo}</p>
+        <h1 id="titulo-login" className="mt-3 text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">{titulo}</h1>
+        <p className="mt-4 max-w-md text-lg text-cinza-texto">{descricao}</p>
+        <ul className="mt-8 grid gap-4">
           {itens.map((i) => (
             <li key={i} className="flex items-start gap-3">
-              <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-amarelo-sol text-azul-noite"><Check size={14} strokeWidth={2} /></span>
+              <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-amarelo-sol text-azul-noite"><Check size={15} strokeWidth={2.25} /></span>
               <span className="pt-0.5">{i}</span>
             </li>
           ))}
         </ul>
       </div>
-      <div className="p-6 sm:p-10">{children}</div>
+      <Ticket
+        topo={<Letreiro aria-hidden tamanho="p" className="justify-center px-4 py-3">{area}</Letreiro>}
+        rodape={children} />
     </section>
   );
 }

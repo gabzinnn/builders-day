@@ -34,7 +34,7 @@ export function PainelCaos({ ativos, semReplay, onProvocar }: { ativos: CasoCaos
   }
 
   return (
-    <section aria-labelledby="titulo-caos" className="rounded-cartao bg-white shadow-sm p-5 sm:p-6">
+    <section aria-labelledby="titulo-caos" className="border-l-4 border-amarelo-sol py-2 pl-5">
       <h2 id="titulo-caos" className="flex items-center gap-2 text-lg font-semibold">
         <FlaskConical size={20} strokeWidth={1.5} aria-hidden="true" /> Modo caos
       </h2>
