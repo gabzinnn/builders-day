@@ -255,7 +255,8 @@ def conversar(mensagem: str, historico: list[dict], preferencias: dict, fontes: 
     base = {"opcoes": [], "rotas": [], "blocos": [], "passos": passos, "modelo": MODELO_BORA, "pergunta_de_volta": False}
     if cliente is None and llm.motivo_indisponivel():
         print("bora indisponível:", llm.motivo_indisponivel())
-        return base | {"situacao": "indisponivel", "resposta": "O Bora está fora do ar agora. Use a busca de rotas da tela."}
+        return base | {"situacao": "indisponivel", "motivo": llm.motivo_indisponivel(),
+                       "resposta": "O Bora está fora do ar agora. Use a busca de rotas da tela."}
     if not _pode_chamar():
         return base | {"situacao": "limite", "resposta": "Muita gente usando o Bora agora. Tente de novo em alguns minutos."}
     contexto = {"preferencias": preferencias, "localizacao_liberada": fontes.posicao is not None, "agora": iso(fontes.T)}
@@ -271,9 +272,13 @@ def conversar(mensagem: str, historico: list[dict], preferencias: dict, fontes: 
             cliente = cliente or llm.cliente(timeout=30.0)
             resposta = ferramentas.investigar(chamar, mensagens, fontes, passos, saidas, MAX_FERRAMENTAS, NOMES)
         except anthropic.AnthropicError as e:
-            print("bora indisponível:", repr(e)); resposta = None
+            print("bora indisponível:", repr(e))
+            # O motivo vai na resposta (sem a chave, que nunca aparece no erro): é o que permite diagnosticar no ar.
+            return base | {"situacao": "indisponivel", "motivo": f"{type(e).__name__}: {str(e)[:200]}",
+                           "resposta": "Não consegui responder agora. Tente de novo."}
         if resposta is None:
-            return base | {"situacao": "indisponivel", "resposta": "Não consegui responder agora. Tente de novo."}
+            return base | {"situacao": "indisponivel", "motivo": "o modelo recusou ou a resposta passou do tamanho",
+                           "resposta": "Não consegui responder agora. Tente de novo."}
         try: dados = json.loads(next(b.text for b in resposta.content if b.type == "text"))
         except (StopIteration, json.JSONDecodeError):
             return base | {"situacao": "indisponivel", "resposta": "Não consegui responder agora. Tente de novo."}

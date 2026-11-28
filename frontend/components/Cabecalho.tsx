@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import logo from "../identidade/logo/horizontal-cor.svg";
-import calcadao from "../identidade/elementos/calcadao.svg";
 import { MenuPerfil } from "./MenuPerfil";
 
 const foco = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azul-noite";
@@ -17,7 +16,6 @@ export function Cabecalho() {
         </Link>
         <MenuPerfil />
       </div>
-      <div aria-hidden="true" className="h-6 bg-repeat-x" style={{ backgroundImage: `url(${calcadao.src})` }} />
     </header>
   );
 }

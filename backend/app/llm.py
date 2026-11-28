@@ -1,4 +1,4 @@
-"""Provedor de IA (D-012): Claude ou Gemini, escolhido por variável de ambiente.
+"""Provedor de IA (D-014): Claude ou Gemini, escolhido por variável de ambiente.
 
 Todo lugar que chama um modelo de linguagem (triagem, revisor, Bora, Pergunte aos dados) pede o cliente aqui:
 
