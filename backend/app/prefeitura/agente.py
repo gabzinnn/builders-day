@@ -387,14 +387,20 @@ def perguntar(pergunta: str, d: Dados, cliente=None) -> dict | None:
         for u in usos:
             if u.name == "responder":
                 try:
-                    blocos = montar_blocos(r, (u.input or {}).get("blocos") or [])
-                    final = {"conclusao": str(u.input.get("conclusao") or "")[:1200], "blocos": blocos,
-                             "sugestoes": [str(s)[:200] for s in (u.input.get("sugestoes") or [])][:2]}
+                    entrada = u.input if isinstance(u.input, dict) else {}
+                    brutos = entrada.get("blocos") or []
+                    if isinstance(brutos, dict): brutos = [brutos]
+                    if not isinstance(brutos, list): raise ValueError("blocos tem de ser uma lista")
+                    sug = entrada.get("sugestoes") or []
+                    if not isinstance(sug, list): sug = [sug]
+                    blocos = montar_blocos(r, brutos)
+                    final = {"conclusao": str(entrada.get("conclusao") or "")[:1200], "blocos": blocos,
+                             "sugestoes": [str(s)[:200] for s in sug][:2]}
                     resultados.append({"type": "tool_result", "tool_use_id": u.id, "content": "ok"})
-                except (ValidationError, TypeError, ValueError) as e:
+                except Exception as e:
                     resultados.append({"type": "tool_result", "tool_use_id": u.id, "is_error": True, "content": f"Blocos inválidos, corrija: {str(e)[:1500]}"})
                 continue
-            try: conteudo = json.dumps(r.executar(u.name, u.input or {}), ensure_ascii=False, default=str)[:12000]
+            try: conteudo = json.dumps(r.executar(u.name, u.input if isinstance(u.input, dict) else {}), ensure_ascii=False, default=str)[:12000]
             except Exception as e: conteudo, erro = json.dumps({"erro": repr(e)[:200]}), True
             else: erro = False
             resultados.append({"type": "tool_result", "tool_use_id": u.id, "content": conteudo, **({"is_error": True} if erro else {})})

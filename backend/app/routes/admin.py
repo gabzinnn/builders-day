@@ -84,4 +84,11 @@ def perguntas_prontas(quem: str = Depends(exigir_admin)):
 @router.post("/chat")
 def chat(request: Request, corpo: Pergunta, quem: str = Depends(exigir_admin)):
     """Pergunte aos dados: resposta em blocos validados (nunca HTML), números verificados e gravada para auditoria."""
-    return responder(corpo.pergunta, _dados(request), _auditoria(request), quem=quem).model_dump()
+    d = _dados(request)
+    try:
+        return responder(corpo.pergunta, d, _auditoria(request), quem=quem).model_dump()
+    except Exception as e:   # nunca 500 no chat: responde sem IA e diz o motivo
+        print("prefeitura: /admin/chat falhou, respondendo sem IA:", type(e).__name__, str(e)[:200])
+        r = responder(corpo.pergunta, d, None, quem=quem, usar_modelo=False)
+        r.conclusao = "A IA teve um problema agora; respondi sem ela. " + r.conclusao
+        return r.model_dump()
