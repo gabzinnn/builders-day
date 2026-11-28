@@ -1,9 +1,10 @@
 "use client";
 
-import { MessageCircle, Mic, MicOff, Send, Square } from "lucide-react";
+import { Mic, MicOff, Send, Square } from "lucide-react";
 import { Girando } from "@/components/Girando";
 import { useEffect, useRef, useState } from "react";
 import { Botao } from "@/components/Botao";
+import { OnibusBora } from "@/components/OnibusBora";
 import { Mensagem } from "@/components/Mensagem";
 import { SeloLinha } from "@/components/SeloLinha";
 import { type Modo, perguntarAoBora } from "@/lib/api";
@@ -91,7 +92,7 @@ export function Bora({ modo, agora }: { modo: Modo; agora: number | undefined })
   return (
     <section aria-labelledby="titulo-bora" className="grid gap-3">
       <div className="flex items-center gap-3">
-        <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-azul-rio text-white"><MessageCircle size={22} strokeWidth={1.5} /></span>
+        <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-full bg-amarelo-sol shadow-sm ring-4 ring-white"><OnibusBora className="h-7 w-10" /></span>
         <div>
           <h2 id="titulo-bora" className="text-2xl font-semibold">Bora, me leva</h2>
           <p className="text-sm text-cinza-texto">Converse como num chat. O Bora pergunta o que faltar, acha as linhas e confere os minutos.</p>
