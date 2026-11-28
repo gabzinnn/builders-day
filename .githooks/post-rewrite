@@ -1,0 +1,4 @@
+#!/bin/sh
+# Roda depois de `git pull --rebase`. Reaproveita o post-merge.
+[ "$1" = "rebase" ] && exec "$(dirname "$0")/post-merge"
+exit 0

@@ -1,0 +1,25 @@
+# Dados grandes (baixe do repositório do evento, não versione)
+data/
+
+# Segredos: NUNCA commitar
+.env
+.env.*
+!.env.example
+
+# Dependências e builds
+node_modules/
+.next/
+dist/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Sistema e editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Resumo local do último pull (gerado por .githooks/post-merge)
+.memoria-pull.md

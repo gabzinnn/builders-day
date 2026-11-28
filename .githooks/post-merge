@@ -1,0 +1,25 @@
+#!/bin/sh
+# Roda depois de `git pull` (merge ou fast-forward).
+# Gera .memoria-pull.md com o que entrou, para o Claude atualizar a memória do projeto.
+# Ver docs/gitflow.md, seção "Memória do projeto depois do pull".
+old=$(git rev-parse -q --verify ORIG_HEAD) || exit 0
+new=$(git rev-parse HEAD)
+[ "$old" = "$new" ] && exit 0
+out="$(git rev-parse --show-toplevel)/.memoria-pull.md"
+{
+  echo "# O que entrou no último pull"
+  echo
+  echo "De \`$(git rev-parse --short "$old")\` para \`$(git rev-parse --short "$new")\`, em $(date '+%d/%m %H:%M')."
+  echo
+  echo "## Commits"
+  git log --no-merges --cherry-pick --right-only --format='- %s (%an)' "$old...$new"
+  echo
+  echo "## Regras e decisões alteradas (.md)"
+  git diff --name-only "$old" "$new" -- '*.md' | sed 's/^/- /'
+  echo
+  echo "## Arquivos alterados"
+  echo '```'
+  git diff --stat=100 "$old" "$new" | tail -n 40
+  echo '```'
+} > "$out"
+echo "Memória: resumo do pull salvo em .memoria-pull.md. Peça ao Claude para atualizar a memória do projeto."
