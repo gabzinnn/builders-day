@@ -1,5 +1,5 @@
 import axios from "axios";
-import { alertasExemplo, casoCaosExemplo, PREVIEW } from "./preview";
+import { agoraExemplo, alertasExemplo, casoCaosExemplo, contaExemplo, PREVIEW } from "./preview";
 import { supabase } from "./supabase";
 import type { Alerta, CasoCaos, Concordancia, Decisao, PreferenciasBora, RespostaBora, TurnoBora } from "./tipos";
 
@@ -21,7 +21,7 @@ api.interceptors.response.use(
     erro.status = status;
     if (status === 401) erro.mensagem = "Sua sessão expirou. Entre de novo.";
     else if (status === 403) erro.mensagem = "Esta conta não tem acesso de operador.";
-    else if (status === 429) erro.mensagem = "Muitas consultas. Tente de novo em instantes.";
+    else if (status === 429) erro.mensagem = typeof detalhe === "string" ? detalhe : "Muitas consultas. Tente de novo em instantes.";
     else if (status === 404 || status === 409 || status === 503) erro.mensagem = typeof detalhe === "string" ? detalhe : "Não foi possível fazer isso agora.";
     else erro.mensagem = "Não foi possível falar com o servidor. Tente de novo.";
     console.error(erro);
@@ -147,31 +147,47 @@ export async function buscarConcordancia(): Promise<Concordancia> {
 // Conta do passageiro (opcional): rotina e "quando sair". Exige login (Supabase Auth) e consentimento antes de guardar dados.
 export type Lugar = { stop_id: string; nome: string };
 export type Dia = "seg" | "ter" | "qua" | "qui" | "sex" | "sab" | "dom";
-export type Rotina = { nome: string; origem: Lugar; destino: Lugar; linha: string | null; dias: Dia[]; hora: string; minutos_ate_o_ponto: number; avisar?: boolean };
+export type Rotina = {
+  nome: string; origem: Lugar; destino: Lugar; linha: string | null; dias: Dia[]; hora: string; minutos_ate_o_ponto: number;
+  avisar?: boolean; avisos_min?: number[];   // aviso por e-mail: "saia em 5 min", "saia em 3 min" (app/agenda.py no backend)
+};
 export type Conta = { consentido_em: string; preferencias: Partial<PreferenciasBora>; rotinas: Rotina[]; atualizado_em: string };
 export type QuandoSair = {
-  nome: string; hoje: boolean; hora_planejada: string; origem: string; frase: string; sair_em_min?: number;
+  nome: string; hoje: boolean; hora_planejada: string; origem: string; frase: string; sair_em_min?: number | null; sair_as?: string;
   proximo: { servico: string; chega_em_min: number; chegada: string } | null; depois?: { servico: string; chega_em_min: number }[];
 };
 
 // null = a conta existe no login, mas ainda não deu o consentimento (o backend responde 404).
 export async function buscarConta(): Promise<Conta | null> {
+  if (PREVIEW) return contaExemplo.consentido_em ? contaExemplo : null;
   try { return (await api.get<Conta>("/conta")).data; }
   catch (e) { if ((e as { status?: number }).status === 404) return null; throw e; }
 }
 
 export async function consentir() {
+  if (PREVIEW) { contaExemplo.consentido_em = new Date().toISOString(); return contaExemplo; }
   return (await api.post<Conta>("/conta/consentimento", { aceito: true })).data;
 }
 
 export async function salvarRotinas(rotinas: Rotina[]) {
+  if (PREVIEW) { contaExemplo.rotinas = rotinas; return { ...contaExemplo }; }
   return (await api.put<Conta>("/conta/rotinas", { rotinas })).data;
 }
 
-export async function buscarQuandoSair(modo: Modo) {
-  return (await api.get<{ modo: Modo; agora: string; hoje: Dia; rotinas: QuandoSair[] }>("/conta/agora", { params: { modo } })).data;
+export type Agora = { modo: Modo; agora: string; hoje: Dia; avisos_por_email?: boolean; rotinas: QuandoSair[] };
+
+export async function buscarQuandoSair(modo: Modo): Promise<Agora> {
+  if (PREVIEW) return agoraExemplo(contaExemplo.rotinas, modo);
+  return (await api.get<Agora>("/conta/agora", { params: { modo } })).data;
+}
+
+// Manda agora, para o e-mail do login, o aviso que o trajeto mandaria (no máximo 3 a cada 10 min).
+export async function testarAviso(indice: number, modo: Modo): Promise<{ enviado: boolean; frase: string }> {
+  if (PREVIEW) return { enviado: true, frase: "Exemplo: a 371 chega em 9 minutos. Saia em 3 minutos." };
+  return (await api.post<{ enviado: boolean; frase: string }>(`/conta/rotinas/${indice}/teste`, null, { params: { modo } })).data;
 }
 
 export async function apagarConta() {
+  if (PREVIEW) { contaExemplo.consentido_em = ""; contaExemplo.rotinas = []; return; }
   await api.delete("/conta");
 }

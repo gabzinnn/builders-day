@@ -2,6 +2,7 @@
 
 import { RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Botao } from "./Botao";
 
 // "Atualizado agora / há 20 s / há 3 min" (relógio real, não o simulado) e o botão para atualizar na hora.
 function haQuanto(ms: number): { texto: string; velho: boolean } {
@@ -24,11 +25,10 @@ export function Atualizado({ quando, carregando = false, onAtualizar }: { quando
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
       {texto && <p className={velho ? "font-medium text-atencao" : "text-cinza-texto"}>Atualizado {texto}</p>}
-      <button type="button" onClick={onAtualizar} disabled={carregando}
-        className="inline-flex min-h-10 items-center gap-2 rounded-p border border-linha bg-white px-3 py-2 font-medium text-azul-noite hover:bg-nevoa disabled:opacity-60">
+      <Botao onClick={onAtualizar} disabled={carregando}>
         <RefreshCw size={16} strokeWidth={1.5} aria-hidden="true" className={carregando ? "animate-spin motion-reduce:animate-none" : ""} />
         {carregando ? "Atualizando…" : "Atualizar"}
-      </button>
+      </Botao>
       <span role="status" className="sr-only">{carregando ? "Atualizando…" : quando !== undefined ? "Atualizado." : ""}</span>
     </div>
   );

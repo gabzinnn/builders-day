@@ -1,6 +1,7 @@
 "use client";
 
 import { IconeEvento } from "@/components/IconeEvento";
+import { Botao } from "@/components/Botao";
 import type { Posicao } from "@/lib/geo";
 
 // A localização só é pedida quando a pessoa toca no botão e nunca sai do navegador: não vai para o servidor.
@@ -20,9 +21,9 @@ export function BotaoLocalizacao({ onPosicao, aviso, onAviso, dica = "A gente ac
   }
   return (
     <div className="sm:col-span-2">
-      <button type="button" onClick={pedir} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-p bg-amarelo-sol px-4 py-2 font-semibold text-azul-noite hover:brightness-95 sm:w-auto">
+      <Botao variante="destaque" tamanho="m" onClick={pedir} className="w-full sm:w-auto">
         <IconeEvento nome="ponto" className="size-5 text-azul-noite" /> Usar minha localização
-      </button>
+      </Botao>
       <p className="mt-1 text-xs text-cinza-texto" aria-live="polite">{aviso ?? dica}</p>
     </div>
   );

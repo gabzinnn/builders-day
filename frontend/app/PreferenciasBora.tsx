@@ -2,6 +2,8 @@
 
 import { SlidersHorizontal, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { Botao } from "@/components/Botao";
+import { Segmentado } from "@/components/Segmentado";
 import { lerLinhas } from "@/lib/bora";
 import type { PreferenciasBora } from "@/lib/tipos";
 
@@ -38,18 +40,14 @@ export function PreferenciasDoBora({ prefs, onMudar, onApagar }: { prefs: Prefer
         </label>
         <fieldset>
           <legend className="text-sm font-medium">O que importa mais</legend>
-          <div role="radiogroup" aria-label="O que importa mais" className="mt-1 grid gap-2 sm:grid-cols-2">
-            {([["mais_rapido", "Chegar mais rápido"], ["menos_caminhada", "Caminhar menos"]] as const).map(([valor, nome]) => (
-              <button key={valor} type="button" role="radio" aria-checked={prefs.prioridade === valor} onClick={() => onMudar({ ...prefs, prioridade: valor })}
-                className={`min-h-11 rounded-p border px-3 py-2 text-sm font-medium ${prefs.prioridade === valor ? "border-azul-rio bg-azul-claro font-semibold text-azul-noite" : "border-linha bg-white text-azul-noite hover:bg-nevoa"}`}>
-                {nome}
-              </button>
-            ))}
+          <div className="mt-1">
+            <Segmentado rotulo="O que importa mais" valor={prefs.prioridade} onMudar={(prioridade) => onMudar({ ...prefs, prioridade })}
+              opcoes={[{ id: "mais_rapido", nome: "Chegar mais rápido" }, { id: "menos_caminhada", nome: "Caminhar menos" }] as const} />
           </div>
         </fieldset>
-        <button type="button" onClick={onApagar} className="inline-flex min-h-11 items-center justify-center gap-2 justify-self-start rounded-p border border-linha bg-white px-4 py-2 text-sm font-medium text-critico hover:bg-nevoa">
+        <Botao variante="perigo" onClick={onApagar} className="justify-self-start">
           <Trash2 size={16} strokeWidth={1.5} aria-hidden="true" /> Apagar meus dados
-        </button>
+        </Botao>
         <p className="text-xs text-cinza-texto">Isso apaga as preferências guardadas neste aparelho, a conversa na tela e a localização, se você tiver tocado em usá-la.</p>
       </div>
     </details>

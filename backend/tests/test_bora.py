@@ -104,3 +104,36 @@ def test_rota_repetida_nao_recalcula(monkeypatch):
     segunda = f.rotas_diretas("P1", "P2")
     assert len(chamadas) == 1 and segunda["rotas"] == primeira["rotas"] and "observacao" in segunda
     assert len(f.rotas_encontradas) == 1
+
+
+# --- blocos visuais ---
+from app import bora_blocos
+
+ROTA = {"servico": "371", "destino": "Centro", "minutos_total": 30.0, "caminhada_m": 240,
+        "embarque": {"stop_id": "P1", "nome": "Praça Seca", "lat": -22.896, "lng": -43.352, "metros": 120},
+        "desembarque": {"stop_id": "P2", "nome": "Tiradentes", "lat": -22.906, "lng": -43.182, "metros": 120},
+        "onibus": [{"minutos_ate_embarque": 4.0, "minutos_no_onibus": 22.0}], "trecho": [[-22.89, -43.35], [-22.90, -43.18]],
+        "_de": (-22.897, -43.353), "_para": (-22.907, -43.183)}
+ROTA2 = dict(ROTA, servico="383", minutos_total=41.0, caminhada_m=500, onibus=[{"minutos_ate_embarque": 9.0, "minutos_no_onibus": 28.0}])
+
+
+def test_blocos_tem_numeros_dos_dados_e_descartam_o_inventado():
+    f = NS(rotas_encontradas=[ROTA, ROTA2], linhas_consultadas={}, p=NS(catalogo={"nomes": {}}), T=0)
+    blocos = bora_blocos.montar([{"tipo": "rota", "servico": "371", "stop_id": "", "metrica": ""},
+                                 {"tipo": "rota", "servico": "999", "stop_id": "", "metrica": ""},       # não veio de ferramenta
+                                 {"tipo": "comparacao", "servico": "", "stop_id": "", "metrica": "minutos_total"},
+                                 {"tipo": "proximos", "servico": "", "stop_id": "X", "metrica": ""}], f)   # ponto desconhecido
+    assert [b["tipo"] for b in blocos] == ["rota", "comparacao"]
+    rota, comp = blocos
+    assert [e["modo"] for e in rota["linha_do_tempo"]] == ["a_pe", "espera", "onibus", "a_pe"]
+    assert rota["linha_do_tempo"][2]["minutos"] == 22.0 and all(a["estimativa"] for a in rota["a_pe"])
+    assert "_de" not in rota["rota"]
+    assert [(i["rotulo"], i["valor"]) for i in comp["itens"]] == [("371", 30.0), ("383", 41.0)]
+
+
+def test_rota_com_troca_tem_as_duas_linhas_no_diagrama():
+    perna = lambda s, a, b: {"servico": s, "embarque": {"nome": a}, "desembarque": {"nome": b}, "onibus": [{"minutos_ate_embarque": 3.0, "minutos_no_onibus": 20.0}]}
+    troca = dict(ROTA, servico="371 + 638", pernas=[perna("371", "Praça Seca", "Nazareth"), perna("638", "Nazareth", "Saens Peña")],
+                 troca={"metros": 60, "espera_min": 2.0})
+    modos = [(e["modo"], e.get("servico")) for e in bora_blocos.linha_do_tempo(troca)]
+    assert modos == [("a_pe", None), ("espera", None), ("onibus", "371"), ("a_pe", None), ("espera", None), ("onibus", "638"), ("a_pe", None)]

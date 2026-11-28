@@ -5,6 +5,9 @@ import { buscarAvisos, buscarRotas, type Aviso, type Modo, type Rota } from "@/l
 import type { Lugar } from "@/lib/geocodificar";
 import { CRITERIOS, minutosAte, ordenar, vitorias, type Criterio } from "@/lib/rotas";
 import { Atualizado } from "@/components/Atualizado";
+import { Botao } from "@/components/Botao";
+import { Mensagem } from "@/components/Mensagem";
+import { Segmentado } from "@/components/Segmentado";
 import { CartaoRota } from "./CartaoRota";
 import { MapaRotasCarregavel } from "./MapaRotasCarregavel";
 
@@ -50,7 +53,7 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
 
   const mapa = lista.find((r) => r.shape_id === escolhida) ?? lista[0];
 
-  if (erro && !rotas) return <p role="alert" className="rounded-cartao bg-critico-fundo p-4 text-critico">{erro}</p>;
+  if (erro && !rotas) return <Mensagem tom="erro">{erro}</Mensagem>;
   if (!rotas) {
     return (
       <div className="animate-pulse rounded-cartao border border-linha bg-white p-5 motion-reduce:animate-none" aria-live="polite">
@@ -64,7 +67,7 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
       <div className="rounded-cartao border border-dashed border-azul-ceu bg-white p-6 text-center">
         <p className="text-lg font-semibold">Não achei ônibus a caminho entre esses dois lugares agora</p>
         <p className="mt-1 text-cinza-texto">Pode ser que as linhas não se encontrem, ou que ainda não haja ônibus no ar por perto. Tente outro destino ou veja os ônibus por linha.</p>
-        <button type="button" onClick={onPorLinha} className="mt-4 min-h-12 rounded-p bg-azul-rio px-5 py-2 font-semibold text-white hover:bg-azul-noite">Ver os ônibus por linha</button>
+        <Botao variante="principal" tamanho="m" className="mt-4" onClick={onPorLinha}>Ver os ônibus por linha</Botao>
       </div>
     );
   }
@@ -76,14 +79,7 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
         <Atualizado quando={atualizadoEm} carregando={carregando} onAtualizar={() => setTick((t) => t + 1)} />
       </div>
       <p className="text-sm text-cinza-texto">Rotas diretas e com uma troca de ônibus. O horário vem do GPS do ônibus a caminho; quando ele ainda não aparece, da frequência da linha (marcado como estimado).</p>
-      <div role="radiogroup" aria-label="Ordenar as rotas" className="mt-3 inline-flex flex-wrap rounded-p border border-linha bg-white p-0.5 text-sm">
-        {CRITERIOS.map((c) => (
-          <button key={c.id} type="button" role="radio" aria-checked={criterio === c.id} onClick={() => setCriterio(c.id)}
-            className={`min-h-10 rounded-p px-3 ${criterio === c.id ? "bg-azul-claro font-semibold text-azul-noite" : "text-cinza-texto hover:text-azul-noite"}`}>
-            {c.nome}
-          </button>
-        ))}
-      </div>
+      <div className="mt-3"><Segmentado rotulo="Ordenar as rotas" opcoes={CRITERIOS} valor={criterio} onMudar={setCriterio} /></div>
 
       {mapa && (
         <div className="mt-4 overflow-hidden rounded-cartao border border-linha bg-white">

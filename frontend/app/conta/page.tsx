@@ -1,234 +1,216 @@
 "use client";
 
-import { Clock, LogOut, Plus, Trash2 } from "lucide-react";
-import Link from "next/link";
+import type { Session } from "@supabase/supabase-js";
+import { CalendarClock, LogOut, Mail, Pencil, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { BotaoOuvir } from "@/components/BotaoOuvir";
-import { apagarConta, buscarConta, buscarQuandoSair, buscarSentidos, consentir, salvarRotinas, type Conta, type Dia, type Modo, type QuandoSair, type Rotina, type Sentido } from "@/lib/api";
+import { useCallback, useEffect, useState } from "react";
+import { Atualizado } from "@/components/Atualizado";
+import { Botao } from "@/components/Botao";
+import { CabecalhoDaTela, Destaque } from "@/components/CabecalhoDaTela";
+import { Mensagem } from "@/components/Mensagem";
+import { RelogioSimulado } from "@/components/RelogioSimulado";
+import { Segmentado } from "@/components/Segmentado";
+import { SeloLinha } from "@/components/SeloLinha";
+import { apagarConta, buscarConta, buscarQuandoSair, consentir, salvarRotinas, testarAviso, type Agora, type Conta, type Modo, type Rotina } from "@/lib/api";
+import { PREVIEW } from "@/lib/preview";
+import { useRelogioSimulado } from "@/lib/relogio";
 import { supabase } from "@/lib/supabase";
+import { cpfMascarado } from "@/lib/validar";
+import { CartaoSair } from "./CartaoSair";
+import { Consentimento } from "./Consentimento";
+import { DIAS, EditorRotina } from "./EditorRotina";
 
-const DIAS: [Dia, string][] = [["seg", "Seg"], ["ter", "Ter"], ["qua", "Qua"], ["qui", "Qui"], ["sex", "Sex"], ["sab", "Sáb"], ["dom", "Dom"]];
-const campo = "mt-1 block min-h-12 w-full rounded-p border border-linha bg-white px-3 py-2 text-azul-noite";
-const botao = "inline-flex min-h-10 items-center gap-2 rounded-p px-4 py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azul-noite";
-const msg = (e: unknown) => (e as { mensagem?: string }).mensagem ?? "Não foi possível fazer isso agora.";
+const ATUALIZA_MS = 30_000;
+const MODOS = [{ id: "aovivo", nome: "Ao vivo" }, { id: "replay", nome: "Replay" }] as const;
+const falha = (e: unknown, padrao: string) => (e as { mensagem?: string }).mensagem ?? padrao;
 
-// Minha conta (opcional): consentimento, "quando sair" de cada trajeto salvo (com voz), a rotina e apagar a conta.
-export default function MinhaConta() {
+// Minha rotina: os ônibus que a pessoa pega em cada dia, quando sair de casa e o aviso por e-mail. Conta opcional.
+export default function MinhaRotina() {
   const router = useRouter();
-  const [conta, setConta] = useState<Conta | null | undefined>(undefined);   // undefined = carregando; null = sem consentimento
-  const [modo, setModo] = useState<Modo>("replay");
-  const [agora, setAgora] = useState<QuandoSair[]>();
+  const [sessao, setSessao] = useState<Session | null | undefined>(PREVIEW || !supabase ? null : undefined);
+  const [conta, setConta] = useState<Conta | null>();
   const [erro, setErro] = useState<string>();
+  const [modo, setModo] = useState<Modo>("aovivo");
+  const [agora, setAgora] = useState<Agora>();
+  const [erroAgora, setErroAgora] = useState<string>();
+  const [atualizadoEm, setAtualizadoEm] = useState<number>();
+  const [carregando, setCarregando] = useState(false);
+  const [editando, setEditando] = useState<number | "nova" | null>(null);
+  const [teste, setTeste] = useState<{ i: number; tom: "sucesso" | "erro"; texto: string }>();
+  const [testando, setTestando] = useState<number>();
+  const [confirmarApagar, setConfirmarApagar] = useState(false);
+  const relogio = useRelogioSimulado(agora?.agora);
+  const logado = PREVIEW || !!sessao;
 
-  const semLogin = !supabase;
   useEffect(() => {
-    if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => {
-      if (!data.session) return router.replace("/conta/entrar");
-      buscarConta().then(setConta).catch((e) => setErro(msg(e)));
-    });
+    if (PREVIEW || !supabase) return;
+    supabase.auth.getSession().then(({ data }) => { if (!data.session) router.replace("/conta/entrar"); else setSessao(data.session); });
   }, [router]);
 
-  const temRotinas = Boolean(conta?.rotinas.length);
+  useEffect(() => {
+    if (!logado) return;
+    buscarConta().then((c) => { setConta(c); setErro(undefined); }).catch((e) => setErro(falha(e, "Não deu para abrir a sua agenda agora.")));
+  }, [logado, sessao?.user.id]);
+
+  const carregarAgora = useCallback(() => {
+    return buscarQuandoSair(modo).then((a) => { setAgora(a); setErroAgora(undefined); setAtualizadoEm(Date.now()); })
+      .catch((e) => setErroAgora(falha(e, "Não deu para calcular agora.")))
+      .finally(() => setCarregando(false));
+  }, [modo]);
+
+  const temRotinas = !!conta?.rotinas.length;
   useEffect(() => {
     if (!temRotinas) return;
-    let ativo = true;
-    const atualizar = () => buscarQuandoSair(modo).then((r) => ativo && setAgora(r.rotinas)).catch((e) => ativo && setErro(msg(e)));
-    void atualizar();
-    const id = setInterval(atualizar, 30_000);   // o desafio pede atualização a cada ~30 s
-    return () => { ativo = false; clearInterval(id); };
-  }, [temRotinas, modo, conta]);
+    carregarAgora();
+    const id = setInterval(carregarAgora, ATUALIZA_MS);
+    return () => clearInterval(id);
+  }, [temRotinas, carregarAgora, conta]);
 
   async function salvar(rotinas: Rotina[]) {
-    setErro(undefined);
-    try { setConta(await salvarRotinas(rotinas)); } catch (e) { setErro(msg(e)); }
+    const nova = await salvarRotinas(rotinas);
+    setConta({ ...nova, rotinas: [...nova.rotinas] });
+    setEditando(null); setTeste(undefined);
   }
 
-  async function apagar() {
-    if (!confirm("Apagar a sua conta e todos os trajetos salvos? Não dá para desfazer.")) return;
-    try { await apagarConta(); await supabase?.auth.signOut(); router.push("/"); } catch (e) { setErro(msg(e)); }
+  async function testar(i: number) {
+    setTestando(i); setTeste(undefined);
+    try {
+      const r = await testarAviso(i, modo);
+      setTeste({ i, tom: "sucesso", texto: `E-mail de teste enviado para ${sessao?.user.email ?? "o seu e-mail"}. ${r.frase}` });
+    } catch (e) {
+      setTeste({ i, tom: "erro", texto: falha(e, "Não deu para enviar o e-mail agora.") });
+    } finally {
+      setTestando(undefined);
+    }
   }
 
   async function sair() { await supabase?.auth.signOut(); router.push("/"); }
 
-  if (semLogin) return <p role="alert" className="rounded-cartao bg-critico-fundo p-4 text-critico">As contas ainda não estão configuradas neste ambiente.</p>;
-  if (conta === undefined && !erro) return <p className="text-cinza-texto">Carregando a sua conta…</p>;
-
-  return (
-    <section className="mx-auto grid max-w-2xl gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Minha rotina</h1>
-          <p className="mt-1 text-cinza-texto">Salve os trajetos do dia a dia e veja a hora de sair de casa para pegar o ônibus.</p>
-        </div>
-        <button type="button" onClick={sair} className={`${botao} border border-linha bg-white text-sm hover:bg-nevoa`}><LogOut size={16} strokeWidth={1.5} aria-hidden="true" /> Sair</button>
-      </div>
-      {erro && <p role="alert" className="rounded-cartao bg-critico-fundo p-4 text-critico">{erro}</p>}
-
-      {conta === null && <Consentimento onAceitar={() => consentir().then(setConta).catch((e) => setErro(msg(e)))} />}
-
-      {conta && (
-        <>
-          <div className="rounded-cartao border border-linha bg-white p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="flex items-center gap-2 text-lg font-semibold"><Clock size={18} strokeWidth={1.5} aria-hidden="true" /> Quando sair</h2>
-              <div role="group" aria-label="Fonte dos dados" className="flex gap-1 rounded-p bg-nevoa p-1 text-sm">
-                {(["replay", "aovivo"] as Modo[]).map((m) => (
-                  <button key={m} type="button" aria-pressed={modo === m} onClick={() => setModo(m)} className={`min-h-9 rounded-p px-3 ${modo === m ? "bg-white font-medium shadow-sm" : "text-cinza-texto"}`}>
-                    {m === "replay" ? "Replay (horário simulado)" : "Ao vivo"}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div aria-live="polite" className="mt-3 grid gap-3">
-              {conta.rotinas.length === 0 && <p className="text-cinza-texto">Você ainda não salvou nenhum trajeto. Adicione o primeiro abaixo.</p>}
-              {temRotinas && agora?.map((r) => (
-                <div key={r.nome} className="rounded-cartao border border-linha p-4">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <p className="font-semibold">{r.nome}{!r.hoje && <span className="ml-2 text-sm font-normal text-cinza-texto">(não é dia deste trajeto)</span>}</p>
-                    {r.sair_em_min !== undefined && (
-                      <p className="text-2xl font-semibold">{r.sair_em_min > 0 ? `Saia em ${r.sair_em_min} min` : r.sair_em_min === 0 ? "Saia agora" : "Perdeu este"}</p>
-                    )}
-                  </div>
-                  <p className="mt-1">{r.frase}</p>
-                  {r.depois?.length ? <p className="mt-1 text-sm text-cinza-texto">Depois: {r.depois.map((d) => `${d.servico} em ${d.chega_em_min} min`).join(", ")}.</p> : null}
-                  <div className="mt-3"><BotaoOuvir texto={r.frase} /></div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <Rotinas rotinas={conta.rotinas} onSalvar={salvar} />
-
-          <div className="rounded-cartao border border-critico/30 bg-white p-4">
-            <h2 className="font-semibold">Seus dados</h2>
-            <p className="mt-1 text-sm text-cinza-texto">
-              Guardamos só os trajetos e preferências que você salvou, desde {new Date(conta.consentido_em).toLocaleDateString("pt-BR")}.
-              Nada da sua localização. Você pode apagar tudo agora.
-            </p>
-            <button type="button" onClick={apagar} className={`${botao} mt-3 border border-critico bg-white text-critico hover:bg-critico-fundo`}>
-              <Trash2 size={16} strokeWidth={1.5} aria-hidden="true" /> Apagar minha conta
-            </button>
-          </div>
-        </>
-      )}
-      <p className="text-sm"><Link href="/" className="underline">Voltar para a tela do passageiro</Link></p>
-    </section>
-  );
-}
-
-function Consentimento({ onAceitar }: { onAceitar: () => void }) {
-  const [ok, setOk] = useState(false);
-  return (
-    <div className="rounded-cartao border border-linha bg-white p-5">
-      <h2 className="text-lg font-semibold">Antes de salvar, o que guardamos</h2>
-      <ul className="mt-2 list-disc pl-5 text-sm">
-        <li>Os trajetos que você salvar: ponto de embarque, destino, linha, dias e horário.</li>
-        <li>Suas preferências (linhas a evitar, quanto aceita andar).</li>
-        <li>Para quê: mostrar a hora de sair de casa e os ônibus desses trajetos.</li>
-        <li>Não guardamos sua localização. O e-mail fica só no serviço de login.</li>
-        <li>Você pode apagar a conta e tudo o que salvou a qualquer momento.</li>
-      </ul>
-      <label className="mt-4 flex items-start gap-2 text-sm">
-        <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} className="mt-1 size-5" />
-        Concordo que o No Ponto guarde esses dados para esse uso.
-      </label>
-      <button type="button" disabled={!ok} onClick={onAceitar} className={`${botao} mt-4 bg-azul-rio text-white hover:bg-azul-noite disabled:opacity-50`}>Concordar e continuar</button>
-    </div>
-  );
-}
-
-function Rotinas({ rotinas, onSalvar }: { rotinas: Rotina[]; onSalvar: (r: Rotina[]) => void }) {
-  const [linha, setLinha] = useState("");
-  const [sentidos, setSentidos] = useState<Sentido[]>([]);
-  const [shape, setShape] = useState("");
-  const [origem, setOrigem] = useState("");
-  const [destino, setDestino] = useState("");
-  const [nome, setNome] = useState("");
-  const [dias, setDias] = useState<Dia[]>(["seg", "ter", "qua", "qui", "sex"]);
-  const [hora, setHora] = useState("07:30");
-  const [anda, setAnda] = useState(5);
-  const [erro, setErro] = useState<string>();
-
-  async function carregarLinha() {
-    setErro(undefined); setSentidos([]); setShape(""); setOrigem(""); setDestino("");
-    try { const s = await buscarSentidos(linha.trim()); setSentidos(s); setShape(s[0]?.shape_id ?? ""); }
-    catch { setErro("Não achei essa linha. Confira o número."); }
+  async function apagarTudo() {
+    try { await apagarConta(); await sair(); }
+    catch (e) { setErro(falha(e, "Não deu para apagar a conta agora. Tente de novo.")); }
   }
 
-  const pontos = sentidos.find((s) => s.shape_id === shape)?.pontos ?? [];
-  const iOrigem = pontos.findIndex((p) => p.stop_id === origem);
-
-  function adicionar(e: React.FormEvent) {
-    e.preventDefault();
-    const o = pontos.find((p) => p.stop_id === origem), d = pontos.find((p) => p.stop_id === destino);
-    if (!nome.trim() || !o || !d || !dias.length) return setErro("Preencha o nome, a linha, os dois pontos e pelo menos um dia.");
-    if (rotinas.length >= 10) return setErro("Você pode salvar até 10 trajetos.");
-    onSalvar([...rotinas, { nome: nome.trim(), origem: { stop_id: o.stop_id, nome: o.nome }, destino: { stop_id: d.stop_id, nome: d.nome }, linha: linha.trim(), dias, hora, minutos_ate_o_ponto: anda }]);
-    setNome(""); setOrigem(""); setDestino("");
-  }
+  const rotinas = conta?.rotinas ?? [];
+  const nome = typeof sessao?.user.user_metadata?.nome === "string" ? sessao.user.user_metadata.nome : undefined;
+  const cpf = typeof sessao?.user.user_metadata?.cpf === "string" ? cpfMascarado(sessao.user.user_metadata.cpf) : "";
 
   return (
-    <div className="rounded-cartao border border-linha bg-white p-4">
-      <h2 className="text-lg font-semibold">Meus trajetos</h2>
-      <ul className="mt-2 grid gap-2">
-        {rotinas.map((r, i) => (
-          <li key={`${r.nome}-${i}`} className="flex flex-wrap items-center justify-between gap-2 rounded-p bg-nevoa p-3 text-sm">
-            <span><b>{r.nome}</b>: linha {r.linha}, de {r.origem.nome} até {r.destino.nome}, às {r.hora} ({r.dias.join(", ")})</span>
-            <button type="button" onClick={() => onSalvar(rotinas.filter((_, j) => j !== i))} className={`${botao} min-h-9 border border-linha bg-white text-sm`} aria-label={`Remover ${r.nome}`}>
-              <Trash2 size={14} strokeWidth={1.5} aria-hidden="true" /> Remover
-            </button>
-          </li>
-        ))}
-      </ul>
-      <form onSubmit={adicionar} className="mt-4 grid gap-3 border-t border-linha pt-4">
-        <h3 className="font-medium">Adicionar trajeto</h3>
-        <label className="text-sm font-medium">Nome do trajeto<input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={40} placeholder="Ex.: Ida para o trabalho" className={campo} /></label>
-        <div className="flex items-end gap-2">
-          <label className="flex-1 text-sm font-medium">Linha<input value={linha} onChange={(e) => setLinha(e.target.value)} placeholder="Ex.: 483" className={campo} /></label>
-          <button type="button" onClick={carregarLinha} disabled={!linha.trim()} className={`${botao} min-h-12 border border-azul-rio bg-white text-azul-rio disabled:opacity-50`}>Buscar pontos</button>
-        </div>
-        {sentidos.length > 1 && (
-          <label className="text-sm font-medium">Sentido
-            <select value={shape} onChange={(e) => { setShape(e.target.value); setOrigem(""); setDestino(""); }} className={campo}>
-              {sentidos.map((s) => <option key={s.shape_id} value={s.shape_id}>Rumo a {s.destino}</option>)}
-            </select>
-          </label>
-        )}
-        {pontos.length > 0 && (
+    <div className="mx-auto grid w-full max-w-3xl gap-6">
+      <CabecalhoDaTela
+        selo={<><CalendarClock size={16} strokeWidth={1.5} aria-hidden="true" /> {nome ? `Olá, ${nome.split(" ")[0]}` : "Minha rotina"}</>}
+        titulo={<>Hora de <Destaque>sair de casa</Destaque></>}
+        descricao="Anote os ônibus que você pega em cada dia. A gente diz quando sair para chegar a tempo no ponto e avisa por e-mail.">
+        {logado && temRotinas && (
           <>
-            <label className="text-sm font-medium">Onde você pega o ônibus
-              <select value={origem} onChange={(e) => { setOrigem(e.target.value); setDestino(""); }} className={campo}>
-                <option value="">Escolha o ponto</option>
-                {pontos.map((p) => <option key={p.stop_id} value={p.stop_id}>{p.nome}</option>)}
-              </select>
-            </label>
-            <label className="text-sm font-medium">Onde você desce
-              <select value={destino} onChange={(e) => setDestino(e.target.value)} disabled={iOrigem < 0} className={campo}>
-                <option value="">Escolha o ponto</option>
-                {pontos.slice(iOrigem + 1).map((p) => <option key={p.stop_id} value={p.stop_id}>{p.nome}</option>)}
-              </select>
-            </label>
+            <RelogioSimulado ms={relogio} modo={agora?.modo} />
+            <Segmentado rotulo="Fonte dos dados" opcoes={MODOS} valor={modo} onMudar={setModo} />
           </>
         )}
-        <fieldset>
-          <legend className="text-sm font-medium">Dias</legend>
-          <div className="mt-1 flex flex-wrap gap-2">
-            {DIAS.map(([d, rotulo]) => (
-              <label key={d} className={`flex min-h-10 items-center gap-1 rounded-p border px-3 text-sm ${dias.includes(d) ? "border-azul-rio bg-azul-claro" : "border-linha"}`}>
-                <input type="checkbox" checked={dias.includes(d)} onChange={(e) => setDias(e.target.checked ? [...dias, d] : dias.filter((x) => x !== d))} /> {rotulo}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <div className="grid grid-cols-2 gap-3">
-          <label className="text-sm font-medium">Horário que quer pegar<input type="time" value={hora} onChange={(e) => setHora(e.target.value)} required className={campo} /></label>
-          <label className="text-sm font-medium">Minutos até o ponto<input type="number" min={0} max={60} value={anda} onChange={(e) => setAnda(Number(e.target.value))} className={campo} /></label>
-        </div>
-        {erro && <p role="alert" className="rounded-p bg-critico-fundo p-3 text-sm text-critico">{erro}</p>}
-        <button type="submit" className={`${botao} justify-center bg-azul-rio text-white hover:bg-azul-noite`}><Plus size={16} strokeWidth={1.5} aria-hidden="true" /> Salvar trajeto</button>
-      </form>
+      </CabecalhoDaTela>
+
+      {erro && <Mensagem tom="erro">{erro}</Mensagem>}
+      {sessao === undefined && <p className="text-cinza-texto">Verificando a sua conta…</p>}
+      {sessao === null && !PREVIEW && <Mensagem tom="atencao" titulo="As contas ainda não estão ligadas neste ambiente.">O login dos passageiros não está configurado aqui.</Mensagem>}
+      {logado && conta === undefined && !erro && <p className="text-cinza-texto">Abrindo a sua agenda…</p>}
+      {logado && conta === null && <Consentimento onAceitar={async () => setConta(await consentir())} onSair={sair} />}
+
+      {logado && conta && (
+        <>
+          {agora && !agora.avisos_por_email && (
+            <Mensagem tom="atencao" titulo="O aviso por e-mail ainda não está ligado no servidor.">
+              A agenda e o &quot;saia em N minutos&quot; funcionam. Os e-mails começam assim que o envio for configurado.
+            </Mensagem>
+          )}
+          {modo === "replay" && (
+            <Mensagem tom="info" compacta>Replay: a previsão é de um sábado gravado, com horário simulado. Os e-mails de verdade só saem no ao vivo.</Mensagem>
+          )}
+
+          {temRotinas && (
+            <section aria-labelledby="titulo-agora" className="grid gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="titulo-agora" className="text-lg font-semibold">Agora</h2>
+                <Atualizado quando={atualizadoEm} carregando={carregando} onAtualizar={() => { setCarregando(true); carregarAgora(); }} />
+              </div>
+              {erroAgora && <Mensagem tom="erro" compacta>{erroAgora}</Mensagem>}
+              {!agora && !erroAgora && <p className="animate-pulse text-cinza-texto motion-reduce:animate-none">Calculando quando sair…</p>}
+              {agora && <ul className="grid gap-4" aria-live="polite">{agora.rotinas.map((r, i) => <CartaoSair key={`${r.nome}-${i}`} item={r} />)}</ul>}
+            </section>
+          )}
+
+          <section aria-labelledby="titulo-trajetos" className="grid gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="titulo-trajetos" className="text-lg font-semibold">Meus trajetos {rotinas.length > 0 && <span className="font-mono text-base text-cinza-texto">({rotinas.length} de 10)</span>}</h2>
+              {editando === null && rotinas.length < 10 && (
+                <Botao variante="principal" onClick={() => setEditando("nova")}><Plus size={16} strokeWidth={1.5} aria-hidden="true" /> Novo trajeto</Botao>
+              )}
+            </div>
+
+            {editando === "nova" && <EditorRotina modo={modo} onSalvar={(r) => salvar([...rotinas, r])} onCancelar={() => setEditando(null)} />}
+
+            {rotinas.length === 0 && editando === null && (
+              <div className="rounded-cartao border border-dashed border-azul-ceu bg-white p-6 text-center">
+                <p className="text-lg font-semibold">Sua agenda está vazia</p>
+                <p className="mt-1 text-cinza-texto">Adicione o ônibus que você pega, por exemplo: segunda a sexta, 7h30, linha 371 no ponto da sua rua.</p>
+                <Botao variante="principal" tamanho="m" className="mt-4" onClick={() => setEditando("nova")}><Plus size={18} strokeWidth={1.5} aria-hidden="true" /> Adicionar trajeto</Botao>
+              </div>
+            )}
+
+            <ul className="grid gap-3">
+              {rotinas.map((r, i) => editando === i ? (
+                <li key={i}><EditorRotina inicial={r} modo={modo} onSalvar={(nova) => salvar(rotinas.map((x, j) => (j === i ? nova : x)))} onCancelar={() => setEditando(null)} /></li>
+              ) : (
+                <li key={i} className="rounded-cartao border border-linha bg-white p-5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {r.linha && <SeloLinha linha={r.linha} />}
+                    <h3 className="font-semibold">{r.nome}</h3>
+                    <span className="font-mono text-cinza-texto">{r.hora}</span>
+                  </div>
+                  <p className="mt-2 text-sm">De <b>{r.origem.nome}</b> até <b>{r.destino.nome}</b> · {r.minutos_ate_o_ponto} min de casa até o ponto</p>
+                  <ul className="mt-2 flex flex-wrap gap-1" aria-label="Dias">
+                    {DIAS.map((d) => (
+                      <li key={d.id} className={`rounded-p px-2 py-0.5 text-xs font-semibold ${r.dias.includes(d.id) ? "bg-azul-rio text-white" : "bg-nevoa text-cinza-texto line-through"}`}>
+                        <span aria-hidden="true">{d.curto}</span><span className="sr-only">{d.nome}{r.dias.includes(d.id) ? "" : ": não"}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 flex items-center gap-2 text-sm text-cinza-texto">
+                    <Mail size={16} strokeWidth={1.5} aria-hidden="true" />
+                    {r.avisar !== false ? `Aviso por e-mail quando faltar ${(r.avisos_min ?? [5, 3]).map((m) => (m === 0 ? "a hora de sair" : `${m} min`)).join(", ")}` : "Sem aviso por e-mail"}
+                  </p>
+                  {teste?.i === i && <Mensagem tom={teste.tom} compacta className="mt-3">{teste.texto}</Mensagem>}
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Botao onClick={() => setEditando(i)} disabled={editando !== null}><Pencil size={16} strokeWidth={1.5} aria-hidden="true" /> Editar</Botao>
+                    <Botao onClick={() => testar(i)} disabled={testando !== undefined}><Mail size={16} strokeWidth={1.5} aria-hidden="true" /> {testando === i ? "Enviando…" : "Testar o e-mail agora"}</Botao>
+                    <Botao variante="perigo" onClick={() => salvar(rotinas.filter((_, j) => j !== i)).catch((e) => setErro(falha(e, "Não deu para remover agora.")))} disabled={editando !== null}>
+                      <Trash2 size={16} strokeWidth={1.5} aria-hidden="true" /> Remover
+                    </Botao>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section aria-labelledby="titulo-conta" className="rounded-cartao border border-linha bg-white p-5">
+            <h2 id="titulo-conta" className="font-semibold">Sua conta</h2>
+            <p className="mt-1 text-sm text-cinza-texto">
+              {sessao?.user.email ? <>Entrou como <b className="text-azul-noite">{nome ? `${nome} · ` : ""}{sessao.user.email}</b>{cpf && <> · CPF <span className="font-mono">{cpf}</span></>}. </> : null}
+              Guardamos só os seus trajetos e as escolhas de aviso. Apagar a conta apaga tudo, inclusive o login, sem volta.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Botao onClick={sair}><LogOut size={16} strokeWidth={1.5} aria-hidden="true" /> Sair</Botao>
+              {confirmarApagar ? (
+                <>
+                  <Botao variante="perigo" onClick={apagarTudo}><Trash2 size={16} strokeWidth={1.5} aria-hidden="true" /> Sim, apagar tudo</Botao>
+                  <Botao onClick={() => setConfirmarApagar(false)}>Cancelar</Botao>
+                </>
+              ) : (
+                <Botao variante="perigo" onClick={() => setConfirmarApagar(true)}><Trash2 size={16} strokeWidth={1.5} aria-hidden="true" /> Apagar minha conta</Botao>
+              )}
+            </div>
+          </section>
+        </>
+      )}
     </div>
   );
 }
