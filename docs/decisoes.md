@@ -8,6 +8,12 @@ Toda decisão grande fica aqui, da mais nova para a mais antiga. Formato: data, 
 **Decisão:** `EMAIL_PROVEDOR` escolhe quem envia: `resend` (padrão, nada muda) ou `brevo` (API HTTPS v3, remetente único verificado por e-mail, sem domínio). Variáveis no Railway: `EMAIL_PROVEDOR`, `BREVO_API_KEY`, `EMAIL_REMETENTE` (`Nome <email verificado>`). Mesma função `enviar_email` em `app/agenda.py`, sem dependência nova, timeout de 10 s; 401/403 viram mensagem em português (chave inválida, IP bloqueado ou remetente não verificado), nunca 500, sem a chave e com o e-mail do destinatário mascarado no log.
 **Aprovado por:** Gabriel, no projeto, 28/11/2026.
 
+## D-015 · Prefeitura e operador são papéis separados; só a Prefeitura cria operadores · 28/11/2026
+
+**Decisão:** dois papéis no `app_metadata.papel` do Supabase Auth. `prefeitura`: visão geral, relatórios e chat (`/admin/*`, guard `prefeitura`) e cadastro de operadores (`POST /admin/operadores`). `operador`: triagem e modo caos (`/operador/*`, guard `operador`), com motivo obrigatório no caos que chega ao passageiro com o atraso estimado (`app/motivo.py`). Cada área tem o seu login (`/prefeitura/login` e `/operador/login`); uma conta não entra na área da outra (403).
+**Como nasce a conta:** a da Prefeitura é marcada uma vez no Supabase (SQL: `update auth.users set raw_app_meta_data = raw_app_meta_data || '{"papel":"prefeitura"}' where email = '...'`). A de operador é criada pela Prefeitura na aba "Operadores": o backend chama a API admin do Supabase com a `SUPABASE_SERVICE_ROLE_KEY` (só no Railway), já confirmada e com `papel = "operador"`. A senha vai só ao Supabase.
+**Aprovado por:** pedido do Antonio na thread, 28/11/2026 ("só faça"); o Gabriel confirma no merge.
+
 ## D-014 · Provedor de IA trocável: Claude ou Gemini · 28/11/2026
 
 **Problema:** o crédito da API da Anthropic acabou no meio do evento; triagem, revisor, Bora e "Pergunte aos dados" ficaram sem IA.
