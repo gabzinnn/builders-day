@@ -258,7 +258,7 @@ export function PorLinha({ modo, agora, origem: deOnde, destino: paraOnde }: { m
 
       {avisosDaConsulta.length > 0 && <div className="mt-6"><AvisosDaOperacao servico={servicoR} avisos={avisosDaConsulta} /></div>}
 
-      <div className="mt-6">
+      <div id="resultado-linha" className="mt-6 scroll-mt-24">
         {consulta && <div className="mb-3 flex justify-end"><Atualizado quando={atualizadoEm} carregando={carregando} onAtualizar={() => setTick((t) => t + 1)} /></div>}
         {erro && <Mensagem tom="erro">{erro}</Mensagem>}
         {!consulta && ponto && (
@@ -278,7 +278,7 @@ export function PorLinha({ modo, agora, origem: deOnde, destino: paraOnde }: { m
       </div>
 
       {sentidoR?.trajeto && pontoR?.lat !== undefined && pontoR.lng !== undefined && (
-        <section className="surge mt-10" aria-labelledby="titulo-mapa">
+        <section className="surge mt-10 scroll-mt-24" aria-labelledby="titulo-mapa">
           <h2 id="titulo-mapa" className="text-lg font-semibold">Onde o ônibus está</h2>
           <p className="mb-3 text-sm text-cinza-texto">O mesmo que está escrito acima, no mapa: o seu ponto em azul, o ônibus em vermelho{voce ? ` e ${origem ? "o seu endereço" : "você"} em amarelo` : ""}.</p>
           <div className="overflow-hidden rounded-cartao"><MapaRotaCarregavel trajeto={sentidoR.trajeto} pontos={sentidoR.pontos} voce={voce}
