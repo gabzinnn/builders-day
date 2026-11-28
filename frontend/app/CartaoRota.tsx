@@ -20,7 +20,8 @@ export function CartaoRota({ rota, minutosAteEmbarque, vitorias, selecionada, av
   const chegaDestino = new Date(new Date((b ?? a).onibus[0].chega_destino).getTime() + defasagem).toISOString();
   const caminhaTroca = rota.troca?.metros ?? 0;
   const urgente = minutosAteEmbarque <= 3;
-  const passo = `relative pl-6 before:absolute before:left-[5px] before:top-1.5 before:size-2.5 before:rounded-full before:border-2 before:border-azul-rio ${selecionada ? "before:bg-amarelo-sol" : "before:bg-white"}`;
+  // Trajeto com paradas: a linha passa pelo centro de cada bolinha e liga uma parada à próxima (a última não tem linha para baixo).
+  const passo = `relative pl-7 before:absolute before:left-0 before:top-1 before:z-10 before:size-3.5 before:rounded-full before:border-[3px] before:border-azul-rio after:absolute after:left-[6px] after:top-3 after:-bottom-3 after:w-0.5 after:bg-azul-rio/40 last:after:hidden ${selecionada ? "before:bg-amarelo-sol" : "before:bg-white"}`;
   // Sem caixa: o tempo em número grande à esquerda, a "frente do ônibus" (letreiro) e a viagem como uma linha de pontos.
   // Entre uma opção e outra, só o tracejado da rua. A escolhida no mapa ganha a faixa amarela na lateral.
   return (
@@ -50,7 +51,7 @@ export function CartaoRota({ rota, minutosAteEmbarque, vitorias, selecionada, av
       }
       rodape={
         <>
-        <ol className="grid gap-2.5 border-l-2 border-azul-rio/30 pl-0 text-sm">
+        <ol className="grid gap-3 text-sm">
           <li className={passo}>Ande até o ponto <b>{a.embarque.nome}</b>, a {textoDistancia(a.embarque.metros)}.</li>
           <li className={passo}>Pegue a <b>{a.servico}</b>: {Math.round(primeiro.minutos_no_onibus)} min no ônibus <span className="text-cinza-texto">({primeiro.estimado ? `estimado, um a cada ~${primeiro.intervalo_min} min` : primeiro.id_veiculo})</span>{b && <>, até <b>{a.desembarque.nome}</b></>}.</li>
           {b ? (
