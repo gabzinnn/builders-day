@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { User as UsuarioSupabase } from "@supabase/supabase-js";
+import { marcarSaidaVoluntaria } from "@/lib/sessao";
 import { supabase } from "@/lib/supabase";
 
 type Pessoa = { nome: string; iniciais: string; operador: boolean } | null;
@@ -47,6 +48,7 @@ export function MenuPerfil() {
   }, [aberto]);
 
   async function sair() {
+    marcarSaidaVoluntaria();
     await supabase?.auth.signOut();
     setAberto(false);
     router.push("/");

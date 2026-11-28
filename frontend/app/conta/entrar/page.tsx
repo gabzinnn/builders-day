@@ -9,6 +9,7 @@ import { Botao } from "@/components/Botao";
 import { Mensagem } from "@/components/Mensagem";
 import { CampoEmail, CampoLogin, CampoSenha, PainelLogin } from "@/components/PainelLogin";
 import { Segmentado } from "@/components/Segmentado";
+import { AVISO_SESSAO_EXPIROU, destinoAposLogin, sessaoExpirouNaUrl } from "@/lib/sessao";
 import { supabase } from "@/lib/supabase";
 import { erroCpf, erroEmail, erroNome, erroSenha, formatarCpf, limparNome, soDigitos } from "@/lib/validar";
 
@@ -40,6 +41,7 @@ export default function EntrarConta() {
   const [erros, setErros] = useState<Erros>({});
   const [erro, setErro] = useState<string>();
   const [aviso, setAviso] = useState<string>();
+  const [expirou] = useState(sessaoExpirouNaUrl);   // veio de uma sessão vencida (?expirou=1)
   const [enviando, setEnviando] = useState(false);
 
   const conferir = (c: Campos): Erros => ({
@@ -70,7 +72,7 @@ export default function EntrarConta() {
     setEnviando(false);
     if (error) return setErro(motivo(error.message, criar));
     if (criar && !data.session) return setAviso("Conta criada. Confira o seu e-mail e clique no link de confirmação para entrar.");
-    router.push("/conta");
+    router.push(destinoAposLogin("/conta"));   // volta para a página de onde a sessão expirou (só caminho interno)
   }
 
   function trocar(novo: boolean) { setCriar(novo); setErros({}); setErro(undefined); setAviso(undefined); }
@@ -101,6 +103,7 @@ export default function EntrarConta() {
         <CampoEmail value={campos.email} onChange={(e) => mudar("email", e.target.value)} onBlur={aoSair("email")} erro={erros.email} />
         <CampoSenha nova={criar} value={campos.senha} onChange={(e) => mudar("senha", e.target.value)} onBlur={aoSair("senha")} erro={erros.senha} />
         <div aria-live="polite" className="empty:hidden">
+          {expirou && !erro && <Mensagem tom="atencao" compacta>{AVISO_SESSAO_EXPIROU}</Mensagem>}
           {erro && <Mensagem tom="erro" compacta>{erro}</Mensagem>}
           {aviso && <Mensagem tom="sucesso" compacta role="status">{aviso}</Mensagem>}
         </div>
