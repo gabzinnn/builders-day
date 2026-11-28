@@ -3,6 +3,7 @@ import datetime as dt
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from app.guards import rate_limit
 from app.previsao.modelo import iso
+from app.previsao.rotas import indice, paradas_perto, planejar
 
 router = APIRouter(prefix="/previsao", tags=["previsão"], dependencies=[Depends(rate_limit)])
 ID = dict(min_length=1, max_length=32, pattern=r"^[A-Za-z0-9_\-]+$")
@@ -65,3 +66,26 @@ def pontos_da_linha(request: Request, servico: str = Path(**ID)):
     sentidos = p.pontos_da_linha(servico)
     if not sentidos: raise HTTPException(404, "Linha não encontrada.")
     return {"servico": servico, "sentidos": sentidos}
+
+
+LAT, LNG = dict(ge=-23.2, le=-22.6), dict(ge=-43.9, le=-42.9)   # só o município do Rio e arredores
+
+
+@router.get("/pontos-proximos")
+def pontos_proximos(request: Request, lat: float = Query(**LAT), lng: float = Query(**LNG), raio: int = Query(500, ge=50, le=1500), limite: int = Query(5, ge=1, le=20)):
+    """Pontos de ônibus perto de uma posição, do mais perto para o mais longe (qualquer linha)."""
+    p, _, _ = fonte(request, None)   # pontos vêm do modelo, iguais nos dois modos
+    nomes, ix = p.catalogo["nomes"], indice(p)
+    return {"pontos": [{"stop_id": sid, "nome": nomes.get(sid, sid), "lat": ix["coords"][sid][0], "lng": ix["coords"][sid][1], "metros": round(m)}
+                       for sid, m in paradas_perto(p, lat, lng, raio, limite)]}
+
+
+@router.get("/rotas")
+def rotas(request: Request, origem_lat: float = Query(**LAT), origem_lng: float = Query(**LNG), destino_lat: float = Query(**LAT), destino_lng: float = Query(**LNG),
+          feita_em: str | None = None, limite: int = Query(8, ge=1, le=20), modo: str | None = MODO):
+    """Rotas diretas (sem baldeação) da origem ao destino, com os ônibus que estão chegando, da mais rápida para a mais lenta.
+    O tempo é porta a porta: andar até o ponto, esperar, ir no ônibus e andar até o destino."""
+    p, relogio, nome = fonte(request, modo)
+    T = instante(relogio, feita_em)
+    return {"modo": nome, "feita_em": iso(T), "fonte": "SMTR, Prefeitura do Rio de Janeiro",
+            "rotas": planejar(p, (origem_lat, origem_lng), (destino_lat, destino_lng), T, limite)}
