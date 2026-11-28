@@ -1,0 +1,26 @@
+# Roda os testes do backend em todo PR e em todo push na main.
+# Sem segredos: os testes usam fakes no lugar do Supabase, da SMTR e dos modelos de IA.
+name: Testes do backend
+
+on:
+  pull_request:
+    paths: ["backend/**", ".github/workflows/testes-backend.yml"]
+  push:
+    branches: [main]
+    paths: ["backend/**"]
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest

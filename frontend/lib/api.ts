@@ -212,7 +212,7 @@ export type BlocoAdmin =
   | { tipo: "acao"; rotulo: string; acao: "abrir_fila" | "abrir_ocorrencias" | "exportar_boletim"; alvo: string };
 export type RespostaChat = {
   id: string; pergunta: string; criado_em: string; modo: Modo; horario_dos_dados: string; conclusao: string; blocos: BlocoAdmin[];
-  consultas: { ferramenta: string; parametros: Record<string, unknown>; resumo: string }[]; sugestoes: string[]; verificado: boolean; roteamento: string;
+  consultas: { ferramenta: string; parametros: Record<string, unknown>; resumo: string }[]; sugestoes: string[]; verificado: boolean; roteamento: string; modelo_ia?: string;
 };
 export type Ocorrencia = {
   id_evento: string; detectado_em: string; hora: string; tipo: string; tipo_nome: string; linha: string; id_veiculo: string; stop_id: string; ponto: string;

@@ -1,0 +1,6 @@
+# Dependências só para desenvolvimento e testes (não vão para o Railway).
+# Instale com: pip install -r requirements-dev.txt
+-r requirements.txt
+pytest
+pytest-cov   # cobertura dos testes
+httpx        # usado pelo TestClient do FastAPI nos testes de rota
