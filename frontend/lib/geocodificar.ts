@@ -1,7 +1,7 @@
 import axios from "axios";
 
 // Único serviço externo do frontend: transforma o endereço digitado em coordenadas (Nominatim, do OpenStreetMap).
-// O texto digitado é enviado para eles, então a tela avisa a pessoa; nada é guardado por nós.
+// O texto digitado é enviado para eles; o aviso fica no rodapé ("Seus dados"). Nada é guardado por nós.
 // A política do serviço pede no máximo 1 consulta por segundo: `get` espera esse intervalo entre uma chamada e a próxima.
 // A primeira chamada em conexão fria às vezes volta 425/502/503 (proxy rejeitando early data); `get` tenta de novo uma vez.
 const nominatim = axios.create({ baseURL: "https://nominatim.openstreetmap.org", timeout: 10_000 });

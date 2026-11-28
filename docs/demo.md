@@ -9,7 +9,8 @@ Tudo aqui é o que o código faz hoje. O que ainda não existe está em [Limites
 | Onde | Precisa de login? | Onde obter |
 | --- | --- | --- |
 | Passageiro (https://builders-day.onrender.com) | Não | |
-| `/operador` e `/prefeitura` | Sim, a mesma conta de operador (Supabase Auth com `app_metadata.papel = "operador"`) | Peça ao Gabriel a conta de demonstração. A mesma vai aos jurados em canal privado. Nunca escreva a senha no repositório, no slide ou no chat do evento. |
+| `/operador` | Sim, conta de operador (Supabase Auth com `app_metadata.papel = "operador"`) | Peça ao Gabriel a conta de demonstração. Ela vai aos jurados em canal privado.
+| `/prefeitura` | Sim, conta **da Prefeitura**, outra (`app_metadata.papel = "prefeitura"`) | Peça ao Gabriel. Vai aos jurados junto com a de operador, em canal privado. Nunca escreva a senha no repositório, no slide ou no chat do evento. |
 
 ## Checklist antes de subir no palco (comece 10 min antes)
 
@@ -91,7 +92,7 @@ Tudo aqui é o que o código faz hoje. O que ainda não existe está em [Limites
 
 - Previsão em 80,3% dentro de 2 min, abaixo da meta de 90%. Erra mais entre 10 e 20 min de horizonte e com o ônibus parado no terminal.
 - Detector, triagem, caos e Prefeitura rodam **só no replay**. O ao vivo serve à previsão e ao nosso feed.
-- **"Viagem que não saiu" ainda não é detectada** (exige os horários planejados do GTFS).
+- "Viagem que não saiu" é detectada ([docs/viagem-nao-saiu.md](viagem-nao-saiu.md)), mas só no replay e sem tratar feriado.
 - A concordância IA x operadora (meta 85%) ainda depende da sessão de decisões no `/operador`; use o número que estiver no README e em `GET /operador/concordancia`, não um número de cabeça.
 - O feed Trip Updates não traz `trip_id` (o GPS quase nunca traz um que bata com o GTFS): a viagem é identificada por linha e veículo.
 - Rotas com no máximo uma troca, só ônibus municipal. Alguns pares de bairros longe (ex.: Taquara → Botafogo) dão rotas fracas.

@@ -31,8 +31,7 @@ export function Origem({ local, onLocal, onPorLinha, ultima = false }: { local?:
   return (
     <Parada n={1} id="titulo-origem" titulo="Onde você está?" ultima={ultima}>
       <div className="grid gap-4">
-        <BotaoLocalizacao onPosicao={usarPosicao} aviso={aviso} onAviso={setAviso}
-          dica="A gente acha o ponto mais perto e mostra o endereço para você conferir. Para achar o endereço, a posição vai ao OpenStreetMap; a gente não guarda nada." />
+        <BotaoLocalizacao onPosicao={usarPosicao} aviso={aviso} onAviso={setAviso} />
         <BuscaEndereco rotulo="Ou digite o endereço onde você está" placeholder="Ex.: Rua Dias da Cruz, Méier" onEscolher={onLocal} />
         <Botao variante="link" className="justify-self-start" onClick={onPorLinha}>Já sei a minha linha</Botao>
       </div>

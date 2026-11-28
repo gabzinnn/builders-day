@@ -75,7 +75,6 @@ export function BuscaEndereco({ onEscolher, rotulo = "Ou digite um endereço", p
           ))}
         </ul>
       )}
-      <p className="mt-1 text-xs text-cinza-texto">O que você digita é enviado ao OpenStreetMap para sugerir e achar o lugar. A gente não guarda nada.</p>
       <div aria-live="polite">
         {erro && <Mensagem tom="atencao" role="alert" compacta className="mt-2">{erro}</Mensagem>}
       </div>
