@@ -10,6 +10,7 @@ import { falarBora, ouvir, pararDeFalar, temReconhecimento, temSintese } from "@
 import { BotaoLocalizacao } from "./BotaoLocalizacao";
 import { CartaoRota } from "./CartaoRota";
 import { MapaRotasCarregavel } from "./MapaRotasCarregavel";
+import { BlocosBora } from "./BlocosBora";
 import { MensagemBora } from "./MensagemBora";
 import { PreferenciasDoBora } from "./PreferenciasBora";
 
@@ -123,9 +124,10 @@ export function Bora({ modo, agora }: { modo: Modo; agora: number | undefined })
             </li>
           ) : (
             <MensagemBora key={m.id} texto={m.texto} resposta={m.resposta}>
+              {m === ultima && (ultimaResposta?.blocos?.length ?? 0) > 0 && <BlocosBora blocos={ultimaResposta!.blocos!} />}
               {m === ultima && rotas.length > 0 && (
                 <div className="mt-3 grid gap-3">
-                  {noMapa && <div className="overflow-hidden rounded-cartao border border-linha bg-white"><MapaRotasCarregavel origem={noMapa.embarque} destino={noMapa.desembarque} rota={noMapa} mostrarOrigemDestino={false} /></div>}
+                  {noMapa && !ultimaResposta?.blocos?.some((b) => b.tipo === "rota") && <div className="overflow-hidden rounded-cartao border border-linha bg-white"><MapaRotasCarregavel origem={noMapa.embarque} destino={noMapa.desembarque} rota={noMapa} mostrarOrigemDestino={false} /></div>}
                   <ul className="grid gap-3">
                     {rotas.map((r) => (
                       <CartaoRota key={r.shape_id} rota={r} vitorias={[]} avisos={{}} selecionada={r === noMapa} onVerNoMapa={() => setEscolhida(r.shape_id)}
