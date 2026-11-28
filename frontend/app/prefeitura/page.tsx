@@ -1,6 +1,7 @@
 "use client";
 
 import { Landmark, LogIn } from "lucide-react";
+import { Carregando } from "@/components/Girando";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CabecalhoDaTela } from "@/components/CabecalhoDaTela";
@@ -32,7 +33,7 @@ export default function Prefeitura() {
 
   useEffect(() => {
     supabase?.auth.getSession().then(({ data }) => {
-      if (data.session && !ehOperador(data.session.user)) return window.location.replace(SEM_ACESSO);   // passageiro: sem acesso
+      if (data.session && !ehOperador(data.session.user)) return window.location.replace(`${SEM_ACESSO}&area=prefeitura`);   // passageiro: sem acesso
       setSessao(!!data.session);
     });
     buscarEstado().then((e) => setHorario(e.modos.replay?.horario)).catch(() => {});
@@ -48,10 +49,10 @@ export default function Prefeitura() {
         <span className="text-sm text-azul-claro">Os eventos vêm do replay de um sábado gravado.</span>
       </CabecalhoDaTela>
 
-      {sessao === undefined && <p className="text-cinza-texto">Verificando a sua sessão…</p>}
+      {sessao === undefined && <Carregando>Verificando a sua sessão</Carregando>}
       {sessao === false && (
         <Mensagem tom="info" titulo="Entre com a conta de operador para ver a Área da Prefeitura.">
-          <Link href="/operador/login" className="mt-2 inline-flex min-h-10 items-center gap-2 rounded-p bg-azul-rio px-4 py-2 font-semibold text-white hover:bg-azul-noite">
+          <Link href="/operador/login?area=prefeitura" className="mt-2 inline-flex min-h-10 items-center gap-2 rounded-p bg-azul-rio px-4 py-2 font-semibold text-white hover:bg-azul-noite">
             <LogIn size={16} strokeWidth={1.5} aria-hidden="true" /> Entrar
           </Link>
         </Mensagem>

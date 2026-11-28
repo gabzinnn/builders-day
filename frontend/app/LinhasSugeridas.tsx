@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronRight, Footprints } from "lucide-react";
+import { Carregando } from "@/components/Girando";
 import { useEffect, useState } from "react";
 import { buscarLinhasPerto, buscarRotas, type LinhaPerto, type Modo, type Rota } from "@/lib/api";
 import type { Lugar } from "@/lib/geocodificar";
@@ -56,7 +57,7 @@ export function LinhasSugeridas({ origem, destino, modo, onEscolher }: {
     <section aria-labelledby="titulo-sugeridas" className="mt-4">
       <h2 id="titulo-sugeridas" className="font-semibold">Linhas para ir até {destino.nome}</h2>
       <p className="text-sm text-cinza-texto">Pela sua origem ({origem.nome}). Caminhada estimada em linha reta: a rua de verdade pode ser um pouco mais longa.</p>
-      {opcoes === undefined && <p className="mt-3 animate-pulse text-sm text-cinza-texto motion-reduce:animate-none" aria-live="polite">Procurando as linhas que levam você até lá…</p>}
+      {opcoes === undefined && <Carregando className="mt-3">Procurando as linhas que levam você até lá</Carregando>}
       {opcoes?.length === 0 && <p className="mt-3 text-sm text-cinza-texto">Nenhuma linha que passa perto de você chega perto desse destino agora. Escolha a linha abaixo.</p>}
       <ul className="mt-3 grid gap-2">
         {opcoes?.map((o) => (

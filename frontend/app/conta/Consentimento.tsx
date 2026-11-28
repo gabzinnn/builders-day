@@ -1,6 +1,7 @@
 "use client";
 
 import { ShieldCheck } from "lucide-react";
+import { Girando } from "@/components/Girando";
 import { useState } from "react";
 import { Botao } from "@/components/Botao";
 import { Mensagem } from "@/components/Mensagem";
@@ -35,7 +36,7 @@ export function Consentimento({ onAceitar, onSair }: { onAceitar: () => Promise<
       </label>
       {erro && <Mensagem tom="erro" compacta className="mt-3">{erro}</Mensagem>}
       <div className="mt-4 flex flex-wrap gap-2">
-        <Botao variante="principal" tamanho="m" disabled={!marcado || enviando} onClick={aceitar}>{enviando ? "Salvando…" : "Aceitar e continuar"}</Botao>
+        <Botao variante="principal" tamanho="m" disabled={!marcado || enviando} onClick={aceitar}>{enviando && <Girando />} Aceitar e continuar</Botao>
         <Botao tamanho="m" onClick={onSair}>Agora não, sair</Botao>
       </div>
     </section>

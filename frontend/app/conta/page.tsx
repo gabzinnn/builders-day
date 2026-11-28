@@ -1,6 +1,7 @@
 "use client";
 
 import type { Session } from "@supabase/supabase-js";
+import { Carregando, Girando } from "@/components/Girando";
 import { CalendarClock, LogOut, Mail, Pencil, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -111,9 +112,9 @@ export default function MinhaRotina() {
       </CabecalhoDaTela>
 
       {erro && <Mensagem tom="erro">{erro}</Mensagem>}
-      {sessao === undefined && <p className="text-cinza-texto">Verificando a sua conta…</p>}
+      {sessao === undefined && <Carregando>Verificando a sua conta</Carregando>}
       {sessao === null && !PREVIEW && <Mensagem tom="atencao" titulo="As contas ainda não estão ligadas neste ambiente.">O login dos passageiros não está configurado aqui.</Mensagem>}
-      {logado && conta === undefined && !erro && <p className="text-cinza-texto">Abrindo a sua agenda…</p>}
+      {logado && conta === undefined && !erro && <Carregando>Abrindo a sua agenda</Carregando>}
       {logado && conta === null && <Consentimento onAceitar={async () => setConta(await consentir())} onSair={sair} />}
 
       {logado && conta && (
@@ -134,7 +135,7 @@ export default function MinhaRotina() {
                 <Atualizado quando={atualizadoEm} carregando={carregando} onAtualizar={() => { setCarregando(true); carregarAgora(); }} />
               </div>
               {erroAgora && <Mensagem tom="erro" compacta>{erroAgora}</Mensagem>}
-              {!agora && !erroAgora && <p className="animate-pulse text-cinza-texto motion-reduce:animate-none">Calculando quando sair…</p>}
+              {!agora && !erroAgora && <Carregando>Calculando quando sair</Carregando>}
               {agora && <ul className="grid gap-4" aria-live="polite">{agora.rotinas.map((r, i) => <CartaoSair key={`${r.nome}-${i}`} item={r} />)}</ul>}
             </section>
           )}
@@ -184,7 +185,7 @@ export default function MinhaRotina() {
                   {teste?.i === i && <Mensagem tom={teste.tom} compacta className="mt-3">{teste.texto}</Mensagem>}
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Botao onClick={() => setEditando(i)} disabled={editando !== null}><Pencil size={16} strokeWidth={1.5} aria-hidden="true" /> Editar</Botao>
-                    <Botao onClick={() => testar(i)} disabled={testando !== undefined}><Mail size={16} strokeWidth={1.5} aria-hidden="true" /> {testando === i ? "Enviando…" : "Testar o e-mail agora"}</Botao>
+                    <Botao onClick={() => testar(i)} disabled={testando !== undefined}><Mail size={16} strokeWidth={1.5} aria-hidden="true" /> {testando === i && <Girando />} Testar o e-mail agora</Botao>
                     <Botao variante="perigo" onClick={() => salvar(rotinas.filter((_, j) => j !== i)).catch((e) => setErro(falha(e, "Não deu para remover agora.")))} disabled={editando !== null}>
                       <Trash2 size={16} strokeWidth={1.5} aria-hidden="true" /> Remover
                     </Botao>
