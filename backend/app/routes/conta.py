@@ -26,6 +26,20 @@ class Lugar(BaseModel):
         return v
 
 
+class Baldeacao(BaseModel):
+    """Segundo ônibus da rotina: a pessoa desce do primeiro em `destino` da rotina, anda `minutos_troca` e pega `linha` em `embarque`."""
+    linha: str = Field(min_length=1, max_length=40)
+    embarque: Lugar
+    destino: Lugar
+    minutos_troca: int = Field(default=2, ge=0, le=30)
+
+    @field_validator("linha")
+    @classmethod
+    def _linha(cls, v):
+        if not ID.match(v): raise ValueError("linha inválida")
+        return v
+
+
 class Rotina(BaseModel):
     nome: str = Field(min_length=2, max_length=40)                 # "Ida para o trabalho"
     origem: Lugar
@@ -34,6 +48,7 @@ class Rotina(BaseModel):
     dias: list[DIAS] = Field(min_length=1, max_length=7)
     hora: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")      # hora do Rio em que quer pegar o ônibus
     minutos_ate_o_ponto: int = Field(ge=0, le=120)                # caminhada de casa até o ponto (obrigatório)
+    baldeacao: Baldeacao | None = None                            # opcional: "+ fazer baldeação" (o destino vira o ponto da troca)
     avisar: bool = True                                           # aviso por e-mail (app/agenda.py)
     avisos_min: list[int] = Field(default_factory=lambda: list(MARCOS_PADRAO), max_length=5)   # "saia em 5 min", "saia em 3 min"
 

@@ -1,10 +1,11 @@
 "use client";
 
-import { Save } from "lucide-react";
+import { Plus, Save } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Botao } from "@/components/Botao";
 import { Mensagem } from "@/components/Mensagem";
-import { buscarLinhas, buscarSentidos, type Dia, type Modo, type Rotina, type Sentido } from "@/lib/api";
+import { TrechoTroca } from "./TrechoTroca";
+import { buscarLinhas, buscarSentidos, type Baldeacao, type Dia, type Modo, type Rotina, type Sentido } from "@/lib/api";
 
 const MAX_MINUTOS = 120; // de casa até o ponto (o backend aceita o mesmo limite)
 
@@ -34,6 +35,8 @@ export function EditorRotina({ inicial, modo, onSalvar, onCancelar }: {
   const [minutos, setMinutos] = useState(inicial ? String(inicial.minutos_ate_o_ponto) : "");
   const [avisar, setAvisar] = useState(inicial?.avisar ?? true);
   const [marcos, setMarcos] = useState<number[]>(inicial?.avisos_min ?? [5, 3]);
+  const [comTroca, setComTroca] = useState(!!inicial?.baldeacao);
+  const [troca, setTroca] = useState<Baldeacao | undefined>(inicial?.baldeacao ?? undefined);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string>();
 
@@ -75,13 +78,14 @@ export function EditorRotina({ inicial, modo, onSalvar, onCancelar }: {
     const minutosAtePonto = Number(minutos);
     if (minutos.trim() === "" || !Number.isInteger(minutosAtePonto) || minutosAtePonto < 0 || minutosAtePonto > MAX_MINUTOS)
       return setErro(`Diga quantos minutos você leva de casa até o ponto: um número de 0 a ${MAX_MINUTOS}.`);
+    if (comTroca && !troca) return setErro("Complete a baldeação (linha, os dois pontos e os minutos andando) ou toque em Sem baldeação.");
     if (avisar && marcos.length === 0) return setErro("Escolha com quantos minutos quer o aviso, ou desligue o aviso por e-mail.");
     setEnviando(true); setErro(undefined);
     try {
       await onSalvar({
         nome: nome.trim(), dias: DIAS.map((d) => d.id).filter((d) => dias.includes(d)), hora, linha,
         origem: { stop_id: origem.stop_id, nome: origem.nome }, destino: { stop_id: destino.stop_id, nome: destino.nome },
-        minutos_ate_o_ponto: minutosAtePonto, avisar, avisos_min: [...marcos].sort((a, b) => b - a),
+        minutos_ate_o_ponto: minutosAtePonto, baldeacao: comTroca ? troca : null, avisar, avisos_min: [...marcos].sort((a, b) => b - a),
       });
     } catch (falha) {
       setErro((falha as { mensagem?: string }).mensagem ?? "Não deu para salvar agora. Tente de novo.");
@@ -129,12 +133,20 @@ export function EditorRotina({ inicial, modo, onSalvar, onCancelar }: {
           {sentido?.pontos.slice(0, -1).map((p, i) => <option key={`${p.stop_id}-${i}`} value={p.stop_id}>{p.nome}</option>)}
         </select>
       </label>
-      <label className="text-sm font-medium">Ponto onde você desce
+      <label className="text-sm font-medium">{comTroca ? "Ponto onde você desce para trocar" : "Ponto onde você desce"}
         <select className={campo} value={descida} onChange={(e) => setDescida(e.target.value)} disabled={paradasDescida.length === 0}>
           <option value="">Escolha o ponto</option>
           {paradasDescida.map((p, i) => <option key={`${p.stop_id}-${i}`} value={p.stop_id}>{p.nome}</option>)}
         </select>
       </label>
+
+      {comTroca ? (
+        <TrechoTroca inicial={inicial?.baldeacao ?? undefined} linhas={linhas} desceEm={destino?.nome} onMudar={setTroca} onRemover={() => { setComTroca(false); setTroca(undefined); }} />
+      ) : (
+        <button type="button" onClick={() => setComTroca(true)} className="flex min-h-11 items-center gap-2 justify-self-start font-medium text-azul-rio sm:col-span-2">
+          <Plus size={18} strokeWidth={1.5} aria-hidden="true" /> Fazer baldeação (pego um segundo ônibus)
+        </button>
+      )}
 
       <fieldset className="border-t-2 border-dashed border-azul-rio/25 pt-5 sm:col-span-2">
         <legend className="sr-only">Aviso por e-mail</legend>
