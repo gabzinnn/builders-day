@@ -3,7 +3,7 @@
 **Time:** Mente Boa · **Integrantes:** Gabriel Pereira (@gaabrielpereiraa), Júlia Carneiro (@juuj-carneiro), Antonio Lenz Cesar (@antoniolenzcesar)
 **Trilha:** Prefeitura do Rio · Desafio "Monitor Inteligente da Mobilidade"
 
-**Deploy:** https://no-ponto-wine.vercel.app · **API:** https://builders-day-production.up.railway.app
+**Deploy:** https://builders-day.onrender.com · **API:** https://builders-day-production.up.railway.app
 
 ---
 
@@ -25,7 +25,7 @@ O No Ponto prevê quando cada ônibus chega, detecta o que saiu do planejado, us
 > **Use o modo Replay** (botão no topo da tela). Ele roda sobre os dados oficiais do desafio com **horário simulado visível**. O modo Ao vivo usa o GTFS-Realtime da SMTR (posições dos ônibus, atualizadas a cada 30 s); se o feed cair, a tela abre no Replay com aviso.
 
 **1. Passageiro (sem login), cerca de 1 minuto**
-1. Abra https://no-ponto-wine.vercel.app e toque em **Replay**.
+1. Abra https://builders-day.onrender.com e toque em **Replay**.
 2. Toque em **"Já sei a minha linha"**, digite **483**, escolha o sentido e um ponto (ex.: Estação Penha) e toque em **Buscar ônibus**. Ou diga onde você está e para onde vai (por endereço ou "Usar minha localização").
 3. Veja os próximos ônibus com o tempo de chegada e aperte **Ouvir**: a previsão é lida em voz alta.
 
@@ -79,7 +79,7 @@ mesma autoconferência (linha ou número sem fonte não sai)
 
 **Regra do instante (nada do futuro):** um registro de GPS só vale em T se `datetime < T` e `minuto_utc < T`. Isso vale na previsão, nas passagens do detector (`backend/app/eventos/passagens.py`) e nas ferramentas dos agentes. Um teste garante que nenhuma evidência de evento é posterior ao horário em que ele foi detectado.
 
-**Stack:** Next.js (Vercel) · FastAPI em Python (Railway) · Supabase (login do operador e registro, com RLS) · Claude (Anthropic). Decisões em [`docs/decisoes.md`](docs/decisoes.md).
+**Stack:** Next.js (site estático no Render) · FastAPI em Python (Railway) · Supabase (login do operador e registro, com RLS) · Claude (Anthropic). Decisões em [`docs/decisoes.md`](docs/decisoes.md).
 
 ## Resultados
 
