@@ -39,7 +39,7 @@ Aprovada pelo Gabriel em 28/11/2026 (D-001 em [docs/decisoes.md](docs/decisoes.m
 - **frontend/**: Next.js (TypeScript), site estático no **Render**: https://builders-day.onrender.com (D-011). A Vercel ficou só de reserva.
 - **backend/**: Python 3.12 + FastAPI, deploy no Railway.
 - **Banco**: Supabase (Postgres) para eventos, decisões e login do operador.
-- **Detector**: regras em Python. **Triagem**: Claude. São modelos diferentes, como o desafio exige.
+- **Detector**: regras em Python. **Triagem**: Claude ou Gemini, por `LLM_PROVIDER` (D-012). São modelos diferentes, como o desafio exige.
 
 Trocar qualquer peça desta lista é mudança de regra: pergunte ao Gabriel antes.
 

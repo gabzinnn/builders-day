@@ -19,3 +19,4 @@ Uma pessoa por área. Antes de criar uma branch, olhe aqui e no GitHub (ver "Ant
 | Conta do passageiro (rotina e "quando sair") | antoniolenzcesar | `feat/conta-passageiro` | | backend e tela de criar conta/entrar |
 | Deploy | gaabrielpereiraa | `chore/modelo-versionado` | | Railway e Vercel publicam sozinhos da `main`; modelo versionado (D-004) |
 | Debug geral do produto no ar (passageiro e operador) | gaabrielpereiraa | `fix/abre-no-replay-sem-gps` | #38 | tela abre no replay quando a API da SMTR não manda GPS; falta a ANTHROPIC_API_KEY no Railway (triagem indisponível no ar) |
+| Provedor de IA trocável (Claude ou Gemini) para triagem, revisor, Bora e Prefeitura | gabzinnn | `feat/llm-gemini` | | `backend/app/llm.py` (D-012); Gabriel põe `GEMINI_API_KEY` e `LLM_PROVIDER=gemini` no Railway |

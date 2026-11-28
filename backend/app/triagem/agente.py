@@ -10,12 +10,14 @@ import json
 import os
 
 import anthropic
+
+from app import llm
 from pydantic import ValidationError
 
 from app.triagem import ferramentas, guarda
 from app.triagem.modelos import SCHEMA_PARECER, Evento, Parecer, Passo, Triagem
 
-MODELO = os.getenv("MODELO_TRIAGEM", "claude-sonnet-5-5")
+MODELO = llm.modelo("triagem")   # muda com LLM_PROVIDER (app/llm.py)
 MAX_FERRAMENTAS = 6
 LIMITE_CONFIANCA = 0.5
 
@@ -43,9 +45,9 @@ def _agora_iso() -> str:
     return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _cliente() -> anthropic.Anthropic:
-    # Chave só no ambiente do backend (Railway), nunca no frontend.
-    return anthropic.Anthropic(timeout=30.0, max_retries=1)
+def _cliente():
+    # Chave só no ambiente do backend (Railway), nunca no frontend. Claude ou Gemini: ver app/llm.py.
+    return llm.cliente(timeout=30.0)
 
 
 _usar_fallback = True   # desligado na primeira vez que a API recusar o pedido com o fallback
@@ -56,7 +58,7 @@ def _chamar(cliente, mensagens: list, sem_ferramentas: bool):
     pedido = dict(model=MODELO, max_tokens=4000, system=SISTEMA, tools=ferramentas.FERRAMENTAS, messages=mensagens,
                   tool_choice={"type": "none"} if sem_ferramentas else {"type": "auto"},
                   output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA_PARECER}})
-    if _usar_fallback:
+    if _usar_fallback and llm.provedor() == "claude":
         try:   # se o modelo recusar o conteúdo, a API refaz no modelo de reserva
             return cliente.beta.messages.create(**pedido, betas=["server-side-fallback-2026-07-01"], fallbacks="default")
         except anthropic.BadRequestError as e:   # conta ou modelo sem o recurso: segue sem ele, como o Bora
@@ -87,9 +89,9 @@ def triar(evento: Evento, fontes: ferramentas.Fontes, avaliado_em: str | None = 
         return Triagem(id_evento=evento.id_evento, avaliado_em=avaliado_em, modelo_triagem=modelo_usado,
                        situacao=situacao, parecer=parecer, passos=passos, problemas_guarda=list(problemas), motivo=motivo)
 
-    if cliente is None and not (os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN")):
-        print("triagem indisponível: ANTHROPIC_API_KEY não configurada")
-        return encerrar("indisponivel", motivo="chave da IA não configurada no servidor")
+    if cliente is None and llm.motivo_indisponivel():
+        print("triagem indisponível:", llm.motivo_indisponivel())
+        return encerrar("indisponivel", motivo=llm.motivo_indisponivel())
     while True:
         try:
             cliente = cliente or _cliente()

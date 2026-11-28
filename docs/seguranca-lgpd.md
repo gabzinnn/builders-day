@@ -33,7 +33,8 @@ Regras:
 - **Nunca monte SQL juntando texto.** Use consulta parametrizada ou o ORM.
 - **CORS** liberado só para o domínio do nosso frontend.
 - Erro devolvido ao cliente não mostra stack trace nem detalhe interno.
-- **Na nossa stack:** os guards ficam em `backend/app/guards.py` e entram nas rotas com `Depends(...)` do FastAPI. O operador faz login pelo Supabase Auth, e o backend confere o token (JWT) em toda rota de operador. Chaves (`ANTHROPIC_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) existem só no Railway, nunca na Vercel.
+- **Na nossa stack:** os guards ficam em `backend/app/guards.py` e entram nas rotas com `Depends(...)` do FastAPI. O operador faz login pelo Supabase Auth, e o backend confere o token (JWT) em toda rota de operador. Chaves (`ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) existem só no Railway, nunca no frontend (Render ou Vercel), no Git, em log ou no chat.
+- **Provedor de IA (D-012):** `LLM_PROVIDER` (`claude` ou `gemini`), `GEMINI_API_KEY`, `GOOGLE_CLOUD_PROJECT` (opcional, Vertex), `GEMINI_MODELO_TRIAGEM`, `GEMINI_MODELO_REVISOR`, `GEMINI_MODELO_BORA`, `GEMINI_MODELO_PREFEITURA`, `LLM_MAX_CHAMADAS_HORA`. No AI Studio a chave vai só no cabeçalho `x-goog-api-key`; no Vertex vai na query, e a URL nunca é registrada. Mensagem de erro do Gemini passa por filtro que troca a chave por `***`. Para a IA só vão dados do evento e das ferramentas, nunca dado pessoal do passageiro.
 - **Quem é operador:** conta do Supabase Auth com `app_metadata.papel = "operador"`. Só a service role muda `app_metadata`, então quem se cadastrar sozinho recebe 403. Sem token, 401.
 - **Banco:** toda tabela nasce com Row Level Security ligado (`backend/migrations/`). Sem política, `anon` e `authenticated` não leem nem gravam nada; só o backend acessa, com a service role. O navegador nunca fala direto com as tabelas.
 

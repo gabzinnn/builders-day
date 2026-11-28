@@ -2,6 +2,13 @@
 
 Toda decisão grande fica aqui, da mais nova para a mais antiga. Formato: data, decisão, motivo, quem aprovou.
 
+## D-012 · Provedor de IA trocável: Claude ou Gemini · 28/11/2026
+
+**Problema:** o crédito da API da Anthropic acabou no meio do evento; triagem, revisor, Bora e "Pergunte aos dados" ficaram sem IA.
+**Decisão:** uma camada fina em `backend/app/llm.py` escolhe o provedor pela variável `LLM_PROVIDER` (`claude`, padrão, ou `gemini`). O cliente tem sempre a forma da API da Anthropic (`messages.create`, blocos `text`/`tool_use`); no Gemini um adaptador REST (`generateContent`, sem dependência nova) traduz ferramentas para `functionDeclarations`, as respostas de volta, guarda o `thoughtSignature` e usa `responseJsonSchema` quando não há ferramenta ativa (com ferramentas, o esquema vai no texto do sistema e a resposta passa pela mesma validação pydantic). Modelos por papel, configuráveis: triagem `gemini-3.6-flash` e revisor `gemini-3.5-flash-lite` (continuam diferentes entre si e do detector por regras, como o Nível 3 exige); Bora e Prefeitura `gemini-3.5-flash-lite`. Com `GOOGLE_CLOUD_PROJECT`, a mesma chave vai para o Vertex AI (modo express); `-preview` que der 404 é tentado sem o sufixo.
+**Segurança e custo:** sem chave do provedor escolhido, nada é chamado e a tela diz o motivo ("LLM_PROVIDER=gemini, mas GEMINI_API_KEY não está configurada"); sem crédito (429), chave inválida ou rede fora, o erro vira `ErroLLM` com texto claro e sem a chave, e o fluxo cai no fallback de sempre (operadora decide sem parecer, Bora pede para usar a busca, Prefeitura volta para as palavras-chave). Teto global `LLM_MAX_CHAMADAS_HORA` (padrão 400), timeouts de 15 a 30 s. `GET /` mostra provedor, modelos e se há chave (nunca o valor).
+**Aprovado por:** pedido do Gabriel na thread, 28/11/2026.
+
 ## D-011 · Frontend também como site estático no Render · 28/11/2026
 
 **Problema:** a Vercel bloqueou deploys por 24 h (limite de 100 por dia no plano grátis); o site publicado parou antes do Bora, da conta e do planejador novo.

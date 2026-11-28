@@ -12,7 +12,9 @@ Variáveis de ambiente:
   FRONTEND_URL     origens liberadas no CORS, separadas por vírgula
   DATA_DIR         pasta dos dados (padrão: data/ na raiz do repo)
   SUPABASE_URL, SUPABASE_ANON_KEY   login do operador (sem elas, as rotas do operador respondem 503)
-  ANTHROPIC_API_KEY                 triagem (sem ela, os alertas chegam como "triagem indisponível")
+  LLM_PROVIDER                      claude (padrão) ou gemini: provedor da IA (triagem, revisor, Bora, Pergunte aos dados)
+  ANTHROPIC_API_KEY / GEMINI_API_KEY  chave do provedor escolhido (sem ela, os alertas chegam como "triagem indisponível")
+  GEMINI_MODELO_*, LLM_MAX_CHAMADAS_HORA   modelos e teto de chamadas por hora (ver app/llm.py)
   RESEND_API_KEY, EMAIL_REMETENTE   aviso por e-mail da agenda do passageiro (sem a chave, os avisos ficam desligados)
   MAX_TRIAGENS_POR_HORA             teto de chamadas à IA (padrão 60)
 """
@@ -98,4 +100,5 @@ def saude():
     modos = {}
     for nome, (_, relogio) in app.state.modos.items():
         modos[nome] = {"horario": iso(relogio.agora()), **(relogio.estado() if nome == "aovivo" else {"simulado": True})}
-    return {"ok": True, "modo": app.state.padrao, "modos": modos}
+    from app import llm
+    return {"ok": True, "modo": app.state.padrao, "modos": modos, "ia": llm.situacao()}
