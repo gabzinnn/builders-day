@@ -6,7 +6,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
 
-from app.agenda import DIA, MARCOS_PADRAO, analisar, email_configurado, enviar_email, texto_do_aviso, texto_do_problema
+from app.agenda import DIA, MARCOS_PADRAO, analisar, cartao_do_email, email_configurado, enviar_email, texto_do_aviso, texto_do_problema
 from app.guards import cidadao
 from app.routes.bora import Preferencias
 
@@ -178,7 +178,8 @@ def testar_aviso(request: Request, indice: int, modo: Literal["aovivo", "replay"
     info = analisar(p, r, relogio.agora(), {}, getattr(request.app.state, "registro", None))
     assunto, texto = (texto_do_problema(info, r) if info["problemas"] else texto_do_aviso(info, r) if info["sair_em_min"] is not None
                       else (f"Teste: {r['nome']}", info["frase"]))
-    try: enviar_email(email, "[Teste] " + assunto, texto + ("\n\n(Previsão do replay, com horário simulado.)" if nome == "replay" else ""))
+    try: enviar_email(email, "[Teste] " + assunto, texto + ("\n\n(Previsão do replay, com horário simulado.)" if nome == "replay" else ""),
+                     cartao=cartao_do_email(info, r))
     except RuntimeError as e: raise HTTPException(503, str(e))
     _testes[user_id] = recentes + [agora]
     return {"enviado": True, "frase": info["frase"]}

@@ -40,7 +40,7 @@ def test_um_email_por_marco(tmp_path):
     contas.email = lambda uid: "pessoa@exemplo.com"
     enviados = []
     relogio = NS(agora=lambda: T)
-    av = Avisos(contas, previsor([10]), relogio, enviar=lambda para, assunto, texto: enviados.append(assunto))
+    av = Avisos(contas, previsor([10]), relogio, enviar=lambda para, assunto, texto, **k: enviados.append(assunto))
     assert av.rodada(T) == 1 and "Saia em 4 min" in enviados[0]    # 10 min - 5 de caminhada - 1 de folga
     assert av.rodada(T) == 0                                          # o mesmo marco não repete
     av.p = previsor([8]); assert av.rodada(T) == 1 and "Saia em 2 min" in enviados[1]
@@ -87,7 +87,7 @@ def test_evento_do_detector_vira_problema_e_email_sai_uma_vez(tmp_path, monkeypa
     monkeypatch.setattr(ag, "alternativas", lambda *a, **k: [])
     contas = Contas(str(tmp_path / "c")); contas.salvar("u-1", consentido_em="x", rotinas=[ROTINA]); contas.email = lambda uid: "p@ex.com"
     enviados = []
-    av = Avisos(contas, previsor([20]), NS(agora=lambda: T), enviar=lambda para, assunto, texto: enviados.append(assunto), registro=reg)
+    av = Avisos(contas, previsor([20]), NS(agora=lambda: T), enviar=lambda para, assunto, texto, **k: enviados.append(assunto), registro=reg)
     av.rodada(T); av.rodada(T)
     assert sum("Atenção" in a for a in enviados) == 1                    # o aviso de problema sai uma vez só
 

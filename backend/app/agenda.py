@@ -19,6 +19,8 @@ import time
 import urllib.error
 import urllib.request
 
+from app.email_html import CONTA, renderizar
+
 DIA = ["seg", "ter", "qua", "qui", "sex", "sab", "dom"]
 RIO = dt.timezone(dt.timedelta(hours=-3))
 FOLGA_S = 60                   # chegar ao ponto 1 min antes do ônibus
@@ -212,8 +214,9 @@ def marco_da_vez(sair_em: int, marcos: list[int], enviados: set[int]) -> int | N
 
 
 # --- e-mail (Resend ou Brevo, escolhido por EMAIL_PROVEDOR) ---
-RODAPE = ("\n\n—\nNo Ponto, protótipo do Desafio Rio (não é serviço oficial da Prefeitura). "
-          "Dados: SMTR, Prefeitura do Rio de Janeiro. Para parar os avisos, desligue na sua agenda ou apague a conta.")
+RODAPE = ("\n\n—\nNo Ponto, protótipo do Desafio Rio feito no Builders Day Rio (não é serviço oficial da Prefeitura). "
+          "Dados: SMTR, Prefeitura do Rio de Janeiro. Para parar os avisos, desligue na sua agenda ou apague a conta em "
+          + CONTA + ".")
 CHAVES = {"resend": "RESEND_API_KEY", "brevo": "BREVO_API_KEY"}
 
 
@@ -253,12 +256,13 @@ def _post(url: str, corpo: dict, cabecalhos: dict) -> None:
         raise RuntimeError("Não foi possível falar com o serviço de e-mail. Tente de novo em alguns minutos.") from e
 
 
-def _enviar_brevo(chave: str, para: str, assunto: str, texto: str) -> None:
+def _enviar_brevo(chave: str, para: str, assunto: str, texto: str, html: str) -> None:
     remetente = os.getenv("EMAIL_REMETENTE", "").strip()
     if not remetente:
         raise RuntimeError("Falta EMAIL_REMETENTE no servidor (o e-mail verificado no Brevo, ex.: No Ponto <time@gmail.com>).")
     nome, email = separar_remetente(remetente)
-    corpo = {"sender": {"name": nome, "email": email}, "to": [{"email": para}], "subject": assunto, "textContent": texto}
+    corpo = {"sender": {"name": nome, "email": email}, "to": [{"email": para}], "subject": assunto, "textContent": texto,
+             "htmlContent": html}
     try:
         _post("https://api.brevo.com/v3/smtp/email", corpo, {"api-key": chave})
     except urllib.error.HTTPError as e:
@@ -274,8 +278,8 @@ def _enviar_brevo(chave: str, para: str, assunto: str, texto: str) -> None:
         raise RuntimeError(f"O serviço de e-mail recusou o envio (HTTP {e.code}).") from e
 
 
-def _enviar_resend(chave: str, para: str, assunto: str, texto: str) -> None:
-    corpo = {"from": os.getenv("EMAIL_REMETENTE", "No Ponto <onboarding@resend.dev>"), "to": [para], "subject": assunto, "text": texto}
+def _enviar_resend(chave: str, para: str, assunto: str, texto: str, html: str) -> None:
+    corpo = {"from": os.getenv("EMAIL_REMETENTE", "No Ponto <onboarding@resend.dev>"), "to": [para], "subject": assunto, "text": texto, "html": html}
     try:
         _post("https://api.resend.com/emails", corpo, {"Authorization": f"Bearer {chave}"})
     except urllib.error.HTTPError as e:
@@ -288,18 +292,31 @@ def _enviar_resend(chave: str, para: str, assunto: str, texto: str) -> None:
         raise RuntimeError(f"O serviço de e-mail recusou o envio (HTTP {e.code}).") from e
 
 
-def enviar_email(para: str, assunto: str, texto: str) -> None:
-    """Envia pelo provedor de EMAIL_PROVEDOR. Levanta RuntimeError (texto em português, sem a chave) se falhar."""
+def enviar_email(para: str, assunto: str, texto: str, cartao: dict | None = None) -> None:
+    """Envia pelo provedor de EMAIL_PROVEDOR, em HTML (app/email_html.py) e em texto simples juntos.
+    `cartao` (de cartao_do_email) desenha o destaque com linha, horários e ponto. Levanta RuntimeError (texto em
+    português, sem a chave) se falhar."""
     provedor = provedor_email()
     chave = os.getenv(CHAVES[provedor])
     if not chave: raise RuntimeError("Envio de e-mail não configurado no servidor.")
-    (_enviar_brevo if provedor == "brevo" else _enviar_resend)(chave, para, assunto, texto + RODAPE)
+    (_enviar_brevo if provedor == "brevo" else _enviar_resend)(chave, para, assunto, texto + RODAPE, renderizar(assunto, texto, cartao, RODAPE))
 
 
 def texto_do_aviso(info: dict, r: dict) -> tuple[str, str]:
     sair = info["sair_em_min"]
     assunto = f"{'Saia agora' if sair == 0 else f'Saia em {sair} min'}: {info['proximo']['servico']} no ponto {r['origem']['nome']}"
     return assunto, info["frase"]
+
+
+def cartao_do_email(info: dict, r: dict) -> dict:
+    """O destaque do e-mail: título curto e os números da previsão (só o que existe). Sem dado pessoal."""
+    prox = info.get("proximo") or {}
+    if info.get("problemas"): titulo, tom = "Pode haver problema no seu trajeto", "atencao"
+    elif info.get("sair_em_min") is None: titulo, tom = "Nenhum ônibus que dê para pegar agora", "atencao"
+    elif info["sair_em_min"] == 0: titulo, tom = "Saia agora", "ok"
+    else: titulo, tom = f"Saia em {info['sair_em_min']} min", "ok"
+    return {"titulo": titulo, "tom": tom, "linha": prox.get("servico") or r.get("linha"), "chegada": prox.get("chegada"),
+            "sair_as": info.get("sair_as") if info.get("sair_em_min") is not None else None, "ponto": r["origem"]["nome"]}
 
 
 class Avisos:
@@ -324,7 +341,7 @@ class Avisos:
                     email = self.contas.email(conta["user_id"])
                     if email:
                         try:
-                            self.enviar(email, *texto_do_problema(info, r))
+                            self.enviar(email, *texto_do_problema(info, r), cartao=cartao_do_email(info, r))
                             self.enviados.setdefault(chave, set()).add("problema"); mandados += 1
                         except RuntimeError as e: self.ultimo_erro = str(e)
                 if info["sair_em_min"] is None: continue
@@ -333,7 +350,7 @@ class Avisos:
                 email = self.contas.email(conta["user_id"])
                 if not email: continue
                 try:
-                    self.enviar(email, *texto_do_aviso(info, r))
+                    self.enviar(email, *texto_do_aviso(info, r), cartao=cartao_do_email(info, r))
                 except RuntimeError as e:
                     self.ultimo_erro = str(e); continue
                 # marca este marco e os maiores: quem já recebeu "3 min" não recebe "5 min" depois
