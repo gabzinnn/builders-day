@@ -195,7 +195,7 @@ class FontesBora:
              "troca_em": r["pernas"][0]["desembarque"]["nome"], "embarque_da_segunda": r["pernas"][1]["embarque"]["nome"],
              "andar_na_troca_m": r["troca"]["metros"], "esperar_na_troca_min": r["troca"]["espera_min"],
              "desembarque": r["desembarque"]["nome"], "minutos_ate_onibus": r["onibus"][0]["minutos_ate_embarque"],
-             "minutos_total": r["minutos_total"]} for r in rotas]})
+             "minutos_total": r["minutos_total"], "estimado": any(x["onibus"][0].get("estimado") for x in r["pernas"])} for r in rotas]})
 
     def rotas_diretas(self, origem, destino):
         if (r := self._repetida(("direta", origem, destino))): return r
@@ -205,7 +205,8 @@ class FontesBora:
         return self._consultas.setdefault(("direta", origem, destino), {"agora": iso(self.T), "rotas": [
             {"servico": r["servico"], "sentido": r["destino"], "embarque": r["embarque"]["nome"],
              "andar_ate_embarque_m": r["embarque"]["metros"], "desembarque": r["desembarque"]["nome"],
-             "minutos_ate_onibus": r["onibus"][0]["minutos_ate_embarque"], "minutos_total": r["minutos_total"]} for r in rotas]})
+             "minutos_ate_onibus": r["onibus"][0]["minutos_ate_embarque"], "minutos_total": r["minutos_total"],
+             "estimado": bool(r["onibus"][0].get("estimado"))} for r in rotas]})
 
     def proximos_onibus(self, stop_id):
         if stop_id not in self.p.catalogo["nomes"]: raise LookupError(f"ponto {stop_id} não existe")
