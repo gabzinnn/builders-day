@@ -35,10 +35,14 @@ export function CartaoSair({ item }: { item: QuandoSair }) {
             <p className="text-sm text-cinza-texto">
               {item.sair_as && <>Saia às <b className="font-mono text-base font-medium">{item.sair_as}</b><br /></>}
               A {item.proximo.servico} passa no ponto às <b className="font-mono text-base font-medium">{item.proximo.chegada}</b>
+              {item.troca && <><br />Chega à troca às <b className="font-mono text-base font-medium">{item.troca.chega_na_troca}</b> e o {item.troca.servico} passa em {item.troca.ponto} às <b className="font-mono text-base font-medium">{item.troca.chegada}</b> ({item.troca.folga_min} min de folga)</>}
             </p>
           </div>
         ) : (
           <p className="text-azul-noite">{item.frase}</p>
+        )}
+        {item.troca && item.troca.sairia_antes_min > 0 && (
+          <p className="mt-3 border-l-2 border-amarelo-sol py-1 pl-3 text-sm">Não adianta sair mais cedo: o ônibus anterior só te deixaria <b>{item.troca.sairia_antes_min} min a mais</b> esperando o {item.troca.servico} na troca.</p>
         )}
         {item.alternativas && item.alternativas.length > 0 && (
           <div className="mt-4">

@@ -170,13 +170,17 @@ export type Dia = "seg" | "ter" | "qua" | "qui" | "sex" | "sab" | "dom";
 export type Rotina = {
   nome: string; origem: Lugar; destino: Lugar; linha: string | null; dias: Dia[]; hora: string; minutos_ate_o_ponto: number;
   avisar?: boolean; avisos_min?: number[];   // aviso por e-mail: "saia em 5 min", "saia em 3 min" (app/agenda.py no backend)
+  baldeacao?: Baldeacao | null;               // segundo ônibus: o destino da rotina vira o ponto onde a pessoa desce para trocar
 };
+export type Baldeacao = { linha: string; embarque: Lugar; destino: Lugar; minutos_troca: number };
 export type Conta = { consentido_em: string; preferencias: Partial<PreferenciasBora>; rotinas: Rotina[]; atualizado_em: string };
 export type QuandoSair = {
   nome: string; hoje: boolean; hora_planejada: string; origem: string; frase: string; sair_em_min?: number | null; sair_as?: string;
   problemas?: string[];   // atraso, nenhum ônibus, ocorrência do detector ou aviso da operação na linha
   alternativas?: { linhas: string[]; embarque: string; metros_ate_embarque: number; onibus_em_min: number; minutos_total: number; chega_as: string; trocas: number }[];
   proximo: { servico: string; chega_em_min: number; chegada: string } | null; depois?: { servico: string; chega_em_min: number }[];
+  // com baldeação: o segundo ônibus, quando o primeiro chega à troca e quantos min a mais esperaria saindo no ônibus anterior
+  troca?: { servico: string; ponto: string; chegada: string; chega_na_troca: string; folga_min: number; sairia_antes_min: number };
 };
 
 // null = a conta existe no login, mas ainda não deu o consentimento (o backend responde 404).

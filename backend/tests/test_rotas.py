@@ -146,7 +146,8 @@ def test_linhas_perto_sugere_a_linha_que_chega_mais_perto():
     assert [x["servico"] for x in lista] == ["371"]
     x = lista[0]
     assert (x["embarque"]["stop_id"], x["desembarque"]["stop_id"]) == ("P1", "P3")
-    assert 1150 <= x["desembarque"]["metros"] <= 1250 and abs(x["desembarque"]["minutos_a_pe"] - x["desembarque"]["metros"] / 1.2 / 60) < 0.1
+    # 1,2 km de qualquer rua com ônibus: a caminhada cai na linha reta com 30% a mais (app/previsao/a_pe.py)
+    assert 1500 <= x["desembarque"]["metros"] <= 1620 and abs(x["desembarque"]["minutos_a_pe"] - x["desembarque"]["metros"] / 1.2 / 60) < 0.1
     assert x["onibus_no_ar"] == 1 and abs(x["minutos_no_onibus"] - 4) < 0.1
 
 
@@ -154,3 +155,11 @@ def test_linhas_perto_ignora_sentido_que_afasta():
     from app.previsao.aproximacao import linhas_perto
     p = previsor()
     assert linhas_perto(p, perto(3000, 50), perto(0, 50), 2030) == []   # o traçado só vai para o leste
+
+
+def test_caminhada_vai_pela_rua_e_nao_corta_caminho():
+    from app.previsao.a_pe import paradas_a_pe
+    p = previsor()
+    # 50 m ao norte do P1: até o P1 são 50 m; até o P0 é preciso andar 1 km pela rua (a linha reta daria quase o mesmo)
+    a = dict(paradas_a_pe(p, *perto(1000, 50), 1500))
+    assert 45 <= a["P1"] <= 60 and 990 <= a["P0"] <= 1080 and "P3" not in a

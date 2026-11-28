@@ -23,6 +23,7 @@ from app import llm
 
 from app.previsao.modelo import iso
 from app.previsao.baldeacao import planejar_com_troca
+from app.previsao.a_pe import paradas_a_pe
 from app.previsao.rotas import indice, paradas_perto, planejar
 from app.triagem import ferramentas, guarda
 from app import bora_blocos
@@ -170,7 +171,7 @@ class FontesBora:
 
     def pontos_perto_de_mim(self, raio_m=600):
         if not self.posicao: raise LookupError("a pessoa não liberou a localização; pergunte onde ela está")
-        perto = paradas_perto(self.p, *self.posicao, max(100, min(int(raio_m), 1000)), 5)
+        perto = paradas_a_pe(self.p, *self.posicao, max(100, min(int(raio_m), 1000)))[:5]   # metros andando pelas ruas
         ids = {sid for sid, _ in perto}
         linhas = {sid: set() for sid in ids}
         ix = indice(self.p)

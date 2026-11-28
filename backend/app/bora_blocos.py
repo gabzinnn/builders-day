@@ -20,9 +20,9 @@ def _metros(a, b):
     return math.hypot(dx, dy)
 
 
-def _a_pe(de, para, rotulo):
+def _a_pe(de, para, rotulo, metros=None):
     if not de or not para: return None
-    m = _metros(de, para)
+    m = metros if metros is not None else _metros(de, para)   # metros pelas ruas, quando o planejador já calculou
     return {"rotulo": rotulo, "de": list(de), "para": list(para), "metros": round(m), "minutos": _min(m / ANDAR_MS), "estimativa": True}
 
 
@@ -50,7 +50,7 @@ def bloco_rota(rota: dict) -> dict:
     emb, des = rota["embarque"], rota["desembarque"]
     return {"tipo": "rota", "servico": rota["servico"], "minutos_total": rota["minutos_total"],
             "rota": {k: v for k, v in rota.items() if not k.startswith("_")},
-            "a_pe": [x for x in (_a_pe(de, (emb["lat"], emb["lng"]), "até o ponto"), _a_pe((des["lat"], des["lng"]), para, "até o destino")) if x],
+            "a_pe": [x for x in (_a_pe(de, (emb["lat"], emb["lng"]), "até o ponto", emb.get("metros")), _a_pe((des["lat"], des["lng"]), para, "até o destino", des.get("metros"))) if x],
             "linha_do_tempo": linha_do_tempo(rota)}
 
 

@@ -51,6 +51,9 @@ def quando_sair(p, r: dict, T: float, coords_cache: dict) -> dict:
     """Para uma rotina: o primeiro ônibus que dá para pegar, em quantos minutos sair e a frase para ler em voz alta."""
     hoje = DIA[dt.datetime.fromtimestamp(T, RIO).weekday()]
     item = {"nome": r["nome"], "hoje": hoje in r["dias"], "hora_planejada": r["hora"], "origem": r["origem"]["nome"]}
+    if r.get("baldeacao") and r.get("linha"):
+        com_troca = quando_sair_com_troca(p, r, T, item)
+        if com_troca: return com_troca
     chegadas = chegadas_da_rotina(p, r, T, coords_cache)
     caminhada = r.get("minutos_ate_o_ponto", 5) * 60 + FOLGA_S
     pegaveis = [(t, s) for t, s in chegadas if t - T - caminhada >= 0]
@@ -69,6 +72,45 @@ def quando_sair(p, r: dict, T: float, coords_cache: dict) -> dict:
              + (f"Saia em {sair} minutos, às {hora_rio(T + sair * 60)}." if sair > 0 else "Saia agora."))
     return item | {"proximo": {"servico": serv, "chega_em_min": chega, "chegada": hora_rio(t), "chegada_ts": t}, "sair_em_min": sair, "sair_as": hora_rio(T + sair * 60),
                    "frase": frase, "depois": [{"servico": s, "chega_em_min": round((x - T) / 60)} for x, s in pegaveis[1:3]]}
+
+
+FOLGA_TROCA_S = 180            # chegar ao ponto da troca 3 min antes do segundo ônibus (margem de segurança)
+HORIZONTE_TROCA_S = 3600       # o segundo ônibus pode estar longe: olha até 1 h à frente
+
+
+def quando_sair_com_troca(p, r: dict, T: float, item: dict) -> dict | None:
+    """Rotina com baldeação: parte do SEGUNDO ônibus e volta. Para o primeiro segundo ônibus que dá para pegar, escolhe
+    o primeiro ônibus MAIS TARDE que ainda chega à troca com FOLGA_TROCA_S de folga. Assim a pessoa sai o mais tarde
+    possível e não fica esperando à toa no ponto da troca. None = sem o segundo ônibus na previsão (cai no cálculo simples)."""
+    b = r["baldeacao"]
+    caminhada = r.get("minutos_ate_o_ponto", 5) * 60 + FOLGA_S
+    troca_s = b.get("minutos_troca", 0) * 60
+    primeiros = []   # (sai do ponto de casa, chega no ponto onde desce para trocar, linha)
+    for t, v, serv in p.proximos(r["origem"]["stop_id"], T, HORIZONTE_TROCA_S):
+        if serv != r["linha"] or t - T - caminhada < 0: continue
+        fim = p.preve(v, r["destino"]["stop_id"], T)
+        if fim is not None and fim > t: primeiros.append((t, fim, serv))
+    segundos = sorted((t, serv) for t, _v, serv in p.proximos(b["embarque"]["stop_id"], T, HORIZONTE_TROCA_S) if serv == b["linha"])
+    if not primeiros or not segundos: return None
+    for t2, serv2 in segundos:
+        da = [x for x in primeiros if x[1] + troca_s + FOLGA_TROCA_S <= t2]
+        if not da: continue
+        t1, fim1, serv1 = max(da, key=lambda x: x[0])            # o mais tarde que ainda faz a troca
+        cedo = min(da, key=lambda x: x[0])                        # o primeiro que daria para pegar
+        sair = max(0, int((t1 - T - caminhada) // 60))
+        espera = round((t2 - fim1 - troca_s) / 60)
+        ganho = round((t1 - cedo[0]) / 60)
+        frase = (f"{r['nome']}: o {serv2} passa em {b['embarque']['nome']} às {hora_rio(t2)}. Pegue o {serv1} das {hora_rio(t1)} em {r['origem']['nome']}: "
+                 f"ele chega à troca às {hora_rio(fim1)}, com {espera} min de folga. "
+                 + (f"Saia em {sair} minutos, às {hora_rio(T + sair * 60)}." if sair > 0 else "Saia agora.")
+                 + (f" Não adianta sair antes: o {cedo[2]} das {hora_rio(cedo[0])} só te deixaria esperando mais {ganho} min na troca." if ganho >= 2 else ""))
+        return item | {"proximo": {"servico": serv1, "chega_em_min": round((t1 - T) / 60), "chegada": hora_rio(t1), "chegada_ts": t1},
+                       "sair_em_min": sair, "sair_as": hora_rio(T + sair * 60), "frase": frase, "depois": [],
+                       "troca": {"servico": serv2, "ponto": b["embarque"]["nome"], "chegada": hora_rio(t2), "chega_na_troca": hora_rio(fim1),
+                                 "folga_min": espera, "sairia_antes_min": ganho if ganho >= 2 else 0}}
+    t2, serv2 = segundos[-1]
+    return item | {"proximo": None, "sair_em_min": None, "depois": [],
+                   "frase": f"{r['nome']}: nenhum {r['linha']} chega a tempo de pegar o {serv2} em {b['embarque']['nome']} na próxima hora."}
 
 
 def _planejada(r: dict, T: float) -> float:

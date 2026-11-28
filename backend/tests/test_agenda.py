@@ -90,3 +90,16 @@ def test_evento_do_detector_vira_problema_e_email_sai_uma_vez(tmp_path, monkeypa
     av = Avisos(contas, previsor([20]), NS(agora=lambda: T), enviar=lambda para, assunto, texto: enviados.append(assunto), registro=reg)
     av.rodada(T); av.rodada(T)
     assert sum("Atenção" in a for a in enviados) == 1                    # o aviso de problema sai uma vez só
+
+
+def test_baldeacao_sai_mais_tarde_quando_o_segundo_onibus_demora():
+    # 107 passa em casa aos 8, 15 e 25 min e leva 14 min até a troca; o 485 só passa na troca aos 42 min.
+    r = ROTINA | {"linha": "107", "baldeacao": {"linha": "485", "embarque": {"stop_id": "B1", "nome": "Praia de Botafogo"},
+                                                 "destino": {"stop_id": "F1", "nome": "Fundão"}, "minutos_troca": 2}}
+    chegadas = {"P1": [(T + m * 60, f"V{m}", "107") for m in (8, 15, 25)], "B1": [(T + 42 * 60, "X1", "485")]}
+    p = NS(proximos=lambda sid, t, h=1800: chegadas.get(sid, []), preve=lambda v, sid, t: T + (int(v[1:]) + 14) * 60 if sid == "P9" else None)
+    info = quando_sair(p, r, T, {})
+    # o das 25 chega à troca aos 39 + 2 min a pé = 41: não dá 3 min de folga. O das 15 chega aos 29 (+2 = 31): folga de 11 min.
+    assert info["proximo"]["chega_em_min"] == 15 and info["sair_em_min"] == 9
+    assert info["troca"]["servico"] == "485" and info["troca"]["folga_min"] == 11 and info["troca"]["sairia_antes_min"] == 7
+    assert "Não adianta sair antes" in info["frase"]
