@@ -1,6 +1,6 @@
 import axios from "axios";
-import { linhasExemplo, PREVIEW, previsoesExemplo } from "./preview";
-import type { Linha, PrevisaoOnibus } from "./tipos";
+import { alertasExemplo, linhasExemplo, PREVIEW, previsoesExemplo } from "./preview";
+import type { Alerta, Decisao, Linha, PrevisaoOnibus } from "./tipos";
 
 // Único lugar que fala com o backend (docs/frontend/api.md).
 export const api = axios.create({
@@ -30,4 +30,14 @@ export async function buscarLinhas(): Promise<Linha[]> {
 export async function buscarPrevisoes(servico: string, stopId: string): Promise<PrevisaoOnibus[]> {
   if (PREVIEW) return previsoesExemplo(stopId);
   return (await api.get<PrevisaoOnibus[]>("/previsao", { params: { servico, stop_id: stopId } })).data;
+}
+
+export async function buscarAlertas(): Promise<Alerta[]> {
+  if (PREVIEW) return alertasExemplo;
+  return (await api.get<Alerta[]>("/eventos")).data;
+}
+
+export async function registrarDecisao(idEvento: string, decisao: Decisao, textoFinal: string): Promise<void> {
+  if (PREVIEW) return;
+  await api.post(`/triagem/${encodeURIComponent(idEvento)}`, { decisao_humana: decisao, texto_final: textoFinal });
 }
