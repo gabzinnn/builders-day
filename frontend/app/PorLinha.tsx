@@ -3,6 +3,7 @@ import { Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { buscarAvisos, buscarChegadas, buscarLinhas, buscarSentidos, type Aviso, type Chegada, type Modo, type Ponto, type Sentido, type Sugestao } from "@/lib/api";
 import { pontoMaisPerto, textoDistancia, type Posicao } from "@/lib/geo";
+import { Atualizado } from "@/components/Atualizado";
 import { AvisosDaOperacao } from "./AvisosDaOperacao";
 import { BotaoLocalizacao } from "./BotaoLocalizacao";
 import { BuscaEndereco } from "./BuscaEndereco";
@@ -31,6 +32,9 @@ export function PorLinha({ modo, agora }: { modo: Modo; agora: number | undefine
   const [perto, setPerto] = useState<{ nome: string; metros: number }>();
   // O que foi buscado de verdade (botão Buscar). A tela só mostra os ônibus depois de buscar; mexer no formulário não muda o resultado sozinho.
   const [consulta, setConsulta] = useState<{ servico: string; sentido: Sentido; ponto: Ponto }>();
+  const [tick, setTick] = useState(0);                       // botão Atualizar: refaz as consultas agora
+  const [atualizadoEm, setAtualizadoEm] = useState<number>();
+  const [carregando, setCarregando] = useState(false);
   const [avisos, setAvisos] = useState<{ chave: string; lista: Aviso[] }>();
   const [origem, setOrigem] = useState<string>();   // endereço escolhido (vazio quando é a localização do aparelho)
   const alvo = useRef<Partial<Sugestao> & { servico: string } | null>(null);
@@ -87,11 +91,15 @@ export function PorLinha({ modo, agora }: { modo: Modo; agora: number | undefine
   useEffect(() => {
     const stop = consulta?.ponto.stop_id;
     if (!stop || !modo) return;
-    const atualiza = () => buscarChegadas(stop, modo).then((r) => { setResposta({ stopId: stop, chegadas: r.chegadas }); setErro(undefined); }).catch(falha);
+    const atualiza = () => {
+      setCarregando(true);
+      return buscarChegadas(stop, modo).then((r) => { setResposta({ stopId: stop, chegadas: r.chegadas }); setErro(undefined); setAtualizadoEm(Date.now()); }).catch(falha)
+        .finally(() => setCarregando(false));
+    };
     atualiza();
     const id = setInterval(atualiza, ATUALIZA_MS);
     return () => clearInterval(id);
-  }, [consulta, modo]);
+  }, [consulta, modo, tick]);
 
   // Avisos aprovados pela operação. O detector e a triagem só rodam no replay, então no ao vivo não há aviso (e não fingimos que há).
   useEffect(() => {
@@ -101,7 +109,7 @@ export function PorLinha({ modo, agora }: { modo: Modo; agora: number | undefine
     atualiza();
     const id = setInterval(atualiza, ATUALIZA_MS);
     return () => clearInterval(id);
-  }, [consulta, modo]);
+  }, [consulta, modo, tick]);
 
   // Minutos que faltam, recalculados a cada segundo com o relógio simulado.
   const chegadas = useMemo(() => {
@@ -204,6 +212,7 @@ export function PorLinha({ modo, agora }: { modo: Modo; agora: number | undefine
       {avisosDaConsulta.length > 0 && <div className="mt-6"><AvisosDaOperacao servico={servicoR} avisos={avisosDaConsulta} /></div>}
 
       <div className="mt-6">
+        {consulta && <div className="mb-3 flex justify-end"><Atualizado quando={atualizadoEm} carregando={carregando} onAtualizar={() => setTick((t) => t + 1)} /></div>}
         {erro && <p role="alert" className="rounded-cartao bg-critico-fundo p-4 text-critico">{erro}</p>}
         {!consulta && ponto && (
           <p className="rounded-cartao border border-dashed border-azul-ceu bg-white p-5 text-center text-cinza-texto">

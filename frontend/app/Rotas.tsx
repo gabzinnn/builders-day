@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { buscarAvisos, buscarRotas, type Aviso, type Modo, type Rota } from "@/lib/api";
 import type { Lugar } from "@/lib/geocodificar";
 import { CRITERIOS, ordenar, vitorias, type Criterio } from "@/lib/rotas";
+import { Atualizado } from "@/components/Atualizado";
 import { CartaoRota } from "./CartaoRota";
 import { MapaRotasCarregavel } from "./MapaRotasCarregavel";
 
@@ -20,14 +21,21 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
   const [erro, setErro] = useState<string>();
   const [criterio, setCriterio] = useState<Criterio>("rapida");
   const [escolhida, setEscolhida] = useState<string>();
+  const [tick, setTick] = useState(0);                       // botão Atualizar: refaz a consulta agora
+  const [atualizadoEm, setAtualizadoEm] = useState<number>();
+  const [carregando, setCarregando] = useState(false);
 
   useEffect(() => {
-    const atualiza = () => buscarRotas(origem, destino, modo).then((rotas) => { setDados({ chave, rotas }); setErro(undefined); })
-      .catch((e: { mensagem?: string }) => setErro(e.mensagem ?? "Não deu para buscar as rotas agora. Tente de novo daqui a pouco."));
+    const atualiza = () => {
+      setCarregando(true);
+      return buscarRotas(origem, destino, modo).then((rotas) => { setDados({ chave, rotas }); setErro(undefined); setAtualizadoEm(Date.now()); })
+        .catch((e: { mensagem?: string }) => setErro(e.mensagem ?? "Não deu para buscar as rotas agora. Tente de novo daqui a pouco."))
+        .finally(() => setCarregando(false));
+    };
     atualiza();
     const id = setInterval(atualiza, ATUALIZA_MS);
     return () => clearInterval(id);
-  }, [origem, destino, modo, chave]);
+  }, [origem, destino, modo, chave, tick]);
 
   const rotas = dados?.chave === chave ? dados.rotas : undefined;
   const lista = useMemo(() => (rotas ? ordenar(rotas, criterio) : []), [rotas, criterio]);
@@ -64,7 +72,10 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
 
   return (
     <section aria-labelledby="titulo-rotas">
-      <h2 id="titulo-rotas" className="text-lg font-semibold">{rotas.length === 1 ? "1 opção de rota" : `${rotas.length} opções de rota`}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="titulo-rotas" className="text-lg font-semibold">{rotas.length === 1 ? "1 opção de rota" : `${rotas.length} opções de rota`}</h2>
+        <Atualizado quando={atualizadoEm} carregando={carregando} onAtualizar={() => setTick((t) => t + 1)} />
+      </div>
       <p className="text-sm text-cinza-texto">Rotas diretas e com uma troca de ônibus, só com ônibus a caminho agora.</p>
       <div role="radiogroup" aria-label="Ordenar as rotas" className="mt-3 inline-flex flex-wrap rounded-p border border-linha bg-white p-0.5 text-sm">
         {CRITERIOS.map((c) => (
