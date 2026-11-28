@@ -337,17 +337,30 @@ def montar_blocos(r: Rodada, brutos: list) -> list:
 
 def _cliente():
     """Único ponto que cria o cliente do modelo. Precisa ter a forma da API Anthropic (messages.create com tools).
-    Quando a camada de provedor (Claude ou Gemini) entrar, é só trocar aqui."""
+    Com a camada de provedor (app/llm.py, LLM_PROVIDER=claude|gemini) usa ela; sem ela, o Claude direto."""
+    try: from app import llm
+    except ImportError: llm = None
+    if llm is not None:
+        if llm.motivo_indisponivel(): return None
+        return llm.cliente(timeout=25.0)
     if not os.getenv("ANTHROPIC_API_KEY"): return None
     import anthropic
     return anthropic.Anthropic(timeout=25.0, max_retries=1)
+
+
+def _modelo() -> str:
+    if os.getenv("MODELO_PREFEITURA_AGENTE"): return os.environ["MODELO_PREFEITURA_AGENTE"]
+    try:
+        from app import llm
+        return llm.modelo("prefeitura")
+    except ImportError: return MODELO
 
 
 def perguntar(pergunta: str, d: Dados, cliente=None) -> dict | None:
     """Roda o agente. Devolve {conclusao, blocos, consultas, sugestoes, verificado, uso} ou None (quem chama usa o plano B)."""
     cliente = cliente or _cliente()
     if cliente is None: return None
-    r = Rodada(d, pergunta)
+    r, modelo = Rodada(d, pergunta), _modelo()
     msgs = [{"role": "user", "content": f"Horário dos dados (replay): {d.horario}.\nPergunta do gestor: {pergunta[:500]}"}]
     inicio, tokens = time.time(), 0
     for passo in range(MAX_PASSOS):
@@ -358,7 +371,7 @@ def perguntar(pergunta: str, d: Dados, cliente=None) -> dict | None:
             if isinstance(msgs[-1]["content"], list): msgs[-1]["content"].append(aviso)
             else: msgs[-1]["content"] += "\n" + aviso["text"]
         try:
-            resp = cliente.messages.create(model=MODELO, max_tokens=4000, system=SISTEMA, tools=FERRAMENTAS, messages=msgs,
+            resp = cliente.messages.create(model=modelo, max_tokens=4000, system=SISTEMA, tools=FERRAMENTAS, messages=msgs,
                                            output_config={"effort": "low"})
         except Exception as e:
             print("prefeitura: agente falhou na API:", repr(e)[:200]); return None
@@ -391,7 +404,7 @@ def perguntar(pergunta: str, d: Dados, cliente=None) -> dict | None:
             if not any(isinstance(b, Fontes) for b in final["blocos"]):
                 final["blocos"].append(Fontes(itens=[Fonte(nome="Registro do No Ponto", detalhe="Eventos do detector, pareceres da IA e do revisor, decisões humanas"),
                                                      Fonte(nome="GPS dos ônibus (SMTR, Prefeitura do Rio)", detalhe="Replay de um sábado gravado, com horário simulado")]))
-            return {**final, "consultas": r.consultas, "verificado": ok, "uso": {"passos": passo + 1, "tokens": tokens, "segundos": round(time.time() - inicio, 1), "modelo": MODELO}}
+            return {**final, "consultas": r.consultas, "verificado": ok, "uso": {"passos": passo + 1, "tokens": tokens, "segundos": round(time.time() - inicio, 1), "modelo": modelo}}
         msgs.append({"role": "user", "content": resultados})
         if time.time() - inicio > PRAZO_S or tokens > MAX_TOKENS_PERGUNTA: return None
     return None
