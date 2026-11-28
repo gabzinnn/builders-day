@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, CalendarClock, Home, LogIn, LogOut, ShieldCheck, User } from "lucide-react";
+import { Building2, CalendarClock, Home, LogIn, LogOut, ShieldCheck, User, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -17,7 +17,8 @@ function pessoaDaSessao(user: UsuarioSupabase | undefined): Pessoa {
   const nome = (String(user.user_metadata?.nome ?? "") || user.email?.split("@")[0] || "Você").trim();
   const partes = nome.split(/\s+/).filter(Boolean);
   const iniciais = ((partes[0]?.[0] ?? "") + (partes.length > 1 ? partes[partes.length - 1][0] : "")).toUpperCase() || "?";
-  return { nome: partes.slice(0, 2).join(" "), iniciais, operador: user.app_metadata?.papel === "operador" };
+  // "Antonio Lenz Cesar" vira "Antonio Cesar" (primeiro e último nome), não "Antonio Lenz" nem "Antonio de"
+  return { nome: partes.length > 1 ? `${partes[0]} ${partes[partes.length - 1]}` : partes[0] ?? nome, iniciais, operador: user.app_metadata?.papel === "operador" };
 }
 
 // A "bolinha" do perfil no canto: o único caminho para as outras áreas (rotina, operador, Prefeitura, entrar e sair).
@@ -56,6 +57,7 @@ export function MenuPerfil() {
 
   const links = [
     ...(rota !== "/" ? [{ href: "/", nome: "Início: ônibus e rotas", icone: Home }] : []),
+    ...(pessoa ? [{ href: "/conta/dados", nome: "Minha conta", icone: UserRound }] : []),
     { href: "/conta", nome: "Minha rotina", icone: CalendarClock },
     ...(!pessoa || pessoa.operador ? [{ href: "/operador", nome: "Área do operador", icone: ShieldCheck }, { href: "/prefeitura", nome: "Prefeitura", icone: Building2 }] : []),
   ];
