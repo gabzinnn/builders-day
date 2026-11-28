@@ -2,7 +2,7 @@
 import { ArrowLeft, ChevronRight, MessageCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Botao } from "@/components/Botao";
-import { CabecalhoDaTela, Destaque } from "@/components/CabecalhoDaTela";
+import { CabecalhoDaTela } from "@/components/CabecalhoDaTela";
 import { IconeEvento } from "@/components/IconeEvento";
 import { Mensagem } from "@/components/Mensagem";
 import { RelogioSimulado } from "@/components/RelogioSimulado";
@@ -55,7 +55,12 @@ export default function Passageiro() {
     <div className="mx-auto w-full max-w-3xl">
       <CabecalhoDaTela estreito
         selo={<><IconeEvento nome="ao-vivo" className="size-4" /> {modo === "replay" ? "Replay de um sábado" : "Ao vivo no Rio"}</>}
-        titulo={<>Pra onde <Destaque>você vai?</Destaque></>}
+        titulo="Pra onde você vai?"
+        letreiro={[
+          modo === "aovivo" && estado?.modos.aovivo?.veiculos ? `${estado.modos.aovivo.veiculos.toLocaleString("pt-BR")} ônibus no GPS agora` : "",
+          modo === "replay" ? "Replay de um sábado" : "",
+          "Dados da SMTR em tempo real",
+        ]}
         descricao="Diz onde você está e pra onde vai. A gente mostra os ônibus que vão te levar, em tempo real.">
         <RelogioSimulado ms={agora} modo={modo} aviso={semDados} escuro />
         {estado && Object.keys(estado.modos).length > 1 && (

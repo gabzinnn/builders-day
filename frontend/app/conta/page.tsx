@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Atualizado } from "@/components/Atualizado";
 import { Botao } from "@/components/Botao";
-import { CabecalhoDaTela, Destaque } from "@/components/CabecalhoDaTela";
+import { CabecalhoDaTela } from "@/components/CabecalhoDaTela";
 import { Mensagem } from "@/components/Mensagem";
 import { RelogioSimulado } from "@/components/RelogioSimulado";
 import { Segmentado } from "@/components/Segmentado";
@@ -99,7 +99,7 @@ export default function MinhaRotina() {
     <div className="mx-auto grid w-full max-w-3xl gap-6">
       <CabecalhoDaTela estreito
         selo={<><CalendarClock size={16} strokeWidth={1.5} aria-hidden="true" /> {nome ? `Olá, ${nome.split(" ")[0]}` : "Minha rotina"}</>}
-        titulo={<>Hora de <Destaque>sair de casa</Destaque></>}
+        titulo="Hora de sair de casa"
         descricao="Anote os ônibus que você pega em cada dia. A gente diz quando sair para chegar a tempo no ponto e avisa por e-mail.">
         {logado && temRotinas && (
           <>

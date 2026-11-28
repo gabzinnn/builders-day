@@ -1,6 +1,7 @@
 import { ArrowRight, MapPin } from "lucide-react";
 import { Botao } from "@/components/Botao";
 import { BotaoOuvir } from "@/components/BotaoOuvir";
+import { Letreiro } from "@/components/Letreiro";
 import { SeloLinha } from "@/components/SeloLinha";
 import type { Aviso, Rota } from "@/lib/api";
 import { textoDistancia } from "@/lib/geo";
@@ -23,7 +24,7 @@ export function CartaoRota({ rota, minutosAteEmbarque, vitorias, selecionada, av
       <div className="flex flex-wrap items-center gap-2 bg-azul-noite px-5 py-3 text-white">
         <SeloLinha linha={a.servico} sobre="escuro" />
         {b && <><ArrowRight size={16} strokeWidth={1.5} aria-label="depois" /><SeloLinha linha={b.servico} sobre="escuro" /></>}
-        <span className="font-semibold">rumo a {rota.destino}</span>
+        <Letreiro aria-hidden tamanho="p" className="px-2 py-1">{rota.destino}</Letreiro><span className="sr-only">rumo a {rota.destino}</span>
         <span className="rounded-full bg-white/15 px-2 py-0.5 text-xs font-semibold">{b ? "1 troca" : "Direto"}</span>
         {vitorias.map((v) => (
           <span key={v} className="rounded-full bg-white/15 px-2 py-0.5 text-xs font-semibold">{CRITERIOS.find((c) => c.id === v)?.nome}</span>
