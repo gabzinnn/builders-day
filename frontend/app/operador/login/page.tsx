@@ -1,13 +1,13 @@
 "use client";
 
-import Image from "next/image";
+import { LogIn, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import simbolo from "../../../identidade/logo/simbolo-negativo.svg";
+import { Botao } from "@/components/Botao";
+import { Mensagem } from "@/components/Mensagem";
+import { CampoEmail, CampoSenha, PainelLogin } from "@/components/PainelLogin";
 import { PREVIEW } from "@/lib/preview";
 import { supabase } from "@/lib/supabase";
-
-const campo = "min-h-12 rounded-p border border-linha bg-white px-3 text-base text-azul-noite focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azul-noite";
 
 export default function LoginOperador() {
   const router = useRouter();
@@ -28,27 +28,25 @@ export default function LoginOperador() {
   }
 
   return (
-    <section className="mx-auto grid max-w-3xl overflow-hidden rounded-cartao border border-linha bg-white md:grid-cols-[1fr_1.1fr]">
-      <div className="flex flex-col items-center justify-center gap-4 bg-azul-rio p-8 text-center text-white">
-        <Image src={simbolo} alt="" width={96} height={96} />
-        <h1 className="text-2xl font-semibold">Área do operador</h1>
-        <p className="text-sm text-azul-claro">Aqui você decide o que vale avisar ao passageiro. Cada decisão fica registrada.</p>
-      </div>
-      <form onSubmit={entrar} className="flex flex-col gap-4 p-8" noValidate={PREVIEW}>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          E-mail
-          <input name="email" type="email" autoComplete="username" required={!PREVIEW} className={campo} />
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Senha
-          <input name="senha" type="password" autoComplete="current-password" required={!PREVIEW} className={campo} />
-        </label>
-        {erro && <p role="alert" className="rounded-p bg-critico-fundo p-3 text-sm text-critico">{erro}</p>}
-        <button type="submit" disabled={enviando} className="min-h-10 rounded-p bg-azul-rio px-4 py-2 font-medium text-white hover:bg-azul-noite focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azul-noite">
+    <PainelLogin
+      selo={<><ShieldCheck size={16} strokeWidth={1.5} aria-hidden="true" className="text-amarelo-sol" /> Área do operador</>}
+      titulo="Entre para triar os alertas"
+      descricao="Aqui você decide o que vale avisar ao passageiro."
+      itens={["Cada alerta chega com a evidência e o parecer da IA.", "Um segundo modelo revisa e pode discordar.", "Você aceita, ajusta ou rejeita, e a decisão fica registrada."]}>
+      <form onSubmit={entrar} className="grid gap-5" noValidate={PREVIEW}>
+        <div>
+          <h2 className="text-xl font-semibold">Entrar</h2>
+          <p className="mt-1 text-sm text-cinza-texto">Use o e-mail e a senha de operador que o time recebeu.</p>
+        </div>
+        <CampoEmail />
+        <CampoSenha />
+        {erro && <Mensagem tom="erro" compacta>{erro}</Mensagem>}
+        <Botao type="submit" variante="principal" tamanho="m" disabled={enviando}>
+          <LogIn size={18} strokeWidth={1.5} aria-hidden="true" />
           {enviando ? "Entrando…" : PREVIEW ? "Entrar (pré-visualização)" : "Entrar"}
-        </button>
+        </Botao>
         <p className="text-xs text-cinza-texto">O seu nome e a sua decisão ficam registrados para auditoria.</p>
       </form>
-    </section>
+    </PainelLogin>
   );
 }

@@ -103,3 +103,14 @@ def test_aviso_rejeitado_nao_chega_ao_passageiro(tmp_path, monkeypatch):
     for a in cliente.get("/eventos").json():
         cliente.post(f"/triagem/{a['id_evento']}", json={"decisao_humana": "rejeitou"})
     assert cliente.get("/avisos", params={"servico": "371"}).json()["avisos"] == []
+
+
+def test_fila_mostra_so_a_volta_atual(tmp_path, monkeypatch):
+    api, reg = montar(tmp_path, monkeypatch)
+    reg.salvar_evento({"id_evento": "velha-v1-ev-0001", "detectado_em": "2026-01-03T13:00:00Z", "tipo": "buraco", "servico": "371",
+                       "id_veiculo": "", "stop_id": "", "descricao": "", "evidencia": "", "confianca": 0.7, "modelo_detector": "x"})
+    reg.salvar_triagem({"id_evento": "velha-v1-ev-0001", "situacao": "indisponivel", "parecer": None, "passos": []})
+    api.state.operacao = NS(execucao="nova", volta=1)
+    cliente = TestClient(api); api.dependency_overrides[operador] = lambda: "Ana (time)"
+    assert all(not a["id_evento"].startswith("velha") for a in cliente.get("/eventos").json())
+    assert any(a["id_evento"].startswith("velha") for a in cliente.get("/eventos", params={"todas": True}).json())

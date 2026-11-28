@@ -1,5 +1,6 @@
 // DADOS DE EXEMPLO, só para ver a tela do operador sem o backend ligado.
 // Só valem com NEXT_PUBLIC_PREVIEW=1 (nunca definido no deploy). Regra do evento: nada fixo fingindo ser ao vivo.
+import type { Agora, Conta, Modo, Rotina } from "./api";
 import type { Alerta, CasoCaos } from "./tipos";
 
 export const PREVIEW = process.env.NEXT_PUBLIC_PREVIEW === "1";
@@ -51,3 +52,16 @@ export const casoCaosExemplo = (servico: string): CasoCaos => ({
   inicio: "2026-01-03T14:01:30Z", volta: 1, pedido_por: "você (exemplo)", buraco_previsto_vezes_o_normal: 3.1, intervalo_normal_min: 4, buraco_aparece_em_min: 5.4,
 });
 
+
+// Rotina de exemplo, guardada só na memória da aba (some ao recarregar).
+export const contaExemplo: Conta = { consentido_em: "", preferencias: {}, rotinas: [], atualizado_em: "" };
+
+export const agoraExemplo = (rotinas: Rotina[], modo: Modo): Agora => ({
+  modo, agora: "2026-01-03T13:15:00Z", hoje: "sab", avisos_por_email: true,
+  rotinas: rotinas.map((r, i) => ({
+    nome: r.nome, hoje: r.dias.includes("sab"), hora_planejada: r.hora, origem: r.origem.nome, sair_em_min: [3, 12][i % 2], sair_as: ["10:18", "10:27"][i % 2],
+    proximo: { servico: r.linha ?? "371", chega_em_min: [9, 18][i % 2], chegada: ["10:24", "10:33"][i % 2] },
+    depois: [{ servico: r.linha ?? "371", chega_em_min: 24 }],
+    frase: `Exemplo: ${r.nome}: a ${r.linha ?? "371"} chega no ponto ${r.origem.nome} em cerca de ${[9, 18][i % 2]} minutos. Saia em ${[3, 12][i % 2]} minutos.`,
+  })),
+});

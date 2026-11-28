@@ -3,8 +3,8 @@ import datetime as dt
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from app.guards import rate_limit
 from app.previsao.modelo import iso
-from app.previsao.baldeacao import planejar_com_troca
-from app.previsao.rotas import indice, paradas_perto, planejar
+from app.previsao.planejador import planejar_rotas
+from app.previsao.rotas import indice, paradas_perto
 
 router = APIRouter(prefix="/previsao", tags=["previsão"], dependencies=[Depends(rate_limit)])
 ID = dict(min_length=1, max_length=32, pattern=r"^[A-Za-z0-9_\-]+$")
@@ -86,10 +86,10 @@ def rotas(request: Request, origem_lat: float = Query(**LAT), origem_lng: float 
           feita_em: str | None = None, limite: int = Query(8, ge=1, le=20), baldeacao: bool = False, modo: str | None = MODO):
     """Rotas da origem ao destino com os ônibus que estão chegando, da mais rápida para a mais lenta.
     O tempo é porta a porta: andar até o ponto, esperar, ir no ônibus e andar até o destino.
-    Por padrão só rotas diretas; com `baldeacao=true` entram também as com uma troca de linha (`trocas` diz quantas)."""
+    Por padrão só rotas diretas; com `baldeacao=true` entram também as com uma troca de linha (`trocas` diz quantas).
+    Perna sem ônibus visível agora sai pela frequência medida no GPS, com `estimado: true`. `explicacao` diz a rota em texto simples."""
     p, relogio, nome = fonte(request, modo)
     T = instante(relogio, feita_em)
     origem, destino = (origem_lat, origem_lng), (destino_lat, destino_lng)
-    lista = planejar(p, origem, destino, T, limite)
-    if baldeacao: lista = sorted(lista + planejar_com_troca(p, origem, destino, T, limite), key=lambda r: r["minutos_total"])[:limite]
+    lista = planejar_rotas(p, origem, destino, T, limite, max_trocas=1 if baldeacao else 0)
     return {"modo": nome, "feita_em": iso(T), "fonte": "SMTR, Prefeitura do Rio de Janeiro", "rotas": lista}

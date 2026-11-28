@@ -10,6 +10,7 @@ Variáveis de ambiente:
   DATA_DIR         pasta dos dados (padrão: data/ na raiz do repo)
   SUPABASE_URL, SUPABASE_ANON_KEY   login do operador (sem elas, as rotas do operador respondem 503)
   ANTHROPIC_API_KEY                 triagem (sem ela, os alertas chegam como "triagem indisponível")
+  RESEND_API_KEY, EMAIL_REMETENTE   aviso por e-mail da agenda do passageiro (sem a chave, os avisos ficam desligados)
   MAX_TRIAGENS_POR_HORA             teto de chamadas à IA (padrão 60)
 """
 import os, pickle, threading, time
@@ -18,7 +19,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.previsao.aovivo import AoVivo
 from app.previsao.modelo import Previsor, ts, iso
 from app.config import DATA_DIR as DATA, MODELO
-from app.routes import bora, operador, previsao
+from app.routes import bora, conta, operador, previsao
+from app.agenda import Avisos
+from app.conta import ContaIndisponivel, Contas
+from fastapi.responses import JSONResponse
 from app.registro import Registro
 from app.operacao import Operacao
 
@@ -35,10 +39,16 @@ class Replay:
 
 
 app = FastAPI(title="Monitor Inteligente da Mobilidade")
-app.add_middleware(CORSMiddleware, allow_origins=os.getenv("FRONTEND_URL", "http://localhost:3000").split(","), allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])
+app.add_middleware(CORSMiddleware, allow_origins=os.getenv("FRONTEND_URL", "http://localhost:3000").split(","), allow_methods=["GET", "POST", "PUT", "DELETE"], allow_headers=["Authorization", "Content-Type"])
 app.include_router(previsao.router)
 app.include_router(operador.router)
 app.include_router(bora.router)
+app.include_router(conta.router)
+
+
+@app.exception_handler(ContaIndisponivel)
+def conta_indisponivel(request, exc):   # banco de contas fora ou sem a tabela: 503 com o motivo, nunca um 500 mudo
+    return JSONResponse(status_code=503, content={"detail": str(exc) or "As contas estão indisponíveis no momento. Tente de novo em instantes."})
 
 
 @app.on_event("startup")
@@ -60,6 +70,8 @@ def carrega():
     app.state.padrao = os.getenv("MODO", "aovivo") if os.getenv("MODO", "aovivo") in modos else "aovivo"
     threading.Thread(target=aquece_transito, daemon=True).start()
     app.state.registro = Registro()
+    app.state.contas = Contas()   # conta opcional do passageiro (rotina e preferências)
+    Avisos(app.state.contas, *modos["aovivo"]).iniciar()   # e-mail "saia em 5 min" da agenda: só no ao vivo (horário real)
     if "replay" in modos:   # ponytail: detector e triagem seguem só no replay; ligar no ao vivo é outra tarefa
         app.state.previsor, app.state.replay = modos["replay"]
         app.state.operacao = Operacao(*modos["replay"], app.state.registro)   # detector + triagem em segundo plano

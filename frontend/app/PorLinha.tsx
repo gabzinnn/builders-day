@@ -4,6 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { buscarAvisos, buscarChegadas, buscarLinhas, buscarSentidos, type Aviso, type Chegada, type Modo, type Ponto, type Sentido, type Sugestao } from "@/lib/api";
 import { pontoMaisPerto, textoDistancia, type Posicao } from "@/lib/geo";
 import { Atualizado } from "@/components/Atualizado";
+import { Botao } from "@/components/Botao";
+import { Mensagem } from "@/components/Mensagem";
+import { SeloLinha } from "@/components/SeloLinha";
 import { AvisosDaOperacao } from "./AvisosDaOperacao";
 import { BotaoLocalizacao } from "./BotaoLocalizacao";
 import { BuscaEndereco } from "./BuscaEndereco";
@@ -202,9 +205,9 @@ export function PorLinha({ modo, agora }: { modo: Modo; agora: number | undefine
           </p>
         )}
         <div className="sm:col-span-2">
-          <button type="submit" disabled={!ponto} className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-p bg-azul-rio px-6 py-3 text-lg font-semibold text-white hover:bg-azul-noite disabled:opacity-60">
+          <Botao type="submit" variante="principal" tamanho="g" disabled={!ponto} className="w-full">
             <Search size={20} strokeWidth={1.5} aria-hidden="true" /> Buscar ônibus
-          </button>
+          </Botao>
           {mudou && <p role="status" className="mt-2 text-sm text-atencao">Você mudou a escolha. Toque em Buscar para atualizar a previsão.</p>}
         </div>
       </form>
@@ -213,7 +216,7 @@ export function PorLinha({ modo, agora }: { modo: Modo; agora: number | undefine
 
       <div className="mt-6">
         {consulta && <div className="mb-3 flex justify-end"><Atualizado quando={atualizadoEm} carregando={carregando} onAtualizar={() => setTick((t) => t + 1)} /></div>}
-        {erro && <p role="alert" className="rounded-cartao bg-critico-fundo p-4 text-critico">{erro}</p>}
+        {erro && <Mensagem tom="erro">{erro}</Mensagem>}
         {!consulta && ponto && (
           <p className="rounded-cartao border border-dashed border-azul-ceu bg-white p-5 text-center text-cinza-texto">
             Tudo pronto! Toque em <b className="text-azul-noite">Buscar ônibus</b> para ver quando o ônibus chega ao ponto <b className="text-azul-noite">{ponto.nome}</b>.
@@ -248,8 +251,8 @@ export function PorLinha({ modo, agora }: { modo: Modo; agora: number | undefine
             {outras.map((c) => (
               <li key={c.servico}>
                 <button type="button" onClick={() => irParaLinha(c)}
-                  className={`flex min-h-14 w-full items-center justify-between gap-2 rounded-cartao border px-4 py-3 text-left hover:brightness-95 ${c.minutos <= 5 ? "border-no-horario/30 bg-no-horario-fundo" : "border-linha bg-white"}`}>
-                  <span className="rounded-p bg-azul-rio px-2 py-1 font-mono text-sm font-medium text-white">{c.servico}</span>
+                  className={`flex min-h-14 w-full items-center justify-between gap-2 rounded-cartao border px-4 py-3 text-left transition-colors hover:border-azul-rio ${c.minutos <= 5 ? "border-no-horario/30 bg-no-horario-fundo" : "border-linha bg-white"}`}>
+                  <SeloLinha linha={c.servico} />
                   <span className="font-semibold tabular-nums">{c.minutos < 1 ? "agora" : `${Math.round(c.minutos)} min`}</span>
                 </button>
               </li>
