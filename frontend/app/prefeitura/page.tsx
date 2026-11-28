@@ -41,8 +41,8 @@ export default function Prefeitura() {
         selo={<><Landmark size={16} strokeWidth={1.5} aria-hidden="true" /> Área da Prefeitura</>}
         titulo={<>O que aconteceu <Destaque>na operação</Destaque></>}
         descricao="Ocorrências, decisões da IA e das pessoas, e um chat que responde com os dados.">
-        <RelogioSimulado ms={agora} modo={horario ? "replay" : undefined} />
-        <span className="text-sm text-cinza-texto">Os eventos vêm do replay de um sábado gravado.</span>
+        <RelogioSimulado ms={agora} modo={horario ? "replay" : undefined} escuro />
+        <span className="text-sm text-azul-claro">Os eventos vêm do replay de um sábado gravado.</span>
       </CabecalhoDaTela>
 
       {sessao === undefined && <p className="text-cinza-texto">Verificando a sua sessão…</p>}

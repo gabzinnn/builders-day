@@ -53,13 +53,13 @@ export default function Passageiro() {
 
   return (
     <div className="mx-auto w-full max-w-3xl">
-      <CabecalhoDaTela
+      <CabecalhoDaTela estreito
         selo={<><IconeEvento nome="ao-vivo" className="size-4" /> {modo === "replay" ? "Replay de um sábado" : "Ao vivo no Rio"}</>}
         titulo={<>Pra onde <Destaque>você vai?</Destaque></>}
         descricao="Diz onde você está e pra onde vai. A gente mostra os ônibus que vão te levar, em tempo real.">
-        <RelogioSimulado ms={agora} modo={modo} aviso={semDados} />
+        <RelogioSimulado ms={agora} modo={modo} aviso={semDados} escuro />
         {estado && Object.keys(estado.modos).length > 1 && (
-          <Segmentado rotulo="Fonte dos dados" valor={modo} onMudar={setModo}
+          <Segmentado rotulo="Fonte dos dados" escuro valor={modo} onMudar={setModo}
             opcoes={(Object.keys(estado.modos) as Modo[]).map((m) => ({ id: m, nome: NOME_MODO[m] }))} />
         )}
       </CabecalhoDaTela>
@@ -91,7 +91,7 @@ export default function Passageiro() {
           </>
         ) : (
           <>
-            <button type="button" onClick={() => setTela("bora")} className="flex min-h-14 items-center gap-3 rounded-cartao border border-azul-ceu bg-azul-claro p-4 text-left transition-colors hover:border-azul-rio">
+            <button type="button" onClick={() => setTela("bora")} className="flex min-h-14 items-center gap-3 rounded-cartao bg-azul-claro p-4 text-left transition-colors hover:bg-azul-ceu/30">
               <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-azul-rio text-white"><MessageCircle size={20} strokeWidth={1.5} /></span>
               <span className="min-w-0 flex-1"><b className="block">Perguntar ao Bora</b><span className="text-sm text-cinza-texto">Prefere conversar? Diga pra onde vai, por texto ou por voz, e o Bora acha a rota.</span></span>
               <ChevronRight size={20} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-azul-rio" />

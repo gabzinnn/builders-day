@@ -49,7 +49,7 @@ export function VisaoGeral() {
       </div>
       <Grafico bloco={{ tipo: "grafico", titulo: "Ocorrências por hora", forma: "barras", unidade: "ocorrências", series: [{ nome: "Hoje", pontos: k.por_hora }],
         alt: "Ocorrências por hora: " + k.por_hora.map((p) => `${p.rotulo}: ${p.valor}`).join(", ") }} />
-      <figure className="overflow-hidden rounded-cartao border border-linha bg-white shadow-sm">
+      <figure className="overflow-hidden rounded-cartao bg-white shadow-sm">
         <figcaption className="px-4 py-3 font-semibold">Mapa de ocorrências</figcaption>
         {k.mapa.length ? <MapaMarcadoresCarregavel marcadores={k.mapa} alt={`${k.mapa.length} ocorrências no mapa; a aba Ocorrências lista todas em texto.`} />
           : <p className="px-4 pb-4 text-cinza-texto">Nenhuma ocorrência com local conhecido ainda.</p>}
@@ -67,7 +67,7 @@ export function Ocorrencias({ linhaInicial = "" }: { linhaInicial?: string }) {
   const campo = "mt-1 block min-h-11 w-full rounded-p border border-linha bg-white px-3 text-base";
   return (
     <div className="grid gap-4">
-      <form className="grid gap-3 rounded-cartao border border-linha bg-white shadow-sm p-4 sm:grid-cols-4" onSubmit={(e) => e.preventDefault()} aria-label="Filtrar ocorrências">
+      <form className="grid gap-3 rounded-cartao bg-white shadow-sm p-4 sm:grid-cols-4" onSubmit={(e) => e.preventDefault()} aria-label="Filtrar ocorrências">
         <label className="text-sm font-medium">Linha<input className={`${campo} font-mono`} value={f.linha} maxLength={40} onChange={(e) => setF({ ...f, linha: e.target.value.replace(/[^A-Za-z0-9_-]/g, "") })} placeholder="Todas" /></label>
         <label className="text-sm font-medium">Tipo<select className={campo} value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })}>
           <option value="">Todos</option><option value="buraco">Buraco de intervalo</option><option value="atraso">Atraso</option><option value="comboio">Comboio</option><option value="desvio">Desvio</option><option value="viagem_nao_realizada">Viagem não saiu</option></select></label>
@@ -91,7 +91,7 @@ function ItemOcorrencia({ o }: { o: Ocorrencia }) {
   const rec = { avisar: "avisar o público", nao_avisar: "não avisar" } as Record<string, string>;
   return (
     <li>
-      <details className="rounded-cartao border border-linha bg-white shadow-sm p-4">
+      <details className="rounded-cartao bg-white shadow-sm p-4">
         <summary className="flex cursor-pointer flex-wrap items-center gap-2">
           <span className="font-mono text-sm text-cinza-texto">{o.hora}</span><SeloLinha linha={o.linha} />
           <EtiquetaStatus status={statusDoTipo(o.tipo as TipoEvento)} />
@@ -123,7 +123,7 @@ export function Incidentes() {
   return (
     <ul className="grid gap-3">
       {lista.map((i, n) => (
-        <li key={n} className="rounded-cartao border border-linha bg-white shadow-sm p-4">
+        <li key={n} className="rounded-cartao bg-white shadow-sm p-4">
           <p className="font-semibold">{i.causa_provavel}</p>
           <p className="text-sm">{i.regiao} · <b>{i.ocorrencias}</b> ocorrência(s) entre {i.inicio} e {i.fim} · gravidade {i.gravidade === "media" ? "média" : i.gravidade}</p>
           <p className="mt-2 flex flex-wrap gap-1">{i.linhas.map((l) => <SeloLinha key={l} linha={l} />)}</p>
@@ -143,7 +143,7 @@ export function Recomendacoes() {
   return (
     <ul className="grid gap-3">
       {lista.map((r, n) => (
-        <li key={n} className="rounded-cartao border border-linha bg-white shadow-sm p-4">
+        <li key={n} className="rounded-cartao bg-white shadow-sm p-4">
           <p className="flex flex-wrap items-center gap-2"><span className="rounded-p bg-amarelo-sol px-2 py-0.5 text-xs font-semibold text-azul-noite">{ROTULO_ACAO[r.acao]}</span><b>{r.titulo}</b></p>
           <p className="mt-1 text-sm">{r.justificativa}</p>
           <p className="mt-1 text-xs text-cinza-texto">Fontes: ocorrências <span className="font-mono">{r.fontes.join(", ")}</span></p>
@@ -159,7 +159,7 @@ export function Auditoria() {
   const lista: ItemAuditoria[] = c.dados.trilha;
   if (!lista.length) return <p className="text-cinza-texto">Ainda não há decisões nem perguntas registradas.</p>;
   return (
-    <div className="overflow-x-auto rounded-cartao border border-linha bg-white shadow-sm">
+    <div className="overflow-x-auto rounded-cartao bg-white shadow-sm">
       <table className="w-full text-left text-sm">
         <caption className="px-4 py-3 text-left font-semibold">Trilha de decisões e respostas do chat</caption>
         <thead className="bg-nevoa"><tr><th scope="col" className="px-4 py-2">Quando</th><th scope="col" className="px-4 py-2">Tipo</th><th scope="col" className="px-4 py-2">O quê</th><th scope="col" className="px-4 py-2">Quem</th></tr></thead>
@@ -201,7 +201,7 @@ export function Boletim() {
   if (!c?.dados) return <Estado erro={c?.erro} carregando={!c} />;
   return (
     <div className="grid gap-3">
-      <pre className="whitespace-pre-wrap rounded-cartao border border-linha bg-white shadow-sm p-5 font-sans text-base leading-relaxed">{c.dados.texto}</pre>
+      <pre className="whitespace-pre-wrap rounded-cartao bg-white shadow-sm p-5 font-sans text-base leading-relaxed">{c.dados.texto}</pre>
       <p className="text-sm text-cinza-texto">Os números do texto saem do registro do No Ponto no momento da consulta.</p>
       <Botao variante="principal" className="justify-self-start" onClick={() => exportarBoletim().catch(() => setErro("Não deu para exportar agora."))}><Download size={16} strokeWidth={1.5} aria-hidden="true" /> Exportar o boletim (.txt)</Botao>
       {erro && <Mensagem tom="erro" compacta>{erro}</Mensagem>}

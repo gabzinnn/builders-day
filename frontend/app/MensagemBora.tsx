@@ -9,7 +9,7 @@ export function MensagemBora({ resposta, texto, children }: { resposta?: Respost
   const aviso = resposta && resposta.situacao !== "ok";
   return (
     <li className="max-w-full justify-self-start">
-      <div className={`rounded-cartao border p-4 ${aviso ? "border-atencao/40 bg-atencao-fundo" : "border-linha bg-white"}`}>
+      <div className={`rounded-cartao p-4 ${aviso ? "bg-atencao-fundo" : "bg-white shadow-sm"}`}>
         <p className="mb-1 flex items-center gap-1 text-xs font-semibold text-cinza-texto">
           <span className="sr-only">Bora respondeu:</span>
           <span aria-hidden="true">Bora</span>

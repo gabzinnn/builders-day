@@ -48,7 +48,7 @@ export function CartaoAlerta({ alerta, onDecidir }: { alerta: Alerta; onDecidir:
   }
 
   return (
-    <li className={`rounded-cartao border bg-white p-5 sm:p-6 ${alerta.precisa_olho_humano && !decisao ? "border-atencao" : "border-linha"}`}>
+    <li className={`rounded-cartao bg-white p-5 shadow-sm sm:p-6 ${alerta.precisa_olho_humano && !decisao ? "border-l-4 border-amarelo-sol" : ""}`}>
       <div className="flex flex-wrap items-center gap-2">
         <SeloLinha linha={alerta.servico} />
         <EtiquetaStatus status={statusDoTipo(alerta.tipo)} />

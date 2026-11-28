@@ -12,7 +12,7 @@ export function PainelLogin({ selo, titulo, descricao, itens, children }: {
   selo: ReactNode; titulo: string; descricao: string; itens: string[]; children: ReactNode;
 }) {
   return (
-    <section aria-labelledby="titulo-login" className="mx-auto grid w-full max-w-4xl overflow-hidden rounded-cartao border border-linha bg-white shadow-sm md:grid-cols-[1fr_1.1fr]">
+    <section aria-labelledby="titulo-login" className="mx-auto grid w-full max-w-4xl overflow-hidden rounded-cartao bg-white shadow-sm md:grid-cols-[1fr_1.1fr]">
       <div className="relative overflow-hidden bg-gradient-to-br from-azul-noite to-azul-rio p-6 pb-12 text-white sm:p-10 sm:pb-16">
         <Image src={simbolo} alt="" aria-hidden="true" className="pointer-events-none absolute -right-6 -top-4 w-32 opacity-20 sm:w-44" />
         <p className="relative inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">{selo}</p>

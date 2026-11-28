@@ -122,7 +122,7 @@ export default function Operador() {
         selo={<><ClipboardCheck size={16} strokeWidth={1.5} aria-hidden="true" /> Área do operador</>}
         titulo="Fila de triagem"
         descricao="Cada alerta traz a evidência. Você decide se vale avisar o público. Sua decisão e seu nome ficam registrados para auditoria.">
-        <RelogioSimulado ms={agora} modo={horarioReplay ? "replay" : undefined} />
+        <RelogioSimulado ms={agora} modo={horarioReplay ? "replay" : undefined} escuro />
         <Botao onClick={sair} className="ml-auto"><LogOut size={16} strokeWidth={1.5} aria-hidden="true" /> Sair</Botao>
       </CabecalhoDaTela>
 
