@@ -27,3 +27,19 @@ Pelo [escopo](../escopo.md), o básico entra junto com a tela do passageiro, des
 
 - Tudo funciona com Tab, Enter, Espaço e Esc.
 - Foco sempre visível. Não use `outline-none` sem pôr outro no lugar (o guia usa `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azul-noite`).
+
+## Botão de acessibilidade (leitor da página)
+
+Um ícone fixo no canto da tela (`components/Acessibilidade.tsx`, montado em `app/layout.tsx`), como nos sites acessíveis. Ao abrir:
+
+- **Ouvir a página** lê o conteúdo principal em voz alta, na ordem da tela, com **Pausar** e **Parar** (a tecla Esc também para). O trecho lido fica marcado na tela e a tela rola até ele. Cada elemento é falado como um leitor de tela faria ("Botão: Atualizar", "Campo Linha: 371", "Link: Passageiro", "Título: …"). Textos longos são divididos em frases de até ~220 caracteres, porque o Chrome corta falas muito longas.
+- **Ouvir o que eu tocar** fala o botão, o link ou o texto que a pessoa toca ou foca, e a ação acontece normalmente.
+- **Velocidade da voz** (devagar, normal, rápido), **tamanho do texto** (100 a 150%) e **alto contraste** (modo escuro de contraste forte).
+- As escolhas ficam só no aparelho (`localStorage`), sem enviar nada a servidor.
+
+Regras para quem mexe nas telas:
+
+- O leitor lê o que o HTML já diz. Por isso valem as regras acima: títulos em ordem, `label` nos campos, `aria-label` em ícone sozinho. Ícone decorativo com `aria-hidden="true"` não é lido; ícone com informação leva `aria-label` (ex.: a seta "depois" entre duas linhas).
+- O que não deve ser lido (o próprio painel, os controles do mapa) usa `data-nao-ler` ou `aria-hidden`.
+- O alto contraste inverte só o bloco `#app-raiz` do layout; o botão fica fora dele. Não ponha elementos `position: fixed` dentro do `#app-raiz`.
+- Vale a voz do navegador (`speechSynthesis`, `pt-BR`). Quem usa NVDA, VoiceOver ou TalkBack já tem o próprio leitor, e o botão não atrapalha.

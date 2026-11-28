@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Public_Sans } from "next/font/google";
+import { Acessibilidade } from "@/components/Acessibilidade";
 import { AvisoPreview } from "@/components/AvisoPreview";
 import { Cabecalho } from "@/components/Cabecalho";
 import { Rodape } from "@/components/Rodape";
@@ -17,10 +18,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pt-BR" className={`${publicSans.variable} ${plexMono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans text-base">
-        <AvisoPreview />
-        <Cabecalho />
-        <main className="mx-auto w-full max-w-[1040px] flex-1 px-4 py-8">{children}</main>
-        <Rodape />
+        {/* O alto contraste inverte só este bloco; o botão de acessibilidade fica de fora, para não rolar junto nem inverter. */}
+        <div id="app-raiz" className="flex min-h-full flex-1 flex-col pb-20">
+          <AvisoPreview />
+          <Cabecalho />
+          <main className="mx-auto w-full max-w-[1040px] flex-1 px-4 py-8">{children}</main>
+          <Rodape />
+        </div>
+        <Acessibilidade />
       </body>
     </html>
   );
