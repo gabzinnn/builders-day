@@ -22,7 +22,7 @@ export function PreferenciasDoBora({ prefs, onMudar, onApagar }: { prefs: Prefer
   }
 
   return (
-    <details className="rounded-cartao border border-linha bg-white p-4">
+    <details className="rounded-cartao border border-linha bg-white shadow-sm p-4">
       <summary className="flex cursor-pointer items-center gap-2 font-semibold">
         <SlidersHorizontal size={18} strokeWidth={1.5} aria-hidden="true" /> Minhas preferências
       </summary>

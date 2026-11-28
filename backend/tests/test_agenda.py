@@ -53,3 +53,40 @@ def test_sem_chave_nao_envia(monkeypatch):
     assert not agenda.email_configurado()
     try: agenda.enviar_email("a@b.c", "x", "y"); assert False
     except RuntimeError as e: assert "não configurado" in str(e)
+
+
+def test_problema_de_atraso_e_alternativas(monkeypatch):
+    from app import agenda as ag
+    import app.previsao.planejador  # noqa: F401  (importa antes de trocar o índice, senão ele guarda o falso)
+    rot = {**ROTINA, "hora": "10:32"}                                  # quer pegar às 10:32; o ônibus só passa 10:45
+    monkeypatch.setattr("app.previsao.rotas.indice", lambda p: {"coords": {"P1": (-22.9, -43.3), "P9": (-22.91, -43.18)}})
+    rota = {"servico": "383", "pernas": [{"servico": "383"}], "embarque": {"nome": "Rua A", "metros": 120},
+            "onibus": [{"minutos_ate_embarque": 4}], "minutos_total": 38}
+    outra_da_mesma_linha = {**rota, "servico": "371", "pernas": [{"servico": "371"}]}
+    monkeypatch.setattr("app.previsao.planejador.planejar_rotas", lambda *a, **k: [outra_da_mesma_linha, rota])
+    info = ag.analisar(previsor([15]), rot, T, {})
+    assert info["problemas"] and "13 min depois" in info["problemas"][0]
+    assert [a["linhas"] for a in info["alternativas"]] == [["383"]]      # tira a própria linha da rotina
+    assunto, texto = ag.texto_do_problema(info, rot)
+    assert "Atenção" in assunto and "383" in texto and "Rua A" in texto
+
+
+def test_sem_problema_nao_busca_alternativa(monkeypatch):
+    from app import agenda as ag
+    monkeypatch.setattr("app.previsao.planejador.planejar_rotas", lambda *a, **k: (_ for _ in ()).throw(AssertionError("não devia buscar")))
+    info = ag.analisar(previsor([10]), ROTINA, T, {})                   # 10:45 planejado, ônibus às 10:40: tudo certo
+    assert info["problemas"] == [] and info["alternativas"] == []
+
+
+def test_evento_do_detector_vira_problema_e_email_sai_uma_vez(tmp_path, monkeypatch):
+    from app import agenda as ag
+    from app.registro import Registro
+    reg = Registro(str(tmp_path / "reg"))
+    reg.salvar_evento({"id_evento": "e1", "detectado_em": "2026-01-03T13:20:00Z", "tipo": "buraco", "servico": "371", "id_veiculo": "", "stop_id": "P1",
+                       "descricao": "d", "evidencia": "e", "confianca": 0.9, "modelo_detector": "regras"})
+    monkeypatch.setattr(ag, "alternativas", lambda *a, **k: [])
+    contas = Contas(str(tmp_path / "c")); contas.salvar("u-1", consentido_em="x", rotinas=[ROTINA]); contas.email = lambda uid: "p@ex.com"
+    enviados = []
+    av = Avisos(contas, previsor([20]), NS(agora=lambda: T), enviar=lambda para, assunto, texto: enviados.append(assunto), registro=reg)
+    av.rodada(T); av.rodada(T)
+    assert sum("Atenção" in a for a in enviados) == 1                    # o aviso de problema sai uma vez só

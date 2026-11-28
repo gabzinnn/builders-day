@@ -10,7 +10,7 @@ Vale para todo mundo e para o Claude de cada pessoa. **Siga sempre, sem exceçã
 
 | Branch | Para quê | Regras |
 | --- | --- | --- |
-| `main` | O que está publicado. Vercel e Railway fazem deploy automático dela. | **Proibido** commit ou push direto. Só entra por PR. Tem que estar sempre funcionando. |
+| `main` | O que está publicado. Vercel, Render (frontend estático, ver [deploy-render.md](deploy-render.md)) e Railway fazem deploy automático dela. | **Proibido** commit ou push direto. Só entra por PR. Tem que estar sempre funcionando. |
 | `feat/<assunto>` | Funcionalidade nova | Sai da `main` atualizada. Vida curta: no máximo algumas horas. |
 | `fix/<assunto>` | Correção de bug | Igual a `feat/`. |
 | `docs/<assunto>` | Só documentação (.md) | Igual a `feat/`. |

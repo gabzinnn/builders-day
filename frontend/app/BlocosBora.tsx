@@ -29,7 +29,7 @@ function BlocoRota({ bloco }: { bloco: Extract<BlocoBora, { tipo: "rota" }> }) {
   const destino = volta ? { nome: "Destino", lat: volta.para[0], lng: volta.para[1] } : { ...bloco.rota.desembarque };
   const total = bloco.linha_do_tempo.reduce((s, e) => s + e.minutos, 0) || 1;
   return (
-    <section aria-label={`Rota ${bloco.servico}`} className="overflow-hidden rounded-cartao border border-linha bg-white">
+    <section aria-label={`Rota ${bloco.servico}`} className="overflow-hidden rounded-cartao border border-linha bg-white shadow-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-2 p-4">
         <h3 className="flex items-center gap-2 font-semibold"><Route size={18} strokeWidth={1.5} aria-hidden="true" /> {bloco.servico.includes("+") ? `Linhas ${bloco.servico}` : `Linha ${bloco.servico}`}</h3>
         <p className="text-lg font-semibold">{min(bloco.minutos_total)} <span className="text-sm font-normal text-cinza-texto">porta a porta</span></p>
@@ -66,7 +66,7 @@ function BlocoRota({ bloco }: { bloco: Extract<BlocoBora, { tipo: "rota" }> }) {
 function BlocoComparacao({ bloco }: { bloco: Extract<BlocoBora, { tipo: "comparacao" }> }) {
   const maior = Math.max(...bloco.itens.map((i) => i.valor), 1);
   return (
-    <figure className="rounded-cartao border border-linha bg-white p-4">
+    <figure className="rounded-cartao border border-linha bg-white shadow-sm p-4">
       <figcaption className="font-semibold">{bloco.titulo}</figcaption>
       <ul className="mt-3 grid gap-2">
         {bloco.itens.map((item, i) => (
@@ -85,7 +85,7 @@ function BlocoComparacao({ bloco }: { bloco: Extract<BlocoBora, { tipo: "compara
 
 function BlocoProximos({ bloco }: { bloco: Extract<BlocoBora, { tipo: "proximos" }> }) {
   return (
-    <section aria-label={`Próximos ônibus em ${bloco.ponto}`} className="rounded-cartao border border-linha bg-white p-4">
+    <section aria-label={`Próximos ônibus em ${bloco.ponto}`} className="rounded-cartao border border-linha bg-white shadow-sm p-4">
       <h3 className="font-semibold">Próximos ônibus em {bloco.ponto}</h3>
       {bloco.itens.length === 0 ? <p className="mt-2 text-sm text-cinza-texto">Nenhum ônibus previsto nos próximos 30 minutos.</p> : (
         <ul className="mt-3 flex flex-wrap gap-2">
@@ -102,7 +102,7 @@ function BlocoProximos({ bloco }: { bloco: Extract<BlocoBora, { tipo: "proximos"
 
 function BlocoLinha({ bloco }: { bloco: Extract<BlocoBora, { tipo: "linha" }> }) {
   return (
-    <section aria-label={`Linha ${bloco.servico}`} className="rounded-cartao border border-linha bg-white p-4">
+    <section aria-label={`Linha ${bloco.servico}`} className="rounded-cartao border border-linha bg-white shadow-sm p-4">
       <h3 className="flex items-center gap-2 font-semibold"><span className="rounded-p bg-azul-rio px-2 py-0.5 text-white">{bloco.servico}</span> agora</h3>
       <p className="mt-2 text-sm"><b>{bloco.onibus_rodando_agora}</b> ônibus rodando · sentidos: {bloco.sentidos.map((s) => `${s.destino} (${s.pontos} pontos)`).join(" e ")}</p>
       {bloco.avisos.length > 0 && <ul className="mt-2 grid gap-1 text-sm">{bloco.avisos.map((a, i) => <li key={i} className="rounded-p bg-atencao-fundo p-2">{a}</li>)}</ul>}

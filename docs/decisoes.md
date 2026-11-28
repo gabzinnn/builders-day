@@ -2,12 +2,18 @@
 
 Toda decisão grande fica aqui, da mais nova para a mais antiga. Formato: data, decisão, motivo, quem aprovou.
 
-## D-011 · Publicamos o nosso feed GTFS-realtime (Trip Updates) · 28/11/2026
+## D-012 · Publicamos o nosso feed GTFS-realtime (Trip Updates) · 28/11/2026
 
 **Decisão:** `GET /previsao/gtfs-rt/trip-updates` publica as nossas previsões no padrão GTFS-realtime (Trip Updates, protobuf). Cada ônibus com posição vira um TripUpdate com `route_id` do GTFS estático, o veículo e a chegada prevista (`arrival.time`) nos próximos 12 pontos. `?formato=json` mostra o mesmo conteúdo legível. O feed é refeito no máximo a cada 30 s (cache em memória) e usa o mesmo cálculo da tela (`Previsor.preve`). No replay o horário do feed é o simulado (o JSON diz `simulado: true`).
 **Motivo:** bônus do desafio (feed GTFS-realtime) e a Prefeitura não publica `trip-updates` (404): com isso, apps como Moovit e Google Maps poderiam ler a nossa previsão. Só leitura e sem dado pessoal (veículo, linha, ponto e horário).
 **Limite conhecido:** sem `trip_id`, porque o GPS quase nunca traz um que bata com o GTFS; a viagem é identificada por `route_id` + veículo. Montar o feed da rede inteira leva ~2,5 s com o trânsito já calculado.
 **Aprovado por:** proposto na thread do ao vivo (28/11/2026); o Gabriel confirma no merge.
+## D-011 · Frontend também como site estático no Render · 28/11/2026
+
+**Problema:** a Vercel bloqueou deploys por 24 h (limite de 100 por dia no plano grátis); o site publicado parou antes do Bora, da conta e do planejador novo.
+**Decisão:** exportar o Next.js como site estático (`output: "export"`) e publicar `frontend/out/` no Render (Static Site, não dorme). A Vercel segue ligada. Passos em [deploy-render.md](deploy-render.md).
+**Consequência:** sem rotas de servidor no Next (API routes, middleware, Server Actions); tudo de servidor fica no backend. Saíram `cacheComponents` e `partialPrefetching`, que não funcionam com export. Vercel também aceita o export, então o deploy manual da D-008 segue valendo.
+**Aprovado por:** Gabriel, 28/11/2026.
 
 ## D-010 · Modo ao vivo pelo GTFS-Realtime da SMTR · 28/11/2026
 

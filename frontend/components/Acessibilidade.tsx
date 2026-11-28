@@ -71,7 +71,7 @@ export function Acessibilidade() {
   return (
     <div data-nao-ler className="fixed bottom-4 right-4 z-[2000] flex flex-col items-end gap-3">
       {aberto && (
-        <div role="dialog" aria-label="Acessibilidade" className="max-h-[75vh] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-cartao border border-linha bg-white p-4 text-azul-noite shadow-xl">
+        <div role="dialog" aria-label="Acessibilidade" className="max-h-[75vh] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-cartao border border-linha bg-white shadow-sm p-4 text-azul-noite shadow-xl">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-lg font-semibold">Acessibilidade</h2>
             <button type="button" onClick={() => setAberto(false)} aria-label="Fechar acessibilidade" className="grid size-11 place-items-center rounded-p hover:bg-nevoa"><X size={20} strokeWidth={1.5} aria-hidden="true" /></button>

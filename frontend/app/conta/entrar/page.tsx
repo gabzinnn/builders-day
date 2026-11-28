@@ -17,16 +17,18 @@ type Erros = Partial<Record<keyof Campos, string>>;
 // O motivo real que o Supabase Auth devolve, em português (antes a tela dizia só "não foi possível").
 function motivo(mensagem: string, criar: boolean): string {
   const m = mensagem.toLowerCase();
+  const original = ` (resposta do serviço de login: "${mensagem.slice(0, 160)}")`;   // ajuda quem for investigar
   if (m.includes("already registered") || m.includes("already been registered")) return "Esse e-mail já tem conta. Toque em Entrar.";
   if (m.includes("database error")) return "O cadastro foi recusado: confira o nome e o CPF. Se estiverem certos, esse CPF já tem conta.";
-  if (m.includes("signups not allowed") || m.includes("signup is disabled")) return "O cadastro de novas contas está desligado no servidor agora.";
-  if (m.includes("sending confirmation") || m.includes("confirmation email")) return "Não conseguimos mandar o e-mail de confirmação agora. Tente de novo mais tarde.";
+  if (m.includes("signup") && (m.includes("disabled") || m.includes("not allowed"))) return "O cadastro de novas contas está desligado no servidor agora." + original;
+  if (m.includes("provider") && m.includes("disabled")) return "O login por e-mail está desligado no servidor agora." + original;
+  if (m.includes("sending confirmation") || m.includes("confirmation email")) return "Não conseguimos mandar o e-mail de confirmação agora." + original;
   if (m.includes("rate limit")) return "Muitas tentativas seguidas. Espere alguns minutos e tente de novo.";
   if (m.includes("email not confirmed")) return "Confirme o seu e-mail antes de entrar: procure o link na sua caixa de entrada.";
   if (m.includes("invalid login credentials")) return "E-mail ou senha incorretos.";
-  if (m.includes("password")) return "A senha não foi aceita. Use pelo menos 8 caracteres, com letras e números.";
-  if (m.includes("email")) return "Esse e-mail não foi aceito. Confira se está certo.";
-  return criar ? "Não foi possível criar a conta agora. Tente de novo." : "Não foi possível entrar agora. Tente de novo.";
+  if (m.includes("password")) return "A senha não foi aceita. Use pelo menos 8 caracteres, com letras e números." + original;
+  if (m.includes("email")) return "O serviço de login recusou esse e-mail." + original;
+  return (criar ? "Não foi possível criar a conta agora." : "Não foi possível entrar agora.") + original;
 }
 
 // Entrar ou criar a conta (opcional) do passageiro. E-mail, senha, nome e CPF ficam só no Supabase Auth.
@@ -62,7 +64,7 @@ export default function EntrarConta() {
     setEnviando(true);
     const email = campos.email.trim(), password = campos.senha;
     const { data, error } = criar
-      ? await supabase.auth.signUp({ email, password, options: { data: { nome: limparNome(campos.nome), cpf: soDigitos(campos.cpf) } } })
+      ? await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/conta/`, data: { nome: limparNome(campos.nome), cpf: soDigitos(campos.cpf) } } })
       : await supabase.auth.signInWithPassword({ email, password });
     setEnviando(false);
     if (error) return setErro(motivo(error.message, criar));
