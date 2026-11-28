@@ -43,13 +43,22 @@ Não edite, apague ou "flexibilize" uma regra que já está escrita sem pergunta
 
 **Como fazer:** diga qual regra, por que ela atrapalha e o que você propõe no lugar. Espere a resposta. Depois que ele aprovar, atualize o `.md` e registre em [decisoes.md](decisoes.md) se for algo grande.
 
-## 4. Commits, branches e push
+## 4. Memória da IA vira docs
+
+A memória do projeto é de todos. Cada pessoa usa o seu Claude, e a memória de um não chega ao outro. Por isso:
+
+- **Tudo o que o Claude salvar na memória do projeto também é escrito no `.md` certo em `docs/`** (decisão, regra, escopo, armadilha dos dados, configuração), e sobe no mesmo PR da tarefa.
+- Use a tabela do item 2 para saber em que arquivo colocar. Se não couber em nenhum, pergunte ao Gabriel.
+- Não vai para os docs o que é pessoal de uma máquina, como caminho de pasta ou conta do Git. Nunca segredo.
+- Na volta, o hook de pull ([gitflow.md](gitflow.md)) faz o Claude dos outros ler o que mudou e atualizar a própria memória.
+
+## 5. Commits, branches e push
 
 - Todo trabalho segue o [gitflow.md](gitflow.md): branch por tarefa, PR (quem abriu pode fazer o merge), nada direto na `main`.
 - Commit e push só quando a pessoa pedir.
 - Antes de commitar: o código roda? Não tem segredo no diff (`git diff --staged`)?
 
-## 5. Prioridade do dia (prazo 17h30)
+## 6. Prioridade do dia (prazo 17h30)
 
 Faça na ordem. Não comece o próximo nível sem o anterior funcionando no deploy.
 
