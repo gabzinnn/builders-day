@@ -226,6 +226,12 @@ def enviar_email(para: str, assunto: str, texto: str) -> None:
     try:
         with urllib.request.urlopen(req, timeout=10) as r: r.read()
     except urllib.error.HTTPError as e:
+        motivo = e.read().decode(errors="replace")[:300]
+        print("e-mail recusado pelo Resend:", e.code, motivo)   # o motivo exato fica no log (sem a chave)
+        if e.code == 403 and "resend.dev" in corpo["from"]:
+            # Sem domínio verificado, o Resend só entrega no e-mail do dono da conta dele.
+            raise RuntimeError("O envio de e-mail está em modo de teste e só chega ao e-mail do time. "
+                               "Para receber no seu, falta verificar um domínio no serviço de e-mail.") from e
         raise RuntimeError(f"O serviço de e-mail recusou o envio (HTTP {e.code}).") from e
     except (urllib.error.URLError, TimeoutError) as e:
         raise RuntimeError("Não foi possível falar com o serviço de e-mail.") from e
