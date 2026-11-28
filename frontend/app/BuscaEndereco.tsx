@@ -25,6 +25,7 @@ export function BuscaEndereco({ onEscolher, rotulo = "Ou digite um endereço", p
     const ctl = new AbortController();
     pedido.current = ctl;
     const espera = setTimeout(async () => {
+      if (ctl.signal.aborted) return;
       try {
         const achados = await buscarEndereco(t, ctl.signal, 5);
         if (!ctl.signal.aborted) setSugestoes(achados);
