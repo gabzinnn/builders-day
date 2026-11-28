@@ -1,7 +1,7 @@
 import axios from "axios";
-import { alertasExemplo, PREVIEW } from "./preview";
+import { alertasExemplo, casoCaosExemplo, PREVIEW } from "./preview";
 import { supabase } from "./supabase";
-import type { Alerta, Decisao } from "./tipos";
+import type { Alerta, CasoCaos, Decisao } from "./tipos";
 
 // Único lugar que fala com o backend (docs/frontend/api.md).
 export const api = axios.create({ baseURL: process.env.NEXT_PUBLIC_API_URL, timeout: 15_000 });
@@ -17,10 +17,12 @@ api.interceptors.response.use(
   (resposta) => resposta,
   (erro) => {
     const status = erro.response?.status;
+    const detalhe = erro.response?.data?.detail; // o backend responde em português e explica o que fazer
+    erro.status = status;
     if (status === 401) erro.mensagem = "Sua sessão expirou. Entre de novo.";
     else if (status === 403) erro.mensagem = "Esta conta não tem acesso de operador.";
     else if (status === 429) erro.mensagem = "Muitas consultas. Tente de novo em instantes.";
-    else if (status === 404) erro.mensagem = erro.response?.data?.detail ?? "Não encontrado.";
+    else if (status === 404 || status === 409 || status === 503) erro.mensagem = typeof detalhe === "string" ? detalhe : "Não foi possível fazer isso agora.";
     else erro.mensagem = "Não foi possível falar com o servidor. Tente de novo.";
     console.error(erro);
     return Promise.reject(erro);
@@ -58,13 +60,23 @@ export async function buscarChegadas(stopId: string, modo: Modo) {
 // Operador (Níveis 2 e 3). Exigem login; formato em lib/tipos.ts.
 export async function buscarAlertas(): Promise<Alerta[]> {
   if (PREVIEW) return alertasExemplo;
-  // ponytail: o cartão ainda não sabe mostrar alerta sem parecer da triagem (triagem null); mostrar quando o cartão aceitar.
-  return (await api.get<Alerta[]>("/eventos")).data.filter((a) => a.triagem);
+  return (await api.get<Alerta[]>("/eventos")).data;
 }
 
 export async function registrarDecisao(idEvento: string, decisao: Decisao, textoFinal: string): Promise<void> {
   if (PREVIEW) return;
   await api.post(`/triagem/${encodeURIComponent(idEvento)}`, { decisao_humana: decisao, texto_final: textoFinal });
+}
+
+// Modo caos (só operador, só no replay): tira do replay os ônibus a caminho de um ponto da linha para provocar um buraco.
+export async function provocarCaos(servico: string): Promise<CasoCaos> {
+  if (PREVIEW) return casoCaosExemplo(servico);
+  return (await api.post<CasoCaos>("/operador/caos", { servico })).data;
+}
+
+export async function buscarCaos(): Promise<CasoCaos[]> {
+  if (PREVIEW) return [];
+  return (await api.get<{ ativos: CasoCaos[] }>("/operador/caos")).data.ativos;
 }
 
 // Avisos que uma pessoa da operação aprovou (aceitou ou ajustou). Nada sem decisão humana chega ao passageiro.

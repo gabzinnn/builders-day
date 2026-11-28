@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Pencil, TriangleAlert, X } from "lucide-react";
+import { Check, FlaskConical, Pencil, TriangleAlert, X } from "lucide-react";
 import { useState } from "react";
 import { EtiquetaStatus, statusDoTipo } from "@/components/EtiquetaStatus";
 import { horaRio } from "@/lib/hora";
@@ -53,6 +53,11 @@ export function CartaoAlerta({ alerta, onDecidir }: { alerta: Alerta; onDecidir:
       <div className="flex flex-wrap items-center gap-2">
         <span className="rounded-p bg-azul-rio px-2 py-1 font-mono text-sm font-medium text-white">{alerta.servico}</span>
         <EtiquetaStatus status={statusDoTipo(alerta.tipo)} />
+        {alerta.caos && (
+          <span className="inline-flex items-center gap-1 rounded-p bg-azul-claro px-2 py-1 text-sm font-semibold text-azul-noite">
+            <FlaskConical size={16} strokeWidth={1.5} aria-hidden="true" /> Provocado pelo modo caos
+          </span>
+        )}
         <span className="text-sm text-cinza-texto">{horaRio(alerta.detectado_em)}{alerta.id_veiculo && <> · <span className="font-mono">{alerta.id_veiculo}</span></>}</span>
         {alerta.precisa_olho_humano && !decisao && (
           <span className="ml-auto inline-flex items-center gap-1 rounded-p bg-atencao-fundo px-2 py-1 text-sm font-semibold text-atencao">

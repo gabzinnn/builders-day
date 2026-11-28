@@ -52,4 +52,14 @@ export type Alerta = {
   revisao: Revisao | null;
   problemas_guarda: string[];
   decisao: DecisaoRegistrada | null;
+  caos?: boolean; // só nos alertas provocados pelo modo caos; os outros não têm o campo
 };
+
+// Caso do modo caos (POST e GET /operador/caos): ônibus tirados do replay para provocar um buraco.
+export type CasoCaos = {
+  servico: string; shape_id: string; stop_id: string; ponto: string;
+  veiculos_removidos: string[]; inicio: string; volta: number; pedido_por: string;
+  buraco_previsto_vezes_o_normal: number; intervalo_normal_min: number;
+  buraco_aparece_em_min: number; // em minutos de horário simulado
+};
+
