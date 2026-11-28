@@ -2,6 +2,13 @@
 
 Toda decisão grande fica aqui, da mais nova para a mais antiga. Formato: data, decisão, motivo, quem aprovou.
 
+## D-004 · Modelo de previsão versionado, sem treino no deploy · 28/11/2026
+
+**Decisão:** o modelo pronto (`backend/modelo/modelo-previsao.pkl`, ~12 MB) vai para o Git. O build do Railway só baixa o GPS do replay e não treina mais.
+**Motivo:** treinar a cada deploy custava ~2 a 4 min, e o modelo só muda quando muda o código do treino ou o histórico. Isso não acontece entre deploys.
+**Exceção à regra de não versionar arquivo grande:** vale só para esse arquivo. Quem mudar o treino roda `scripts/baixar_dados.py --treino` e `scripts/treinar_previsao.py`, e commita o `.pkl` novo no mesmo PR. Dados brutos continuam fora do Git, em `data/`.
+**Aprovado por:** Gabriel, 28/11/2026.
+
 ## D-003 · Previsão de chegada (Nível 1) · 28/11/2026
 
 **Abordagem:** mesma régua do gabarito (`backend/app/previsao/modelo.py`; geometria copiada de `scripts/chegadas_observadas.py` oficial).
