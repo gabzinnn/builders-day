@@ -15,3 +15,12 @@ export function OnibusBora({ className = "h-8 w-12" }: { className?: string }) {
     </svg>
   );
 }
+
+// O rosto do Bora na conversa: o onibuszinho num círculo amarelo, ao lado de cada fala dele.
+export function AvatarBora() {
+  return (
+    <span aria-hidden="true" className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-full bg-amarelo-sol shadow-sm ring-2 ring-white">
+      <OnibusBora className="h-5 w-7" />
+    </span>
+  );
+}

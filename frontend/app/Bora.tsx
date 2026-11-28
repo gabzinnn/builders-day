@@ -4,7 +4,7 @@ import { Mic, MicOff, Send, Square } from "lucide-react";
 import { Girando } from "@/components/Girando";
 import { useEffect, useRef, useState } from "react";
 import { Botao } from "@/components/Botao";
-import { OnibusBora } from "@/components/OnibusBora";
+import { AvatarBora, OnibusBora } from "@/components/OnibusBora";
 import { Mensagem } from "@/components/Mensagem";
 import { SeloLinha } from "@/components/SeloLinha";
 import { type Modo, perguntarAoBora } from "@/lib/api";
@@ -87,7 +87,8 @@ export function Bora({ modo, agora }: { modo: Modo; agora: number | undefined })
   const noMapa = rotas.find((r) => r.shape_id === escolhida) ?? rotas[0];
   const anuncio = enviando ? "O Bora está pensando." : ultima ? `Bora: ${ultima.texto}` : "";
 
-  const balaoBora = "max-w-[92%] justify-self-start rounded-cartao rounded-tl-none bg-white p-4 shadow-sm";
+  const balaoBora = "min-w-0 flex-1 rounded-cartao rounded-tl-none bg-white p-4 shadow-sm";
+  const falaBora = "flex max-w-[96%] items-start gap-2 justify-self-start";   // o onibuszinho ao lado de cada fala do Bora
 
   return (
     <section aria-labelledby="titulo-bora" className="grid gap-3">
@@ -117,7 +118,9 @@ export function Bora({ modo, agora }: { modo: Modo; agora: number | undefined })
       <div className="flex h-[min(72vh,44rem)] min-h-[26rem] flex-col overflow-hidden rounded-cartao bg-nevoa shadow-sm ring-1 ring-linha">
         <div ref={rolagem} className="flex-1 overflow-y-auto p-3 sm:p-4">
           <ol aria-label="Conversa com o Bora" className="grid gap-4">
-            <li className={balaoBora}>
+            <li className={falaBora}>
+              <AvatarBora />
+              <div className={balaoBora}>
               <p className="mb-1 text-xs font-semibold text-cinza-texto" aria-hidden="true">Bora</p>
               <p>Oi! Pra onde você quer ir? Me diz também de onde sai, ou toque em <b>Usar minha localização</b>. Eu pergunto o que faltar.</p>
               {mensagens.length === 0 && (
@@ -127,6 +130,7 @@ export function Bora({ modo, agora }: { modo: Modo; agora: number | undefined })
                   ))}
                 </ul>
               )}
+              </div>
             </li>
             {mensagens.map((m) => m.papel === "cidadao" ? (
               <li key={m.id} className="max-w-[85%] justify-self-end rounded-cartao rounded-tr-none bg-azul-rio px-4 py-3 text-white shadow-sm">
@@ -158,8 +162,9 @@ export function Bora({ modo, agora }: { modo: Modo; agora: number | undefined })
               </MensagemBora>
             ))}
             {enviando && (
-              <li className={`${balaoBora} flex items-center gap-2 py-3 text-sm text-cinza-texto`}>
-                <Girando className="text-azul-rio" /> consultando os ônibus
+              <li className={falaBora}>
+                <AvatarBora />
+                <span className="flex items-center gap-2 rounded-cartao rounded-tl-none bg-white px-4 py-3 text-sm text-cinza-texto shadow-sm"><Girando className="text-azul-rio" /> consultando os ônibus</span>
               </li>
             )}
           </ol>

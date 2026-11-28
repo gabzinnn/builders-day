@@ -1,5 +1,6 @@
 import { HelpCircle, TriangleAlert } from "lucide-react";
 import { BotaoOuvir } from "@/components/BotaoOuvir";
+import { AvatarBora } from "@/components/OnibusBora";
 import { PassosDoAgente } from "@/components/PassosDoAgente";
 import type { RespostaBora } from "@/lib/tipos";
 
@@ -8,7 +9,9 @@ import type { RespostaBora } from "@/lib/tipos";
 export function MensagemBora({ resposta, texto, children }: { resposta?: RespostaBora; texto: string; children?: React.ReactNode }) {
   const aviso = resposta && resposta.situacao !== "ok";
   return (
-    <li className="max-w-[96%] justify-self-start">
+    <li className="flex max-w-[96%] items-start gap-2 justify-self-start">
+      <AvatarBora />
+      <div className="min-w-0 flex-1">
       <div className={`rounded-cartao rounded-tl-none p-4 ${aviso ? "bg-atencao-fundo" : "bg-white shadow-sm"}`}>
         <p className="mb-1 flex items-center gap-1 text-xs font-semibold text-cinza-texto">
           <span className="sr-only">Bora respondeu:</span>
@@ -24,6 +27,7 @@ export function MensagemBora({ resposta, texto, children }: { resposta?: Respost
         <div className="mt-2"><PassosDoAgente passos={resposta.passos} titulo="Como o Bora chegou nessa resposta" /></div>
       )}
       {resposta?.situacao === "ok" && <p className="mt-2 text-xs text-cinza-texto">Fonte: {resposta.fonte} · {resposta.modo === "replay" ? "replay" : "ao vivo"} · modelo {resposta.modelo}</p>}
+      </div>
     </li>
   );
 }
