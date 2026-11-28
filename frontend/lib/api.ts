@@ -267,9 +267,10 @@ export const admin = {
 };
 
 // Pontos de ônibus perto de um lugar (GET /previsao/pontos-proximos), do mais perto para o mais longe.
-export async function buscarPontosProximos(lugar: { lat: number; lng: number }, raio: number, limite = 20) {
+// Metros andando pelas ruas. Com `servico`, só os pontos daquela linha (até 5 km); sem, qualquer linha (até 1,5 km).
+export async function buscarPontosProximos(lugar: { lat: number; lng: number }, raio: number, limite = 20, servico?: string) {
   const { data } = await api.get<{ pontos: Parada[] }>("/previsao/pontos-proximos", {
-    params: { lat: lugar.lat, lng: lugar.lng, raio: Math.round(Math.min(1500, Math.max(50, raio))), limite },
+    params: { lat: lugar.lat, lng: lugar.lng, raio: Math.round(Math.min(servico ? 5000 : 1500, Math.max(50, raio))), limite, ...(servico ? { servico } : {}) },
   });
   return data.pontos;
 }

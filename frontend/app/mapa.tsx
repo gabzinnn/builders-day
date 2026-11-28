@@ -1,7 +1,7 @@
 "use client";
 
 import L from "leaflet";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useMap } from "react-leaflet";
 
 // Peças comuns dos mapas (rota de uma linha e rotas de A para B): fundo, cor dos tokens, pino do ônibus e enquadramento.
@@ -24,11 +24,28 @@ export const pinoOnibus = L.divIcon({
 });
 
 // Enquadra o ponto do passageiro e os ônibus que vêm aí, sem afastar o zoom para o trajeto inteiro.
+// Só enquadra sozinho até a pessoa mexer no mapa (zoom ou arrastar): a partir daí, as atualizações não desfazem o zoom dela.
+// Quando o assunto muda (outro ponto, outra rota: o primeiro ponto da lista), volta a enquadrar.
 export function Enquadrar({ pontos }: { pontos: [number, number][] }) {
   const mapa = useMap();
+  const mexeu = useRef(false);
+  const nosso = useRef(false);
+  const assunto = pontos[0] ? pontos[0].join(",") : "";
+
   useEffect(() => {
-    if (pontos.length > 1) mapa.fitBounds(L.latLngBounds(pontos), { padding: [48, 48], maxZoom: 16 });
-    else if (pontos.length === 1) mapa.setView(pontos[0], 16);
+    const daPessoa = () => { if (!nosso.current) mexeu.current = true; };
+    mapa.on("zoomstart dragstart", daPessoa);
+    return () => { mapa.off("zoomstart dragstart", daPessoa); };
+  }, [mapa]);
+
+  useEffect(() => { mexeu.current = false; }, [assunto]);
+
+  useEffect(() => {
+    if (mexeu.current || pontos.length === 0) return;
+    nosso.current = true;
+    if (pontos.length > 1) mapa.fitBounds(L.latLngBounds(pontos), { padding: [48, 48], maxZoom: 16, animate: false });
+    else mapa.setView(pontos[0], 16, { animate: false });
+    nosso.current = false;
   }, [mapa, pontos]);
   return null;
 }
