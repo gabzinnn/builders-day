@@ -40,7 +40,6 @@ export function BuscaEndereco({ onEscolher, rotulo = "Ou digite um endereço", p
           {carregando ? <Girando /> : <Search size={18} strokeWidth={1.5} aria-hidden="true" />} Buscar endereço
         </Botao>
       </div>
-      <p className="mt-1 text-xs text-cinza-texto">O endereço que você digita é enviado ao OpenStreetMap para achar o lugar. A gente não guarda nada.</p>
       <div aria-live="polite">
         {erro && <Mensagem tom="atencao" role="alert" compacta className="mt-2">{erro}</Mensagem>}
       </div>

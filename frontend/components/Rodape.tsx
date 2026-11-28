@@ -20,6 +20,11 @@ export function Rodape() {
           </p>
           {/* Cada tela pode pôr aqui como os dados dela são usados (a do passageiro diz se é ao vivo ou replay). */}
           <div id="rodape-nota-dados" />
+          <h2 className="mt-5 text-sm font-semibold text-amarelo-sol">Seus dados</h2>
+          <p className="mt-2 text-sm text-azul-claro">
+            O endereço que você digita e a sua posição (quando você toca em Usar minha localização) vão a serviços de mapa do OpenStreetMap só para
+            achar o lugar, o ponto mais perto e o caminho a pé. No Bora, a posição vai junto com a pergunta. A gente não guarda nada disso.
+          </p>
         </div>
       </div>
 
