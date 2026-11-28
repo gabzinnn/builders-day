@@ -6,9 +6,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { User as UsuarioSupabase } from "@supabase/supabase-js";
 import { marcarSaidaVoluntaria } from "@/lib/sessao";
-import { supabase } from "@/lib/supabase";
+import { ehOperador, ehPrefeitura, supabase } from "@/lib/supabase";
 
-type Pessoa = { nome: string; iniciais: string; operador: boolean } | null;
+type Pessoa = { nome: string; iniciais: string; operador: boolean; prefeitura: boolean } | null;
 const foco = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azul-noite";
 const item = `flex min-h-11 w-full items-center gap-3 rounded-p px-3 py-2 text-left text-sm hover:bg-nevoa ${foco}`;
 
@@ -18,7 +18,7 @@ function pessoaDaSessao(user: UsuarioSupabase | undefined): Pessoa {
   const partes = nome.split(/\s+/).filter(Boolean);
   const iniciais = ((partes[0]?.[0] ?? "") + (partes.length > 1 ? partes[partes.length - 1][0] : "")).toUpperCase() || "?";
   // "Antonio Lenz Cesar" vira "Antonio Cesar" (primeiro e último nome), não "Antonio Lenz" nem "Antonio de"
-  return { nome: partes.length > 1 ? `${partes[0]} ${partes[partes.length - 1]}` : partes[0] ?? nome, iniciais, operador: user.app_metadata?.papel === "operador" };
+  return { nome: partes.length > 1 ? `${partes[0]} ${partes[partes.length - 1]}` : partes[0] ?? nome, iniciais, operador: ehOperador(user), prefeitura: ehPrefeitura(user) };
 }
 
 // A "bolinha" do perfil no canto: o único caminho para as outras áreas (rotina, operador, Prefeitura, entrar e sair).
@@ -59,7 +59,9 @@ export function MenuPerfil() {
     ...(rota !== "/" ? [{ href: "/", nome: "Início: ônibus e rotas", icone: Home }] : []),
     ...(pessoa ? [{ href: "/conta/dados", nome: "Minha conta", icone: UserRound }] : []),
     { href: "/conta", nome: "Minha rotina", icone: CalendarClock },
-    ...(!pessoa || pessoa.operador ? [{ href: "/operador", nome: "Área do operador", icone: ShieldCheck }, { href: "/prefeitura", nome: "Prefeitura", icone: Building2 }] : []),
+    // visitante vê os dois (vai ao login de cada área); cada conta vê só a sua área
+    ...(!pessoa || pessoa.operador ? [{ href: "/operador", nome: "Área do operador", icone: ShieldCheck }] : []),
+    ...(!pessoa || pessoa.prefeitura ? [{ href: "/prefeitura", nome: "Prefeitura", icone: Building2 }] : []),
   ];
 
   return (
