@@ -1,9 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Site estático (pasta out/) para publicar no Render. Ver docs/deploy-render.md.
+  output: "export",
+  trailingSlash: true,
+  images: { unoptimized: true },
   reactCompiler: true,
   turbopack: {
     rules: {

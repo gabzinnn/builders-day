@@ -2,6 +2,13 @@
 
 Toda decisão grande fica aqui, da mais nova para a mais antiga. Formato: data, decisão, motivo, quem aprovou.
 
+## D-011 · Frontend também como site estático no Render · 28/11/2026
+
+**Problema:** a Vercel bloqueou deploys por 24 h (limite de 100 por dia no plano grátis); o site publicado parou antes do Bora, da conta e do planejador novo.
+**Decisão:** exportar o Next.js como site estático (`output: "export"`) e publicar `frontend/out/` no Render (Static Site, não dorme). A Vercel segue ligada. Passos em [deploy-render.md](deploy-render.md).
+**Consequência:** sem rotas de servidor no Next (API routes, middleware, Server Actions); tudo de servidor fica no backend. Saíram `cacheComponents` e `partialPrefetching`, que não funcionam com export. Vercel também aceita o export, então o deploy manual da D-008 segue valendo.
+**Aprovado por:** Gabriel, 28/11/2026.
+
 ## D-010 · Modo ao vivo pelo GTFS-Realtime da SMTR · 28/11/2026
 
 **Decisão:** o modo ao vivo lê o feed GTFS-Realtime `vehicle-positions` (https://dados.mobilidade.rio/gtfs/realtime/onibus/vehicle-positions) no lugar da API JSON antiga (`its.mobilidade.rio`), que caiu. Uma consulta a cada 30 s, nunca mais rápido, e a última foto fica salva em `DATA_DIR/aovivo/`. O protobuf é lido por um decodificador pequeno em `backend/app/previsao/gtfsrt.py` (sem dependência nova). A linha sai do `route_id` pelo `routes.txt` do GTFS do desafio (`backend/modelo/linhas-por-route-id.json`), completado pelo GTFS estático atual da SMTR (baixado uma vez no início, guardado por 1 dia). O traçado sai do `trip_id` quando o modelo conhece aquele `shape_id`; senão é deduzido pela posição, como já fazíamos (`infere_shape`). A API antiga continua como alternativa com `FONTE_AOVIVO=its`.
