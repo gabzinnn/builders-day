@@ -4,12 +4,13 @@ import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Atualizado } from "@/components/Atualizado";
-import { buscarAlertas, buscarCaos, provocarCaos, registrarDecisao } from "@/lib/api";
+import { baixarEntrega, buscarAlertas, buscarCaos, buscarConcordancia, provocarCaos, registrarDecisao } from "@/lib/api";
 import { PREVIEW } from "@/lib/preview";
 import { supabase } from "@/lib/supabase";
-import type { Alerta, CasoCaos, Decisao, DecisaoRegistrada } from "@/lib/tipos";
+import type { Alerta, CasoCaos, Concordancia, Decisao, DecisaoRegistrada } from "@/lib/tipos";
 import { CartaoAlerta } from "./CartaoAlerta";
 import { PainelCaos } from "./PainelCaos";
+import { PainelEntregas } from "./PainelEntregas";
 
 const ATUALIZA_MS = 30_000;
 type Filtro = "pendentes" | "decididos" | "todos";
@@ -32,6 +33,8 @@ export default function Operador() {
   }, [router]);
 
   const [ativosCaos, setAtivosCaos] = useState<CasoCaos[]>([]);
+  const [concordancia, setConcordancia] = useState<Concordancia | null>(null);
+  const [erroConcordancia, setErroConcordancia] = useState<string | null>(null);
   const [semReplay, setSemReplay] = useState(false);   // o servidor respondeu 503: sem replay não há caos
   const [atualizadoEm, setAtualizadoEm] = useState<number>();
   const [carregando, setCarregando] = useState(false);
@@ -47,6 +50,18 @@ export default function Operador() {
     const id = setInterval(carregar, ATUALIZA_MS); // o detector e a triagem trazem alertas novos o tempo todo
     return () => clearInterval(id);
   }, [pronto, carregar]);
+
+  const carregarConcordancia = useCallback(() => {
+    return buscarConcordancia().then((c) => { setConcordancia(c); setErroConcordancia(null); })
+      .catch((e) => setErroConcordancia(e.mensagem ?? "Não foi possível carregar a concordância agora."));
+  }, []);
+
+  useEffect(() => {
+    if (!pronto) return;
+    carregarConcordancia();
+    const id = setInterval(carregarConcordancia, ATUALIZA_MS);   // as decisões de outras pessoas também mudam o quadro
+    return () => clearInterval(id);
+  }, [pronto, carregarConcordancia]);
 
   // Casos de caos já ativos (de outro operador, ou de antes de recarregar a página).
   useEffect(() => {
@@ -70,7 +85,7 @@ export default function Operador() {
   async function decidir(a: Alerta, d: Decisao, texto: string) {
     await registrarDecisao(a.id_evento, d, texto);
     setLocais((l) => ({ ...l, [a.id_evento]: { decisao_humana: d, operador: "você", decidido_em: new Date().toISOString(), texto_final: d === "aceitou" ? a.triagem?.texto_sugerido ?? "" : texto } }));
-    if (!PREVIEW) carregar();
+    if (!PREVIEW) { carregar(); carregarConcordancia(); }   // a decisão que acabou de entrar muda a concordância
   }
 
   const lista = useMemo(() => (alertas ?? []).map((a) => ({ ...a, decisao: a.decisao ?? locais[a.id_evento] ?? null })), [alertas, locais]);
@@ -102,7 +117,10 @@ export default function Operador() {
           <b className="text-azul-noite">{pendentes.length}</b> para decidir{olhar > 0 && <>, <b className="text-atencao">{olhar} precisam do seu olhar</b></>} · {lista.length - pendentes.length} já decididos
         </p>
       )}
-      <PainelCaos ativos={ativosCaos} semReplay={semReplay} onProvocar={provocar} />
+      <div className="mt-6 grid items-start gap-4 lg:grid-cols-2">
+        <PainelCaos ativos={ativosCaos} semReplay={semReplay} onProvocar={provocar} />
+        <PainelEntregas concordancia={concordancia} erroConcordancia={erroConcordancia} onBaixar={baixarEntrega} />
+      </div>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
       <div role="radiogroup" aria-label="Filtrar alertas" className="inline-flex rounded-p border border-linha bg-white p-0.5 text-sm">

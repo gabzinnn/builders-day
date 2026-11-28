@@ -79,3 +79,14 @@ export type RespostaBora = {
   modelo: string; modo: string; fonte: string;
 };
 
+// Concordância entre a IA e a operadora (GET /operador/concordancia), só nas decisões das entregas. Os percentuais vêm null quando ainda não há decisão com parecer da IA.
+export type Concordancia = {
+  decisoes: number; com_parecer_da_ia: number; sem_parecer_da_ia: number;
+  aceitou: number; ajustou: number; rejeitou: number;
+  concordancia_estrita_pct: number | null;          // aceitou sem mudar nada (a meta da Prefeitura é 85%)
+  concordancia_na_recomendacao_pct: number | null;  // concordou em avisar ou não avisar, mesmo ajustando o texto
+  meta_prefeitura_pct: number;
+  por_tipo: Record<string, { decisoes: number; concordancia_estrita_pct: number | null }>;
+  revisor_discordou: number; operadora_deu_razao_ao_revisor: number;
+};
+
