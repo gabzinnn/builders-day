@@ -11,7 +11,7 @@ import numpy as np
 from app.eventos.passagens import Passagens
 from app.triagem.modelos import Evento
 
-REGRA_BURACO, REGRA_COMBOIO = "regra-buraco-v1", "regra-comboio-v1"
+REGRA_BURACO, REGRA_COMBOIO, REGRA_DESVIO = "regra-buraco-v1", "regra-comboio-v1", "regra-desvio-v1"
 COMBOIO_S = 120            # passagens com menos de 2 min de diferença
 COMBOIO_MIN_PONTOS = 3     # o par precisa aparecer junto em 3 pontos (menos que isso pode ser ruído de GPS)
 LINHA_FREQUENTE_S = 240    # mediana < 4 min: andar junto é quase normal, confiança cai
@@ -20,6 +20,13 @@ BURACO_MIN_S = 600         # buraco de menos de 10 min não muda a vida do passa
 JANELA_S = 3600            # mediana medida na última hora
 MIN_INTERVALOS = 4
 MIN_COBERTURA_S = 1800     # mediana só com pelo menos 30 min de passagens (início do replay tem pouco dado)
+DESVIO_MIN_S = 180          # fora do traçado (> 150 m) por pelo menos 3 min...
+DESVIO_MIN_REGISTROS = 5    # ...e em pelo menos 5 registros seguidos
+DESVIO_GPS_RECENTE_S = 120  # o último registro fora do traçado tem até 2 min
+DESVIO_MIN_ANDOU_M = 200    # parado longe do traçado é garagem ou terminal, não desvio
+DESVIO_LONGE_DEMAIS_M = 3000  # a km do traçado: mais provável traçado errado no GPS do que desvio
+DESVIO_VIZINHO_M = 800      # outro ônibus da linha fora do traçado perto daqui confirma o desvio
+DESVIO_VIZINHO_S = 900
 RIO = dt.timezone(dt.timedelta(hours=-3))
 
 
@@ -35,6 +42,7 @@ class Detector:
         self.eventos: dict[str, Evento] = {}
         self._chaves: dict[tuple, str] = {}       # chave do evento -> id (um evento por situação)
         self._pares: dict[tuple, list] = {}       # (shape, v1, v2) -> [(stop_id, t1, t2)]
+        self._fora_recente: dict[str, list] = {}  # shape -> [(t, id_veiculo, x, y)] de desvios candidatos
 
     def _nome(self, sid): return self.nomes.get(sid, sid)
 
@@ -63,6 +71,7 @@ class Detector:
         novas = self.p.avancar(T)
         mudaram = {e.id_evento: e for e in self._comboios(novas, T)}
         mudaram.update({e.id_evento: e for e in self._buracos(T)})
+        mudaram.update({e.id_evento: e for e in self._desvios(T)})
         return list(mudaram.values())
 
     def _comboios(self, novas, T):
@@ -122,6 +131,49 @@ class Detector:
                           f"{vezes} vezes o intervalo mediano da última hora ({minutos(mediana)}); {prev}.",
                 evidencia=f"gps: última passagem neste ponto foi de {v_ult} às {iso(t_ult)}; "
                           f"intervalo mediano {mediana:.0f} s na última hora"))
+        return out
+
+    def _ponto_antes(self, s, dist):
+        """Último ponto do traçado antes da distância `dist` (onde o ônibus saiu da rota)."""
+        antes = [sid for sid, d in self.p.pontos.get(s, ()) if dist is not None and d <= dist]
+        return antes[-1] if antes else ""
+
+    def _desvios(self, T):
+        """Desvio = ônibus longe do traçado da própria linha por alguns minutos, andando e com GPS recente.
+        Um ônibus só pode ser erro de GPS; dois da mesma linha no mesmo lugar quase certamente é desvio."""
+        out = []
+        for s, lista in self._fora_recente.items():
+            lista[:] = [r for r in lista if T - r[0] <= DESVIO_VIZINHO_S]
+        for v, fora in self.p.fora.items():
+            regs = fora["regs"]
+            if fora["ultima_dist"] is None: continue   # nunca esteve no traçado: shape errado no GPS, não desvio
+            if len(regs) < DESVIO_MIN_REGISTROS or regs[-1][0] - regs[0][0] < DESVIO_MIN_S: continue
+            if T - regs[-1][0] > DESVIO_GPS_RECENTE_S: continue
+            xs, ys = np.array([r[2] for r in regs]), np.array([r[3] for r in regs])
+            if np.hypot(xs.max() - xs.min(), ys.max() - ys.min()) < DESVIO_MIN_ANDOU_M: continue
+            s = self.p.shape_atual(v)
+            if s is None: continue
+            t0, t1 = regs[0][0], regs[-1][0]
+            maximo = max(r[1] for r in regs)
+            recentes = [r for r in self._fora_recente.get(s, []) if T - r[0] <= DESVIO_VIZINHO_S and r[1] != v]
+            vizinhos = sorted({r[1] for r in recentes if np.hypot(r[2] - xs[-1], r[3] - ys[-1]) <= DESVIO_VIZINHO_M})
+            self._fora_recente.setdefault(s, []).append((t1, v, xs[-1], ys[-1]))
+            if ("desvio", s, v, t0) in self._chaves: continue   # já registrado: texto e confiança ficam como nasceram
+            if maximo > DESVIO_LONGE_DEMAIS_M:
+                conf, nota = 0.3, " Muito longe do traçado: pode ser o traçado errado no GPS, não desvio."
+            elif vizinhos:
+                conf, nota = 0.75, f" Outro ônibus da linha também saiu do traçado aqui: {', '.join(vizinhos)}."
+            else:
+                conf, nota = 0.4, " Só este ônibus: pode ser erro de GPS."
+            sid = self._ponto_antes(s, fora["ultima_dist"])
+            serv = self._servico(v)
+            out.append(self._registrar(
+                ("desvio", s, v, t0), detectado_em=iso(T), tipo="desvio", servico=serv, id_veiculo=v, stop_id=sid,
+                modelo_detector=REGRA_DESVIO, confianca=conf,
+                descricao=f"Linha {serv}: {v} a mais de 150 m do traçado há {minutos(t1 - t0)}"
+                          + (f", depois do ponto {self._nome(sid)}" if sid else "") + f".{nota}",
+                evidencia=f"gps: {len(regs)} registros de {v} entre {iso(t0)} e {iso(t1)} a mais de 150 m do traçado "
+                          f"{s} (até {maximo:.0f} m)"))
         return out
 
     def _proxima_chegada(self, s, sid, T):

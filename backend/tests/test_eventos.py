@@ -74,3 +74,45 @@ def test_sem_buraco_quando_os_onibus_seguem_passando():
     det = detector(gps)
     for T in range(1000, 1000 + 300 * 15, 30): det.avancar(T)
     assert not [e for e in det.eventos.values() if e.tipo == "buraco"]
+
+
+# --- desvio ---
+from app.previsao.modelo import KY, LAT0
+
+
+def viagem_com_desvio(saida, sai_em=1100, volta_em=None, afastamento=300, parado=False):
+    """Anda no traçado até `sai_em` metros, depois segue 'paralelo' a `afastamento` m da rota (ou para)."""
+    regs = []
+    for k in range(0, 70):
+        d = min(10 * k * 10, 3000)
+        t = saida + k * 10
+        fora = d > sai_em and (volta_em is None or d < volta_em)
+        if fora and parado: d = sai_em + 10
+        lat = LAT0 + (afastamento / KY if fora else 0.0) if fora else LAT
+        regs.append((t, lat, lon(d), "S1", t))
+    return regs
+
+
+def desvios(det): return [e for e in det.eventos.values() if e.tipo == "desvio"]
+
+
+def test_desvio_de_um_onibus_tem_confianca_baixa():
+    det = detector({"V1": viagem_com_desvio(1000)})
+    for T in range(1000, 1700, 30): det.avancar(T)
+    [ev] = desvios(det)
+    assert ev.id_veiculo == "V1" and ev.confianca == 0.4 and ev.stop_id == "P2" and ev.modelo_detector == "regra-desvio-v1"
+
+
+def test_dois_onibus_no_mesmo_desvio_confirmam():
+    det = detector({"V1": viagem_com_desvio(1000), "V2": viagem_com_desvio(1300)})
+    for T in range(1000, 2100, 30): det.avancar(T)
+    assert sorted(e.confianca for e in desvios(det)) == [0.4, 0.75]
+
+
+def test_sem_desvio_parado_longe_ou_que_nunca_esteve_no_tracado():
+    parado = detector({"V1": viagem_com_desvio(1000, parado=True)})
+    nunca = detector({"V1": viagem_com_desvio(1000, sai_em=-1)})
+    curto = detector({"V1": viagem_com_desvio(1000, volta_em=1600)})   # só 1 min fora
+    for det in (parado, nunca, curto):
+        for T in range(1000, 1700, 30): det.avancar(T)
+        assert not desvios(det)
