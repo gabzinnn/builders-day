@@ -105,3 +105,6 @@ html.contraste-alto #app-raiz img, html.contraste-alto #app-raiz .leaflet-contai
   .bora-fab .bora-onibus, .bora-fab .bora-roda, .bora-fab .bora-vento { animation: none !important; }
   .bora-fab .bora-balao { transition: none; }
 }
+
+/* O mapa (Leaflet) usa z-index até 1000 nos controles: isolado, ele nunca passa por cima do cabeçalho fixo. */
+.leaflet-container { isolation: isolate; z-index: 0; }

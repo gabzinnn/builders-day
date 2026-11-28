@@ -115,7 +115,7 @@ export function Bora({ modo, agora }: { modo: Modo; agora: number | undefined })
       </div>
 
       {/* A conversa: uma janela que rola, com a caixa de mensagem fixa embaixo. */}
-      <div className="flex h-[min(72vh,44rem)] min-h-[26rem] flex-col overflow-hidden rounded-cartao bg-nevoa shadow-sm ring-1 ring-linha">
+      <div className="isolate flex h-[min(72vh,44rem)] min-h-[26rem] flex-col overflow-hidden rounded-cartao bg-nevoa shadow-sm ring-1 ring-linha">
         <div ref={rolagem} className="flex-1 overflow-y-auto p-3 sm:p-4">
           <ol aria-label="Conversa com o Bora" className="grid gap-4">
             <li className={falaBora}>
