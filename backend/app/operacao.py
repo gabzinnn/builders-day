@@ -46,6 +46,7 @@ class Operacao:
         T = self.replay.agora()
         with self.trava:
             if self._ultimo_T is not None and T < self._ultimo_T: self._novo_detector()   # o replay recomeçou
+            primeiro = self._ultimo_T is None
             self._ultimo_T = T
             eventos = self.det.avancar(T)
         for ev in eventos:
@@ -55,7 +56,9 @@ class Operacao:
             novo = dados["id_evento"] not in self.reg.eventos
             self.reg.salvar_evento(dados)
             if novo and caos: self.fila_caos.put(dados["id_evento"])
-            elif novo and ev.confianca >= CONFIANCA_MIN_TRIAGEM: self.fila.put(dados["id_evento"])
+            # O primeiro tick de cada volta processa de uma vez o dado anterior ao início do replay: esse acúmulo
+            # fica no eventos.csv, mas não vai para a IA (gastaria o teto da hora com eventos velhos).
+            elif novo and not primeiro and ev.confianca >= CONFIANCA_MIN_TRIAGEM: self.fila.put(dados["id_evento"])
 
     def _pode_triar(self):
         agora = time.time()
@@ -73,7 +76,8 @@ class Operacao:
         if id_evento is None or id_evento in self.reg.triagens: return
         if not caos and not self._pode_triar():   # o caos (até 3 casos por volta) não conta no teto
             self.reg.salvar_triagem({"id_evento": id_evento, "avaliado_em": iso(self.replay.agora()),
-                                     "situacao": "indisponivel", "motivo": "limite de triagens por hora", "parecer": None, "passos": []})
+                                     "situacao": "indisponivel", "motivo": f"limite de {MAX_TRIAGENS_POR_HORA} triagens por hora atingido",
+                                     "parecer": None, "passos": []})
             return
         self._triagens_recentes.append(time.time())
         from app.triagem.modelos import Evento

@@ -109,3 +109,19 @@ def test_guarda_aceita_hora_do_rio_e_arredondamento():
 
 def test_guarda_reprova_texto_longo():
     assert any("caracteres" in p for p in guarda.conferir("a" * 141, []))
+
+
+def test_api_recusa_o_fallback_e_a_triagem_segue_sem_ele(monkeypatch):
+    import httpx
+    import app.triagem.agente as agente
+    monkeypatch.setattr(agente, "_usar_fallback", True)
+    recusa = anthropic.BadRequestError("fallbacks: not supported", response=httpx.Response(400, request=httpx.Request("POST", "https://x")), body=None)
+    cliente = ClienteFalso([final(texto_sugerido="", recomendacao="nao_avisar", nivel_comunicacao="nenhum")])
+    cliente.beta = NS(messages=NS(create=lambda **p: (_ for _ in ()).throw(recusa)))
+    t = triar(EVENTO, FontesTeste(), cliente=cliente)
+    assert t.situacao == "ok" and not agente._usar_fallback and "betas" not in cliente.pedidos[0]
+
+
+def test_motivo_fica_registrado_quando_a_ia_nao_responde():
+    t = triar(EVENTO, FontesTeste(), cliente=ClienteFalso([anthropic.APIConnectionError(request=None)]))
+    assert t.situacao == "indisponivel" and "APIConnectionError" in t.motivo

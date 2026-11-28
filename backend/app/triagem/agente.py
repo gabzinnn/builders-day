@@ -48,18 +48,21 @@ def _cliente() -> anthropic.Anthropic:
     return anthropic.Anthropic(timeout=30.0, max_retries=1)
 
 
+_usar_fallback = True   # desligado na primeira vez que a API recusar o pedido com o fallback
+
+
 def _chamar(cliente, mensagens: list, sem_ferramentas: bool):
-    return cliente.beta.messages.create(
-        model=MODELO,
-        max_tokens=4000,
-        system=SISTEMA,
-        tools=ferramentas.FERRAMENTAS,
-        tool_choice={"type": "none"} if sem_ferramentas else {"type": "auto"},
-        output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA_PARECER}},
-        betas=["server-side-fallback-2026-07-01"],
-        fallbacks="default",   # se o modelo recusar, a API refaz no modelo de reserva
-        messages=mensagens,
-    )
+    global _usar_fallback
+    pedido = dict(model=MODELO, max_tokens=4000, system=SISTEMA, tools=ferramentas.FERRAMENTAS, messages=mensagens,
+                  tool_choice={"type": "none"} if sem_ferramentas else {"type": "auto"},
+                  output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA_PARECER}})
+    if _usar_fallback:
+        try:   # se o modelo recusar o conteúdo, a API refaz no modelo de reserva
+            return cliente.beta.messages.create(**pedido, betas=["server-side-fallback-2026-07-01"], fallbacks="default")
+        except anthropic.BadRequestError as e:   # conta ou modelo sem o recurso: segue sem ele, como o Bora
+            print("triagem: fallback recusado, seguindo sem ele:", str(e)[:200])
+            _usar_fallback = False
+    return cliente.messages.create(**pedido)
 
 
 def _ler_parecer(resposta) -> Parecer | None:
@@ -80,13 +83,13 @@ def triar(evento: Evento, fontes: ferramentas.Fontes, avaliado_em: str | None = 
     saidas: list = [evento.model_dump()]
     modelo_usado, correcoes = MODELO, 0
 
-    def encerrar(situacao, parecer=None, problemas=()):
+    def encerrar(situacao, parecer=None, problemas=(), motivo=""):
         return Triagem(id_evento=evento.id_evento, avaliado_em=avaliado_em, modelo_triagem=modelo_usado,
-                       situacao=situacao, parecer=parecer, passos=passos, problemas_guarda=list(problemas))
+                       situacao=situacao, parecer=parecer, passos=passos, problemas_guarda=list(problemas), motivo=motivo)
 
     if cliente is None and not (os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN")):
         print("triagem indisponível: ANTHROPIC_API_KEY não configurada")
-        return encerrar("indisponivel")
+        return encerrar("indisponivel", motivo="chave da IA não configurada no servidor")
     while True:
         try:
             cliente = cliente or _cliente()
@@ -94,13 +97,13 @@ def triar(evento: Evento, fontes: ferramentas.Fontes, avaliado_em: str | None = 
                                               passos, saidas, MAX_FERRAMENTAS)
         except anthropic.AnthropicError as e:   # sem chave, fora do ar, limite: o humano decide sem parecer
             print("triagem indisponível:", repr(e))
-            return encerrar("indisponivel")
+            return encerrar("indisponivel", motivo=f"erro da API: {type(e).__name__}: {str(e)[:200]}")
         if resposta is None:
-            return encerrar("indisponivel")
+            return encerrar("indisponivel", motivo="o modelo recusou ou a resposta passou do tamanho")
         modelo_usado = resposta.model
         parecer = _ler_parecer(resposta)
         if parecer is None:
-            return encerrar("indisponivel")
+            return encerrar("indisponivel", motivo="resposta da IA fora do formato esperado")
         problemas = guarda.conferir(parecer.texto_sugerido, saidas)
         if problemas and correcoes == 0:
             correcoes += 1
