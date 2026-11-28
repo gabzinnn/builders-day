@@ -6,6 +6,7 @@ O frontend só fala com o backend (FastAPI no Railway), nunca direto com banco, 
 
 - **Toda chamada passa pelo cliente axios de `lib/api.ts`.** Nada de `fetch` ou `axios.get` espalhado em página ou componente.
 - Cada endpoint vira uma **função com nome e tipo** em `lib/api.ts`. A página chama `buscarPrevisao(...)`, não monta URL.
+- **Antes de pedir um endpoint novo**, veja se uma função de `lib/api.ts` ou uma rota de `backend/app/routes/` já entrega o dado, ou quase. Um parâmetro opcional ou um campo a mais costuma bastar ([boas-praticas.md](../boas-praticas.md#reusar-antes-de-criar)).
 - O endereço do backend vem de `NEXT_PUBLIC_API_URL`. Ele é público, então só endereço, nunca chave.
 - Os **interceptors** fazem o que se repete: colocar o token do operador, tratar 401 e 403, e trocar erro técnico por mensagem em português.
 

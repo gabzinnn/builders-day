@@ -6,6 +6,10 @@ Este arquivo explica **quem decide o quê**. Se tiver dúvida se algo é "grande
 
 O contexto completo do desafio (enunciado, regras, rubrica, dados, formatos de entrega) está em [desafio/](desafio/README.md). Leia o [resumo](desafio/resumo.md) antes da primeira tarefa. Na dúvida sobre uma regra do evento, o arquivo oficial em `desafio/` vale mais que a memória de qualquer pessoa ou do Claude.
 
+## 0.1 Antes de criar, procure
+
+Para manter a qualidade do código alta, ninguém cria componente ou endpoint sem antes procurar um que já exista ou que dê para generalizar ou adaptar de leve. O passo a passo está em [boas-praticas.md](boas-praticas.md#reusar-antes-de-criar), e o PR diz o que foi reaproveitado.
+
 ## 1. Decisões grandes passam pelo Gabriel
 
 Uma decisão é **grande** quando é difícil de desfazer depois ou muda como o sistema todo funciona. Exemplos:

@@ -39,7 +39,7 @@ frontend/
 
 ## Reuso
 
-- **Antes de criar, procure** em `components/` e no `guia-visual.html`. Se já existe algo parecido, use ou ajuste com uma prop nova.
+- **Antes de criar, procure** em `components/`, na pasta da tela e no `guia-visual.html`. Busque pelo que o componente mostra (`grep -rni "etiqueta" frontend/app frontend/components`). Se já existe algo parecido, use ou generalize com uma prop nova. Passo a passo em [boas-praticas.md](../boas-praticas.md#reusar-antes-de-criar).
 - Não copie e cole um componente para mudar uma cor. Crie uma prop (ex.: `variante: "principal" | "secundario"`).
 - Componente não chama a API direto. A página busca os dados (pelas funções de `lib/api.ts`) e passa por props. Assim o mesmo cartão serve com dado real e em teste.
 - Não crie componente "para o futuro". Só quando uma tela precisa.
