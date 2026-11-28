@@ -103,3 +103,12 @@ def test_baldeacao_sai_mais_tarde_quando_o_segundo_onibus_demora():
     assert info["proximo"]["chega_em_min"] == 15 and info["sair_em_min"] == 9
     assert info["troca"]["servico"] == "485" and info["troca"]["folga_min"] == 11 and info["troca"]["sairia_antes_min"] == 7
     assert "Não adianta sair antes" in info["frase"]
+
+
+def test_resend_403_em_modo_teste_explica(monkeypatch):
+    import io, urllib.error
+    monkeypatch.setenv("RESEND_API_KEY", "x"); monkeypatch.delenv("EMAIL_REMETENTE", raising=False)
+    def recusa(*a, **k): raise urllib.error.HTTPError("u", 403, "Forbidden", {}, io.BytesIO(b'{"message":"only your own email"}'))
+    monkeypatch.setattr(agenda.urllib.request, "urlopen", recusa)
+    try: agenda.enviar_email("a@b.c", "x", "y"); assert False
+    except RuntimeError as e: assert "modo de teste" in str(e)
