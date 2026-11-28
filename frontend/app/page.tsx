@@ -27,16 +27,18 @@ export default function Passageiro() {
   const [erro, setErro] = useState<string>();
 
   useEffect(() => {
-    const atualiza = () => buscarEstado().then((e) => { setEstado(e); setModo((m) => m ?? e.modo); }).catch((e: { mensagem?: string }) => setErro(e.mensagem ?? "Algo deu errado. Tenta de novo daqui a pouco."));
+    const atualiza = () => buscarEstado().then((e) => { setEstado(e); setModo((m) => m ?? (e.modo === "aovivo" && !e.modos.aovivo?.veiculos && e.modos.replay ? "replay" : e.modo)); }).catch((e: { mensagem?: string }) => setErro(e.mensagem ?? "Algo deu errado. Tenta de novo daqui a pouco."));
     atualiza();
     const id = setInterval(atualiza, ATUALIZA_MS);
     return () => clearInterval(id);
   }, []);
 
-  // Ao vivo sem minuto novo há mais de 5 min: a API da SMTR está fora ou atrasada. Avisamos em vez de fingir.
+  // Ao vivo sem minuto novo há mais de 5 min, ou com o minuto vazio: a API da SMTR está fora ou atrasada. Avisamos em vez de fingir.
+  // Sem nenhum ônibus no ao vivo, a tela já abre no replay (acima).
   const ultimo = infoModo?.ultimo_minuto ? new Date(infoModo.ultimo_minuto).getTime() : undefined;
   const semDados = modo !== "aovivo" || !estado ? undefined
     : !ultimo ? "· carregando dados da SMTR…"
+    : !infoModo?.veiculos ? "· a SMTR não está mandando GPS agora, troque para o replay"
     : agora !== undefined && agora - ultimo > 5 * 60_000 ? "· sem dados novos da SMTR, troque para o replay" : undefined;
 
   return (
