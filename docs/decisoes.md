@@ -2,6 +2,31 @@
 
 Toda decisão grande fica aqui, da mais nova para a mais antiga. Formato: data, decisão, motivo, quem aprovou.
 
+## D-003 · Previsão de chegada (Nível 1) · 28/11/2026
+
+**Abordagem:** mesma régua do gabarito (`backend/app/previsao/modelo.py`; geometria copiada de `scripts/chegadas_observadas.py` oficial).
+1. **Posição:** projeção do último GPS disponível no traçado (`shape_id`), em metros.
+2. **Tempo típico:** mediana do tempo de cada trecho ponto → ponto seguinte daquele traçado, nas chegadas observadas dos sábados do histórico. Trecho sem histórico usa a velocidade mediana do traçado (ou 18 km/h).
+3. **Trânsito de agora:** com o GPS disponível dos últimos 30 min, calculamos as passagens de todos os veículos (mesmo algoritmo do gabarito) e o fator tempo recente ÷ típico de cada trecho (par de pontos, de qualquer linha). O fator é puxado para 1 quando há poucas passagens e fica entre 0,5 e 2,5. Na API, é recalculado a cada 5 min de dado.
+4. **Correção por estado:** o veículo é `terminal` (menos de 200 m do início do traçado), `parado` (menos de 0,5 m/s nos últimos 3 min) ou `andando`. Para cada estado e minuto previsto, aplicamos o deslocamento que põe mais erros dentro de ±2 min. Esse deslocamento é aprendido em cada dia do histórico com um modelo treinado só nos outros dias. Ele corrige a espera no terminal e o mesmo corte de 20 min que o avaliador usa.
+
+**Validação** (treinado só com 07 e 14/11; o dia 21 e os exemplos, que são recortes dele, ficam de fora):
+
+| Conjunto | Versão 1 (1 e 2) | Versão 2 (1 a 4) | Baseline oficial |
+| --- | --- | --- | --- |
+| Rede inteira 21/11, pedidos montados às 13:40Z e 14:10Z (21.376 com resposta) | 77,0% | **80,3%** | 40,9% |
+| Exemplo 629 | 81,8% | 83,3% | 45,2% |
+| Exemplo 557 | 77,5% | 80,4% | 38,3% |
+| Exemplo 483 | 66,1% | 66,9% | 26,1% |
+| Exemplo 867 | 89,3% | 91,7% | 46,9% |
+| Exemplo 863 | 71,1% | 74,6% | 42,6% |
+
+Por horizonte (21/11, versão 2): até 5 min 97,2%, de 5 a 10 min 81,1%, de 10 a 20 min 63,0%. Meta da Prefeitura: 90%.
+**Testado e descartado** (pioraram em 21/11): média e média aparada no lugar da mediana; usar só trechos depois das 13h30 UTC; corrigir pelo ritmo recente do próprio veículo; multiplicar o tempo típico por 1,05 ou 1,1; correção pela mediana do erro (a distribuição no terminal tem dois picos); janela de trânsito de 15 ou 60 min.
+**Entregas:** `entregas/previsoes-caso-principal.csv` (42.480 pedidos) e `entregas/previsoes-caso-adicional.csv` (226), todos respondidos, gerados com o modelo dos três sábados.
+**Deploy:** o build do Railway baixa os dados oficiais (commit fixo, SHA-256 conferido) e treina lá; nada de `data/` no Git.
+**Aprovado por:** Gabriel, 28/11/2026 (formato dos endpoints `GET /previsao` e `GET /previsao/ponto`, e deploy treinando no build).
+
 ## D-002 · Bibliotecas do frontend · 28/11/2026
 
 **Decisão:** Tailwind CSS (v4) para estilo, `lucide-react` para ícones de interface, `axios` para chamar a API, sempre por um cliente central em `frontend/lib/api.ts`, e `@supabase/supabase-js` para o login do operador (só a chave pública no navegador).
