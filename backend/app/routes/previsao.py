@@ -6,6 +6,7 @@ from app.previsao.modelo import iso
 from app.previsao.a_pe import paradas_a_pe
 from app.previsao.aproximacao import linhas_perto
 from app.previsao.planejador import planejar_rotas
+from app.previsao.caminhada import com_caminhos_a_pe
 from app.previsao.modelo import ts
 from app.previsao.rotas import indice, paradas_perto
 
@@ -108,6 +109,8 @@ def rotas(request: Request, origem_lat: float = Query(**LAT), origem_lng: float 
         lista, ampliado = planejar_rotas(p, origem, destino, T, limite, max_trocas=trocas, raio_origem=RAIO_AMPLIADO[0], raio_destino=RAIO_AMPLIADO[1]), True
     try: _com_status(request, lista, T)
     except Exception: pass   # o status é interpretação extra: se falhar, a rota sai sem ele
+    try: com_caminhos_a_pe(lista, origem, destino)   # desenho a pé pelas ruas (D-016); falha vira reta aproximada
+    except Exception: pass
     return {"modo": nome, "feita_em": iso(T), "fonte": "SMTR, Prefeitura do Rio de Janeiro", "rotas": lista, "raio_ampliado": ampliado and bool(lista)}
 
 

@@ -20,14 +20,22 @@ export default function MapaRotas({ origem, destino, rota, mostrarOrigemDestino 
       <Tooltip permanent={fixa} direction="top" offset={[0, -8]}>{dica}</Tooltip>
     </CircleMarker>
   );
+  // Trecho a pé: pelas ruas (linha cheia) quando o backend mandou o caminho do roteador; senão linha reta tracejada,
+  // que é só aproximada (não é o caminho real). Ver D-016.
+  const aPe = (nome: string, de: [number, number], ate: [number, number]) => {
+    const c = rota.caminhos_a_pe?.[nome];
+    const real = c && !c.aproximado && c.coords.length >= 2;
+    return <Polyline key={nome} positions={real ? c.coords : [de, ate]}
+      pathOptions={{ color: cor("--azul-noite"), weight: real ? 4 : 3, opacity: real ? 0.85 : 1, ...(real ? {} : { dashArray: "2 8" }), interactive: false }} />;
+  };
   return (
     <MapContainer center={[origem.lat, origem.lng]} zoom={14} scrollWheelZoom={false} className="h-72 w-full sm:h-96" aria-label="Mapa da rota, de onde você está até o destino">
       <TileLayer attribution={ATRIBUICAO} url={TILES} />
       <Enquadrar pontos={foco} />
       {rota.pernas.map((p, i) => <Polyline key={p.shape_id} positions={p.trecho} pathOptions={{ color: cor(i === 0 ? "--azul-ceu" : "--azul-rio"), weight: 6, opacity: 0.95, interactive: false }} />)}
-      {b && a.desembarque.stop_id !== b.embarque.stop_id && <Polyline positions={[[a.desembarque.lat, a.desembarque.lng], [b.embarque.lat, b.embarque.lng]]} pathOptions={{ color: cor("--azul-noite"), weight: 3, dashArray: "2 8", interactive: false }} />}
-      {mostrarOrigemDestino && <Polyline positions={[[origem.lat, origem.lng], [e.lat, e.lng]]} pathOptions={{ color: cor("--azul-noite"), weight: 3, dashArray: "2 8", interactive: false }} />}
-      {mostrarOrigemDestino && <Polyline positions={[[d.lat, d.lng], [destino.lat, destino.lng]]} pathOptions={{ color: cor("--azul-noite"), weight: 3, dashArray: "2 8", interactive: false }} />}
+      {b && a.desembarque.stop_id !== b.embarque.stop_id && aPe("troca_1", [a.desembarque.lat, a.desembarque.lng], [b.embarque.lat, b.embarque.lng])}
+      {mostrarOrigemDestino && aPe("ate_embarque", [origem.lat, origem.lng], [e.lat, e.lng])}
+      {mostrarOrigemDestino && aPe("ate_destino", [d.lat, d.lng], [destino.lat, destino.lng])}
       {mostrarOrigemDestino && bolinha([origem.lat, origem.lng], 9, "--amarelo-sol", "--azul-noite", "Você está aqui")}
       {bolinha([e.lat, e.lng], 8, "--azul-rio", "--branco", `Embarque: ${e.nome}`)}
       {b && bolinha([a.desembarque.lat, a.desembarque.lng], 8, "--amarelo-sol", "--azul-noite", `Troca: desça em ${a.desembarque.nome}`)}
