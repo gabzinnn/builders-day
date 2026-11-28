@@ -1,7 +1,7 @@
 import axios from "axios";
 import { alertasExemplo, casoCaosExemplo, PREVIEW } from "./preview";
 import { supabase } from "./supabase";
-import type { Alerta, CasoCaos, Decisao, PreferenciasBora, RespostaBora, TurnoBora } from "./tipos";
+import type { Alerta, CasoCaos, Concordancia, Decisao, PreferenciasBora, RespostaBora, TurnoBora } from "./tipos";
 
 // Único lugar que fala com o backend (docs/frontend/api.md).
 export const api = axios.create({ baseURL: process.env.NEXT_PUBLIC_API_URL, timeout: 15_000 });
@@ -115,5 +115,30 @@ export async function perguntarAoBora(corpo: { mensagem: string; historico: Turn
     if ((e as { status?: number }).status === 429) (e as { mensagem?: string }).mensagem = "Muitas perguntas seguidas. Espere um minuto e tente de novo.";
     throw e;
   }
+}
+
+// Entregas do evento (só operador): baixa eventos.csv ou decisoes.csv do registro do deploy, nas colunas oficiais e sem os eventos do modo caos.
+export async function baixarEntrega(arquivo: "eventos.csv" | "decisoes.csv"): Promise<void> {
+  let blob: Blob;
+  try {
+    blob = (await api.get<Blob>(`/operador/exportar/${arquivo}`, { responseType: "blob" })).data;
+  } catch (e) {
+    // Com responseType blob, o corpo do erro também é um blob: lê o "detail" em português do backend, se houver.
+    const corpo = (e as { response?: { data?: unknown } }).response?.data;
+    if (corpo instanceof Blob) { try { const detalhe = JSON.parse(await corpo.text()).detail; if (typeof detalhe === "string") (e as { mensagem?: string }).mensagem = detalhe; } catch { /* corpo sem JSON */ } }
+    throw e;
+  }
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = arquivo;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function buscarConcordancia(): Promise<Concordancia> {
+  return (await api.get<Concordancia>("/operador/concordancia")).data;
 }
 
