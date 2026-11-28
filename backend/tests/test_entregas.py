@@ -36,3 +36,16 @@ def test_concordancia_estrita_e_na_recomendacao(tmp_path):
 def test_sem_decisoes_nao_quebra(tmp_path):
     c = concordancia(Registro(str(tmp_path / "vazio")))
     assert c["decisoes"] == 0 and c["concordancia_estrita_pct"] is None
+
+
+def test_evento_repetido_entre_deploys_sai_uma_vez(tmp_path):
+    """Cada deploy reinicia o replay e detecta o mesmo evento com outro id: fica a cópia com decisão."""
+    reg = Registro(str(tmp_path / "reg"))
+    base = {"detectado_em": "2026-01-03T13:15:01Z", "tipo": "comboio", "servico": "457", "id_veiculo": "SA-1", "stop_id": "P1"}
+    for eid in ("a-v1-ev-0002", "b-v1-ev-0002", "c-v1-ev-0003"): reg.salvar_evento(base | {"id_evento": eid})
+    reg.salvar_triagem({"id_evento": "b-v1-ev-0002", "situacao": "ok"})
+    reg.salvar_decisao({"id_evento": "c-v1-ev-0003", "decisao_humana": "aceitou", "decidido_em": "2026-01-03T13:16:00Z"})
+    reg.salvar_evento(base | {"id_evento": "d-v1-ev-0009", "servico": "483"})   # outra linha: outro evento
+    eventos, decisoes = selecionar(reg)
+    assert sorted(e["id_evento"] for e in eventos) == ["c-v1-ev-0003", "d-v1-ev-0009"]
+    assert [d["id_evento"] for d in decisoes] == ["c-v1-ev-0003"]

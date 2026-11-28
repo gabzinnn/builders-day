@@ -34,8 +34,12 @@ class Supabase:
             return json.loads(dados) if dados else None
 
     def ler(self, nome):
-        # ponytail: lê tudo ao subir (até 10 mil linhas); paginar se o registro crescer além disso
-        linhas = self._chama("GET", f"{nome}?select=*&limit=10000")
+        # O Supabase devolve no máximo 1000 linhas por consulta: lê em páginas até acabar.
+        linhas, pagina = [], 1000
+        while True:
+            parte = self._chama("GET", f"{nome}?select=*&order=id_evento&limit={pagina}&offset={len(linhas)}") or []
+            linhas += parte
+            if len(parte) < pagina: break
         if nome == "triagens": return [l["dados"] for l in linhas]
         return [{k: ("" if v is None else v) for k, v in l.items()} for l in linhas]
 
