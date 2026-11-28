@@ -74,3 +74,15 @@ html.contraste-alto #app-raiz img, html.contraste-alto #app-raiz .leaflet-contai
 @media (prefers-reduced-motion: reduce) {
   .surge { animation: none; }
 }
+
+/* Letreiro 3D (CabecalhoDaTela): cada letra vira como as plaquinhas de um painel de horários, uma depois da outra. */
+@keyframes vira {
+  0% { transform: rotateX(-100deg); opacity: 0; }
+  55% { opacity: 1; }
+  80% { transform: rotateX(12deg); }
+  100% { transform: rotateX(0); opacity: 1; }
+}
+.vira { display: inline-block; transform-origin: 50% 0; backface-visibility: hidden; animation: vira 620ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .vira { animation: none; }
+}

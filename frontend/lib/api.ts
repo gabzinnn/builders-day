@@ -109,6 +109,7 @@ export type Rota = {
 export async function buscarRotas(origem: { lat: number; lng: number }, destino: { lat: number; lng: number }, modo: Modo) {
   const { data } = await api.get<{ rotas: Rota[] }>("/previsao/rotas", {
     params: { origem_lat: origem.lat, origem_lng: origem.lng, destino_lat: destino.lat, destino_lng: destino.lng, modo, baldeacao: true },
+    timeout: 45_000,   // o planejador com troca pode passar de 15 s na rede inteira (visto no teste de 28/11)
   });
   return data.rotas;
 }

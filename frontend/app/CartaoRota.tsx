@@ -2,6 +2,7 @@ import { MapPin } from "lucide-react";
 import { Botao } from "@/components/Botao";
 import { BotaoOuvir } from "@/components/BotaoOuvir";
 import { Letreiro } from "@/components/Letreiro";
+import { Ticket } from "@/components/Ticket";
 import type { Aviso, Rota } from "@/lib/api";
 import { textoDistancia } from "@/lib/geo";
 import { horaRio } from "@/lib/hora";
@@ -19,19 +20,21 @@ export function CartaoRota({ rota, minutosAteEmbarque, vitorias, selecionada, av
   const chegaDestino = new Date(new Date((b ?? a).onibus[0].chega_destino).getTime() + defasagem).toISOString();
   const caminhaTroca = rota.troca?.metros ?? 0;
   const urgente = minutosAteEmbarque <= 3;
-  const passo = "relative pl-6 before:absolute before:left-[5px] before:top-1.5 before:size-2.5 before:rounded-full before:border-2 before:border-azul-rio before:bg-nevoa";
+  const passo = `relative pl-6 before:absolute before:left-[5px] before:top-1.5 before:size-2.5 before:rounded-full before:border-2 before:border-azul-rio ${selecionada ? "before:bg-amarelo-sol" : "before:bg-white"}`;
   // Sem caixa: o tempo em número grande à esquerda, a "frente do ônibus" (letreiro) e a viagem como uma linha de pontos.
   // Entre uma opção e outra, só o tracejado da rua. A escolhida no mapa ganha a faixa amarela na lateral.
   return (
-    <li className={`surge relative grid gap-4 border-b-2 border-dashed border-azul-rio/25 py-7 pl-4 sm:grid-cols-[9rem_1fr] sm:gap-8 ${selecionada ? "before:absolute before:inset-y-6 before:left-0 before:w-1 before:rounded-full before:bg-amarelo-sol" : ""}`}>
-      <div>
-        <p className="text-sm text-cinza-texto">{minutosAteEmbarque < 1 ? "O ônibus está chegando" : "Ônibus no ponto em"}</p>
-        <p className={`font-mono text-5xl font-bold tabular-nums leading-none ${urgente ? "text-vermelho-carioca" : "text-azul-noite"}`}>
-          {minutosAteEmbarque < 1 ? "já" : <>{Math.round(minutosAteEmbarque)}<span className="ml-1 text-xl font-medium text-cinza-texto">min</span></>}
-        </p>
-        <p className="mt-2 text-sm text-cinza-texto">chega às <b className="font-mono text-azul-noite">{horaRio(chegaDestino)}</b><br />{Math.round(rota.minutos_total)} min no total · {textoDistancia(rota.caminhada_m)} a pé</p>
-      </div>
-      <div className="min-w-0">
+    <Ticket as="li" destaque={selecionada}
+      topo={
+        <div className="grid gap-4 sm:grid-cols-[9rem_1fr] sm:gap-8">
+          <div>
+            <p className="text-sm text-cinza-texto">{minutosAteEmbarque < 1 ? "O ônibus está chegando" : "Ônibus no ponto em"}</p>
+            <p className={`font-mono text-5xl font-bold tabular-nums leading-none ${urgente && !selecionada ? "text-vermelho-carioca" : "text-azul-noite"}`}>
+              {minutosAteEmbarque < 1 ? "já" : <>{Math.round(minutosAteEmbarque)}<span className="ml-1 text-xl font-medium text-cinza-texto">min</span></>}
+            </p>
+            <p className="mt-2 text-sm text-cinza-texto">chega às <b className="font-mono text-azul-noite">{horaRio(chegaDestino)}</b><br />{Math.round(rota.minutos_total)} min no total · {textoDistancia(rota.caminhada_m)} a pé</p>
+          </div>
+          <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <span className="sr-only">Linha {a.servico}{b ? ` e depois linha ${b.servico}` : ""}, rumo a {rota.destino}</span>
           <Letreiro aria-hidden className="px-3 py-1.5">
@@ -39,10 +42,15 @@ export function CartaoRota({ rota, minutosAteEmbarque, vitorias, selecionada, av
           </Letreiro>
           <span className="text-sm font-medium text-cinza-texto">{b ? "1 troca" : "direto"}</span>
           {vitorias.map((v) => (
-            <span key={v} className="rounded-full bg-amarelo-sol px-2 py-0.5 text-xs font-semibold text-azul-noite">{CRITERIOS.find((c) => c.id === v)?.nome}</span>
+            <span key={v} className={`rounded-full px-2 py-0.5 text-xs font-semibold ${selecionada ? "bg-azul-noite text-amarelo-sol" : "bg-amarelo-sol text-azul-noite"}`}>{CRITERIOS.find((c) => c.id === v)?.nome}</span>
           ))}
         </div>
-        <ol className="mt-4 grid gap-2.5 border-l-2 border-azul-rio/30 pl-0 text-sm">
+          </div>
+        </div>
+      }
+      rodape={
+        <>
+        <ol className="grid gap-2.5 border-l-2 border-azul-rio/30 pl-0 text-sm">
           <li className={passo}>Ande até o ponto <b>{a.embarque.nome}</b>, a {textoDistancia(a.embarque.metros)}.</li>
           <li className={passo}>Pegue a <b>{a.servico}</b>: {Math.round(primeiro.minutos_no_onibus)} min no ônibus <span className="text-cinza-texto">({primeiro.estimado ? `estimado, um a cada ~${primeiro.intervalo_min} min` : primeiro.id_veiculo})</span>{b && <>, até <b>{a.desembarque.nome}</b></>}.</li>
           {b ? (
@@ -66,11 +74,11 @@ export function CartaoRota({ rota, minutosAteEmbarque, vitorias, selecionada, av
         {rota.pernas.map((p) => (avisos[p.servico]?.length ? <div key={p.servico} className="mt-4"><AvisosDaOperacao servico={p.servico} avisos={avisos[p.servico]} /></div> : null))}
         <div className="mt-4 flex flex-wrap gap-2">
           <BotaoOuvir texto={falaDaRota(rota, minutosAteEmbarque)} />
-          <Botao aria-pressed={selecionada} onClick={onVerNoMapa} className={selecionada ? "border-amarelo-sol bg-amarelo-sol" : ""}>
+          <Botao aria-pressed={selecionada} onClick={onVerNoMapa} className={selecionada ? "!bg-azul-noite !text-white !border-azul-noite" : ""}>
             <MapPin size={16} strokeWidth={1.5} aria-hidden="true" /> {selecionada ? "Mostrando no mapa" : "Ver no mapa"}
           </Botao>
         </div>
-      </div>
-    </li>
+        </>
+      } />
   );
 }

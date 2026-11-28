@@ -56,7 +56,7 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
   if (erro && !rotas) return <Mensagem tom="erro">{erro}</Mensagem>;
   if (!rotas) {
     return (
-      <div className="animate-pulse rounded-cartao bg-white shadow-sm p-5 motion-reduce:animate-none" aria-live="polite">
+      <div className="animate-pulse py-2 motion-reduce:animate-none" aria-live="polite">
         <p className="text-cinza-texto">Procurando os ônibus que levam você até lá…</p>
         <div className="mt-4 h-16 w-40 rounded-p bg-azul-claro" />
       </div>
@@ -64,7 +64,7 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
   }
   if (rotas.length === 0) {
     return (
-      <div className="rounded-cartao border border-dashed border-azul-ceu bg-white p-6 text-center">
+      <div className="border-l-4 border-amarelo-sol py-2 pl-6">
         <p className="text-lg font-semibold">Não achei ônibus a caminho entre esses dois lugares agora</p>
         <p className="mt-1 text-cinza-texto">Pode ser que as linhas não se encontrem, ou que ainda não haja ônibus no ar por perto. Tente outro destino ou veja os ônibus por linha.</p>
         <Botao variante="principal" tamanho="m" className="mt-4" onClick={onPorLinha}>Ver os ônibus por linha</Botao>
@@ -87,7 +87,7 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
         </div>
       )}
 
-      <ul className="mt-2 grid">
+      <ul className="mt-5 grid gap-6">
         {lista.map((r) => (
           <CartaoRota key={r.shape_id} rota={r} vitorias={vitorias(rotas, r)} selecionada={r === mapa}
             minutosAteEmbarque={agora !== undefined ? minutosAte(r.onibus[0].chega_embarque, agora) : r.onibus[0].minutos_ate_embarque}

@@ -171,7 +171,7 @@ export function PorLinha({ modo, agora }: { modo: Modo; agora: number | undefine
 
   return (
     <div>
-      <form className="mt-4 grid gap-4 rounded-cartao bg-white shadow-sm p-5 sm:grid-cols-[9rem_1fr]" onSubmit={(e) => { e.preventDefault(); buscarAgora(); }}>
+      <form className="surge mt-4 grid gap-5 sm:grid-cols-[9rem_1fr]" onSubmit={(e) => { e.preventDefault(); buscarAgora(); }}>
         <label className="min-w-0">
           <Passo n={1}>Linha</Passo>
           <input className={`${campo} font-mono text-lg`} list="linhas" value={busca} inputMode="text" autoComplete="off" placeholder="Ex.: 371"
@@ -218,12 +218,12 @@ export function PorLinha({ modo, agora }: { modo: Modo; agora: number | undefine
         {consulta && <div className="mb-3 flex justify-end"><Atualizado quando={atualizadoEm} carregando={carregando} onAtualizar={() => setTick((t) => t + 1)} /></div>}
         {erro && <Mensagem tom="erro">{erro}</Mensagem>}
         {!consulta && ponto && (
-          <p className="rounded-cartao border border-dashed border-azul-ceu bg-white p-5 text-center text-cinza-texto">
+          <p className="border-l-4 border-amarelo-sol py-2 pl-5 text-cinza-texto">
             Tudo pronto! Toque em <b className="text-azul-noite">Buscar ônibus</b> para ver quando o ônibus chega ao ponto <b className="text-azul-noite">{ponto.nome}</b>.
           </p>
         )}
         {consulta && !erro && chegadas === undefined && (
-          <div className="animate-pulse rounded-cartao bg-white shadow-sm p-5 motion-reduce:animate-none" aria-live="polite">
+          <div className="animate-pulse py-2 motion-reduce:animate-none" aria-live="polite">
             <p className="text-cinza-texto">Calculando a previsão…</p>
             <div className="mt-4 h-16 w-40 rounded-p bg-azul-claro" />
           </div>
@@ -234,12 +234,12 @@ export function PorLinha({ modo, agora }: { modo: Modo; agora: number | undefine
       </div>
 
       {sentidoR?.trajeto && pontoR?.lat !== undefined && pontoR.lng !== undefined && (
-        <section className="mt-6 overflow-hidden rounded-cartao bg-white shadow-sm" aria-labelledby="titulo-mapa">
-          <h2 id="titulo-mapa" className="px-5 pt-4 font-semibold">Onde o ônibus está</h2>
-          <p className="px-5 pb-3 text-sm text-cinza-texto">O mesmo que está escrito acima, no mapa: o seu ponto em azul, o ônibus em vermelho{voce ? ` e ${origem ? "o seu endereço" : "você"} em amarelo` : ""}.</p>
-          <MapaRotaCarregavel trajeto={sentidoR.trajeto} pontos={sentidoR.pontos} voce={voce}
+        <section className="surge mt-10" aria-labelledby="titulo-mapa">
+          <h2 id="titulo-mapa" className="text-lg font-semibold">Onde o ônibus está</h2>
+          <p className="mb-3 text-sm text-cinza-texto">O mesmo que está escrito acima, no mapa: o seu ponto em azul, o ônibus em vermelho{voce ? ` e ${origem ? "o seu endereço" : "você"} em amarelo` : ""}.</p>
+          <div className="overflow-hidden rounded-cartao"><MapaRotaCarregavel trajeto={sentidoR.trajeto} pontos={sentidoR.pontos} voce={voce}
             ponto={{ ...pontoR, lat: pontoR.lat, lng: pontoR.lng }}
-            onibus={daLinha.flatMap((c) => (c.lat !== undefined && c.lng !== undefined ? [{ id_veiculo: c.id_veiculo, lat: c.lat, lng: c.lng, minutos: c.minutos }] : []))} />
+            onibus={daLinha.flatMap((c) => (c.lat !== undefined && c.lng !== undefined ? [{ id_veiculo: c.id_veiculo, lat: c.lat, lng: c.lng, minutos: c.minutos }] : []))} /></div>
         </section>
       )}
 
