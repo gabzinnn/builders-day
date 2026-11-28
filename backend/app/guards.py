@@ -50,3 +50,26 @@ def operador(request: Request, authorization: str = Header(default="")) -> str:
     if len(_sessoes) > 1000: _sessoes.clear()
     _sessoes[token] = (time.monotonic() + 60, rotulo)
     return rotulo
+
+
+# --- Passageiro com conta (opcional; docs/seguranca-lgpd.md) ---
+_contas: dict[str, tuple[float, str]] = {}   # token -> (validade, user_id)
+
+
+def cidadao(request: Request, authorization: str = Header(default="")) -> str:
+    """Qualquer conta logada no Supabase Auth. Devolve só o id da conta (nada de e-mail no nosso banco)."""
+    rate_limit(request)
+    url, chave = os.getenv("SUPABASE_URL"), os.getenv("SUPABASE_ANON_KEY")
+    if not url or not chave: raise HTTPException(503, "Contas não configuradas no servidor.")
+    if not authorization.startswith("Bearer "): raise HTTPException(401, "Entre na sua conta.")
+    token = authorization[7:]
+    validade, user_id = _contas.get(token, (0, ""))
+    if validade > time.monotonic(): return user_id
+    pedido = urllib.request.Request(f"{url.rstrip('/')}/auth/v1/user", headers={"apikey": chave, "Authorization": f"Bearer {token}"})
+    try:
+        with urllib.request.urlopen(pedido, timeout=10) as r: usuario = json.load(r)
+    except urllib.error.HTTPError: raise HTTPException(401, "Sessão inválida ou expirada. Entre de novo.")
+    except (urllib.error.URLError, TimeoutError): raise HTTPException(503, "Não foi possível conferir o login agora.")
+    if len(_contas) > 1000: _contas.clear()
+    _contas[token] = (time.monotonic() + 60, usuario["id"])
+    return usuario["id"]
