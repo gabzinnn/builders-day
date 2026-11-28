@@ -15,6 +15,7 @@ import { SeloLinha } from "@/components/SeloLinha";
 import { apagarConta, buscarConta, buscarQuandoSair, consentir, salvarRotinas, testarAviso, type Agora, type Conta, type Modo, type Rotina } from "@/lib/api";
 import { PREVIEW } from "@/lib/preview";
 import { useRelogioSimulado } from "@/lib/relogio";
+import { exigirSessao, marcarSaidaVoluntaria } from "@/lib/sessao";
 import { supabase } from "@/lib/supabase";
 import { cpfMascarado } from "@/lib/validar";
 import { CartaoSair } from "./CartaoSair";
@@ -46,8 +47,8 @@ export default function MinhaRotina() {
 
   useEffect(() => {
     if (PREVIEW || !supabase) return;
-    supabase.auth.getSession().then(({ data }) => { if (!data.session) router.replace("/conta/entrar"); else setSessao(data.session); });
-  }, [router]);
+    exigirSessao().then((s) => { if (s) setSessao(s); });   // sem sessão: vai ao login com o aviso e a volta (lib/sessao.ts)
+  }, []);
 
   useEffect(() => {
     if (!logado) return;
@@ -86,7 +87,7 @@ export default function MinhaRotina() {
     }
   }
 
-  async function sair() { await supabase?.auth.signOut(); router.push("/"); }
+  async function sair() { marcarSaidaVoluntaria(); await supabase?.auth.signOut(); router.push("/"); }
 
   async function apagarTudo() {
     try { await apagarConta(); await sair(); }

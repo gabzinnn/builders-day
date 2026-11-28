@@ -8,6 +8,7 @@ import { Girando } from "@/components/Girando";
 import { Mensagem } from "@/components/Mensagem";
 import { CampoEmail, CampoSenha, PainelLogin } from "@/components/PainelLogin";
 import { PREVIEW } from "@/lib/preview";
+import { AVISO_SESSAO_EXPIROU, destinoAposLogin, sessaoExpirouNaUrl } from "@/lib/sessao";
 import { ehOperador, supabase } from "@/lib/supabase";
 
 export default function LoginOperador() {
@@ -16,13 +17,14 @@ export default function LoginOperador() {
   const [erro, setErro] = useState<string | null>(() =>
     typeof window !== "undefined" && new URLSearchParams(window.location.search).has("sem-acesso")
       ? "Essa conta não tem acesso de operador. Entre com uma conta de operador; se você é passageiro, use Minha rotina." : null);
+  const [expirou] = useState(sessaoExpirouNaUrl);   // veio de uma sessão vencida (?expirou=1)
   const [enviando, setEnviando] = useState(false);
-  const destino = "/operador";
+  const destino = () => destinoAposLogin("/operador");   // volta para a página de onde a sessão expirou (só caminho interno)
 
   async function entrar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setErro(null);
-    if (PREVIEW) return router.push(destino);
+    if (PREVIEW) return router.push(destino());
     if (!supabase) return setErro("O login ainda não está configurado neste ambiente.");
     const dados = new FormData(e.currentTarget);
     setEnviando(true);
@@ -33,7 +35,7 @@ export default function LoginOperador() {
       await supabase.auth.signOut();
       return setErro("Essa conta não tem acesso de operador. Se você é passageiro, entre em Minha rotina.");
     }
-    router.push(destino);
+    router.push(destino());
   }
 
   return (
@@ -50,6 +52,7 @@ export default function LoginOperador() {
         </div>
         <CampoEmail />
         <CampoSenha />
+        {expirou && !erro && <Mensagem tom="atencao" compacta>{AVISO_SESSAO_EXPIROU}</Mensagem>}
         {erro && <Mensagem tom="erro" compacta>{erro}</Mensagem>}
         <Botao type="submit" variante="principal" tamanho="m" disabled={enviando}>
           {enviando ? <Girando /> : <LogIn size={18} strokeWidth={1.5} aria-hidden="true" />}

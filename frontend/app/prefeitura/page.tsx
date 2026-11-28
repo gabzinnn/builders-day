@@ -10,6 +10,7 @@ import { RelogioSimulado } from "@/components/RelogioSimulado";
 import { buscarEstado } from "@/lib/api";
 import { PREVIEW } from "@/lib/preview";
 import { useRelogioSimulado } from "@/lib/relogio";
+import { exigirSessao } from "@/lib/sessao";
 import { ehPrefeitura, SEM_ACESSO_PREFEITURA, supabase } from "@/lib/supabase";
 import { Chat } from "./Chat";
 import { Operadores } from "./Operadores";
@@ -33,9 +34,10 @@ export default function Prefeitura() {
   const agora = useRelogioSimulado(horario);
 
   useEffect(() => {
-    supabase?.auth.getSession().then(({ data }) => {
-      if (data.session && !ehPrefeitura(data.session.user)) return window.location.replace(SEM_ACESSO_PREFEITURA);   // operador ou passageiro: sem acesso
-      setSessao(!!data.session);
+    exigirSessao().then((s) => {   // sem sessão: vai ao login com o aviso e a volta (lib/sessao.ts)
+      if (!s) return;
+      if (!ehPrefeitura(s.user)) return window.location.replace(SEM_ACESSO_PREFEITURA);   // operador ou passageiro: sem acesso
+      setSessao(true);
     });
     buscarEstado().then((e) => setHorario(e.modos.replay?.horario)).catch(() => {});
   }, []);

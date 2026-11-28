@@ -13,6 +13,7 @@ import { Segmentado } from "@/components/Segmentado";
 import { baixarEntrega, buscarAlertas, buscarCaos, buscarConcordancia, buscarEstado, provocarCaos, registrarDecisao } from "@/lib/api";
 import { useRelogioSimulado } from "@/lib/relogio";
 import { PREVIEW } from "@/lib/preview";
+import { exigirSessao, marcarSaidaVoluntaria } from "@/lib/sessao";
 import { ehOperador, SEM_ACESSO, supabase } from "@/lib/supabase";
 import type { Alerta, CasoCaos, Concordancia, Decisao, DecisaoRegistrada } from "@/lib/tipos";
 import { CartaoAlerta } from "./CartaoAlerta";
@@ -35,12 +36,11 @@ export default function Operador() {
   // Só conforto: quem barra de verdade é o guard do backend.
   useEffect(() => {
     if (PREVIEW) return;
-    supabase?.auth.getSession().then(({ data }) => {
-      if (!data.session) router.replace("/operador/login");
-      else if (!ehOperador(data.session.user)) router.replace(SEM_ACESSO);   // passageiro logado não vê a fila
+    exigirSessao().then((sessao) => {   // sem sessão: vai ao login com o aviso e a volta (lib/sessao.ts)
+      if (!sessao) return;
+      if (!ehOperador(sessao.user)) router.replace(SEM_ACESSO);   // passageiro logado não vê a fila
       else setPronto(true);
     });
-    if (!supabase) router.replace("/operador/login");
   }, [router]);
 
   // O detector e a triagem rodam no replay: o horário simulado fica visível no topo, como na tela do passageiro (regra do evento).
@@ -115,6 +115,7 @@ export default function Operador() {
   const visiveis = filtro === "todos" ? lista : filtro === "pendentes" ? pendentes : lista.filter((a) => a.decisao);
 
   async function sair() {
+    marcarSaidaVoluntaria();
     await supabase?.auth.signOut();
     router.push("/operador/login");
   }
