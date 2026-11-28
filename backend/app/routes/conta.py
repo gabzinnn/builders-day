@@ -124,14 +124,20 @@ def quando_sair(request: Request, modo: Literal["aovivo", "replay"] | None = Non
         else:
             chegadas = []
         item = {"nome": r["nome"], "hoje": hoje in r["dias"], "hora_planejada": r["hora"], "origem": r["origem"]["nome"]}
-        if not chegadas:
-            item |= {"proximo": None, "frase": f"{r['nome']}: nenhum ônibus previsto agora no ponto {r['origem']['nome']}."}
+        anda = r["minutos_ate_o_ponto"] * 60 + FOLGA_S
+        da_tempo = [(t, serv) for t, serv in chegadas if t - T >= anda]   # o primeiro que dá para pegar saindo agora
+        perdido = next(((t, serv) for t, serv in chegadas if t - T < anda), None)
+        if not da_tempo:
+            frase = f"{r['nome']}: nenhum ônibus que dê para pegar a tempo agora no ponto {r['origem']['nome']}."
+            if perdido: frase = f"{r['nome']}: a {perdido[1]} chega em cerca de {round((perdido[0] - T) / 60)} minutos, mas não dá tempo de chegar ao ponto. Nenhum outro previsto agora."
+            item |= {"proximo": None, "frase": frase}
         else:
-            t, serv = chegadas[0]
-            chega, sair = round((t - T) / 60), round((t - T - r["minutos_ate_o_ponto"] * 60 - FOLGA_S) / 60)
-            frase = (f"{r['nome']}: a {serv} chega no ponto {r['origem']['nome']} em cerca de {chega} minutos. "
-                     + (f"Saia em {sair} minutos." if sair > 0 else "Saia agora." if sair == 0 else "Esse você não pega a tempo."))
+            t, serv = da_tempo[0]
+            chega, sair = round((t - T) / 60), max(0, round((t - T - anda) / 60))
+            antes = (f"A {perdido[1]} que chega em {round((perdido[0] - T) / 60)} minutos você não pega. " if perdido and perdido[0] < t else "")
+            frase = (f"{r['nome']}: {antes}A {serv} chega no ponto {r['origem']['nome']} em cerca de {chega} minutos. "
+                     + (f"Saia em {sair} minutos." if sair > 0 else "Saia agora."))
             item |= {"proximo": {"servico": serv, "chega_em_min": chega, "chegada": iso(t)}, "sair_em_min": sair, "frase": frase,
-                     "depois": [{"servico": s, "chega_em_min": round((x - T) / 60)} for x, s in chegadas[1:3]]}
+                     "depois": [{"servico": s, "chega_em_min": round((x - T) / 60)} for x, s in da_tempo[1:3]]}
         saida.append(item)
     return {"modo": nome, "agora": iso(T), "hoje": hoje, "rotinas": saida}

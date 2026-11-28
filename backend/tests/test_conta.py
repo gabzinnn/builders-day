@@ -74,3 +74,10 @@ def test_banco_fora_responde_503_e_nao_500(tmp_path):
     api.state.contas.ler = falha
     r = c.get("/conta")
     assert r.status_code == 503 and "indisponíveis" in r.json()["detail"]
+def test_sugere_o_primeiro_onibus_que_da_para_pegar(tmp_path):
+    c, api = montar(tmp_path)
+    api.state.modos["replay"] = (NS(proximos=lambda sid, t: [(T + 180, "SA-1", "371"), (T + 540, "SA-2", "371")]), NS(agora=lambda: T))
+    c.post("/conta/consentimento", json={"aceito": True}); c.put("/conta/rotinas", json={"rotinas": [ROTINA]})
+    r = c.get("/conta/agora").json()["rotinas"][0]
+    assert r["proximo"]["chega_em_min"] == 9 and r["sair_em_min"] == 3          # 9 min - 5 a pé - 1 de folga
+    assert "você não pega" in r["frase"] and "Saia em 3 minutos" in r["frase"]
