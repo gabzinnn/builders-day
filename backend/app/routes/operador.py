@@ -1,14 +1,17 @@
-"""Rotas do operador (Níveis 2 e 3): fila de alertas triados e decisão humana. Todas exigem login."""
+"""Rotas do operador (Níveis 2 e 3): fila de alertas triados e decisão humana, com login.
+E a rota pública dos avisos: só o que uma pessoa aprovou chega ao passageiro."""
+import time
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Request
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from pydantic import BaseModel, Field
 
 from app.eventos.regras import iso
-from app.guards import operador
+from app.guards import operador, rate_limit
 
 router = APIRouter(tags=["operador"])
 ID = dict(min_length=1, max_length=40, pattern=r"^[A-Za-z0-9_\-]+$")
+AVISO_VALIDADE_S = 30 * 60   # aviso aprovado fica no ar por 30 min (tempo real) depois da decisão
 
 
 class Decisao(BaseModel):
@@ -62,6 +65,26 @@ def decidir(request: Request, corpo: Decisao, id_evento: str = Path(**ID), quem:
         "texto_sugerido": sugerido, "justificativa": parecer.get("justificativa", ""),
         "decisao_humana": corpo.decisao_humana, "operador": quem, "decidido_em": iso(request.app.state.replay.agora()),
         "texto_final": sugerido if corpo.decisao_humana == "aceitou" else corpo.texto_final.strip(),
+        "publicado_em_real": time.time(),   # fora do CSV; controla quanto tempo o aviso fica no ar
     }
     reg.salvar_decisao(decisao)
     return decisao
+
+
+@router.get("/avisos", dependencies=[Depends(rate_limit)])
+def avisos(request: Request, servico: str = Query(**ID), stop_id: str | None = Query(None, **ID)):
+    """Público: avisos que a operadora aceitou ou ajustou para a linha, dos últimos 30 min.
+    Primeiro os do ponto pedido. Nada sem decisão humana vai para o passageiro."""
+    reg, agora = request.app.state.registro, time.time()
+    nomes = request.app.state.previsor.catalogo["nomes"]
+    saida = []
+    for d in reg.decisoes.values():
+        ev = reg.eventos.get(d["id_evento"], {})
+        if ev.get("servico") != servico or d["decisao_humana"] == "rejeitou" or not d.get("texto_final"): continue
+        if agora - d.get("publicado_em_real", 0) > AVISO_VALIDADE_S: continue
+        saida.append({"id_evento": d["id_evento"], "tipo": ev["tipo"], "stop_id": ev.get("stop_id", ""),
+                      "ponto": nomes.get(ev.get("stop_id", ""), ""), "texto": d["texto_final"],
+                      "aprovado_em": d["decidido_em"], "aprovado_por_humano": True})
+    saida.sort(key=lambda a: a["aprovado_em"], reverse=True)
+    saida.sort(key=lambda a: a["stop_id"] != stop_id)
+    return {"servico": servico, "modo": "replay", "avisos": saida[:5]}
