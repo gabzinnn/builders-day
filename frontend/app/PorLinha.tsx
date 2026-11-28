@@ -35,6 +35,7 @@ export function PorLinha({ modo, agora }: { modo: Modo; agora: number | undefine
   const [origem, setOrigem] = useState<string>();   // endereço escolhido (vazio quando é a localização do aparelho)
   const alvo = useRef<Partial<Sugestao> & { servico: string } | null>(null);
   const voceRef = useRef<Posicao>(undefined);
+  const buscaRef = useRef("");   // o que a pessoa digitou, para o intervalo das linhas ler sem recriar o efeito
   const buscarAoCarregar = useRef(false);   // clique numa "outra linha": já busca quando os sentidos chegarem
 
   const falha = (e: { mensagem?: string }) => setErro(e.mensagem ?? "Algo deu errado. Tenta de novo daqui a pouco.");
@@ -55,6 +56,13 @@ export function PorLinha({ modo, agora }: { modo: Modo; agora: number | undefine
       setServico(sugestao?.servico ?? linhas[0] ?? "");
       setBusca(sugestao?.servico ?? linhas[0] ?? "");
     }).catch(falha);
+    // No ao vivo a lista muda (e vem vazia logo depois de o backend subir): atualiza sem mexer na escolha da pessoa.
+    // A linha digitada antes de a lista chegar vale assim que ela aparece.
+    const id = setInterval(() => buscarLinhas(modo).then((r) => {
+      setLinhas(r.linhas);
+      if (r.linhas.includes(buscaRef.current)) setServico(buscaRef.current);
+    }).catch(() => {}), ATUALIZA_MS);
+    return () => clearInterval(id);
   }, [modo]);
 
   useEffect(() => {
@@ -139,6 +147,7 @@ export function PorLinha({ modo, agora }: { modo: Modo; agora: number | undefine
 
   function escolherLinha(valor: string) {
     setBusca(valor);
+    buscaRef.current = valor;
     if (linhas.includes(valor) && valor !== servico) setServico(valor);
   }
 
@@ -157,6 +166,11 @@ export function PorLinha({ modo, agora }: { modo: Modo; agora: number | undefine
           <input className={`${campo} font-mono text-lg`} list="linhas" value={busca} inputMode="text" autoComplete="off" placeholder="Ex.: 371"
             onChange={(e) => escolherLinha(e.target.value.trim())} />
           <datalist id="linhas">{linhas.map((l) => <option key={l} value={l} />)}</datalist>
+          {busca && !linhas.includes(busca) && (
+            <span role="status" className="mt-1 block text-sm text-cinza-texto">
+              {linhas.length ? "Nenhum ônibus dessa linha rodando agora." : "Carregando as linhas…"}
+            </span>
+          )}
         </label>
         <div className="grid min-w-0 gap-4">
           {sentidos.length > 0 && <SeletorSentido sentidos={sentidos} shape={shape} onEscolher={(s) => {
