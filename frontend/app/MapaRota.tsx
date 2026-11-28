@@ -9,6 +9,14 @@ import type { Posicao } from "@/lib/geo";
 
 export type OnibusNoMapa = { id_veiculo: string; lat: number; lng: number; minutos: number };
 
+// Fundo do mapa: CARTO Voyager exige chave (sem ela os tiles vêm escritos "API KEY REQUIRED").
+// A chave é de navegador e fica na variável NEXT_PUBLIC_CARTO_KEY da Vercel, fora do Git. Sem chave (local), usa o OpenStreetMap.
+const CARTO_KEY = process.env.NEXT_PUBLIC_CARTO_KEY;
+const TILES = CARTO_KEY
+  ? `https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${CARTO_KEY}`
+  : "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const ATRIBUICAO = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' + (CARTO_KEY ? ' &copy; <a href="https://carto.com/attributions">CARTO</a>' : "");
+
 // Lê a cor do token da identidade (o SVG do Leaflet não aceita var() nos atributos).
 const cor = (token: string) => getComputedStyle(document.documentElement).getPropertyValue(token).trim();
 
@@ -35,7 +43,7 @@ export default function MapaRota({ trajeto, pontos, ponto, onibus, voce }: {
   const foco: [number, number][] = [[ponto.lat, ponto.lng], ...onibus.map((o): [number, number] => [o.lat, o.lng]), ...(voce ? [[voce.lat, voce.lng] as [number, number]] : [])];
   return (
     <MapContainer center={[ponto.lat, ponto.lng]} zoom={15} scrollWheelZoom={false} className="h-72 w-full sm:h-96" aria-label="Mapa com o seu ponto e os ônibus a caminho">
-      <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>' url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png" />
+      <TileLayer attribution={ATRIBUICAO} url={TILES} />
       <Enquadrar pontos={foco} />
       <Polyline positions={trajeto} pathOptions={{ color: cor("--azul-ceu"), weight: 6, opacity: 0.95 }} />
       {pontos.filter((p) => p.lat !== undefined && p.lng !== undefined && p.stop_id !== ponto.stop_id).map((p, i) => (
