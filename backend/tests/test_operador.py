@@ -6,6 +6,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 import app.operacao as operacao
+from app.triagem import revisor
+from app.triagem.modelos import Revisao
 from app.guards import operador
 from app.registro import Registro
 from app.routes import operador as rotas
@@ -35,6 +37,8 @@ def triagem_falsa(evento, fontes, avaliado_em):
 
 def montar(tmp_path, monkeypatch):
     monkeypatch.setattr(operacao, "triar", triagem_falsa)
+    monkeypatch.setattr(revisor, "revisar", lambda ev, parecer, fontes: Revisao(
+        modelo_revisor="revisor-teste", situacao="ok", concorda=False, forca=0.9, argumento="ônibus chegando"))
     gps = {f"V{i}": viagem(1000 + 300 * i) for i in range(8)}
     replay = ReplayFalso(1000)
     reg = Registro(str(tmp_path / "registro"))
@@ -53,6 +57,7 @@ def test_fluxo_completo_ate_os_csvs(tmp_path, monkeypatch):
     cliente = TestClient(api)
     fila = cliente.get("/eventos").json()
     assert fila and fila[0]["triagem"]["recomendacao"] == "avisar" and fila[0]["decisao"] is None
+    assert fila[0]["revisao"]["concorda"] is False and fila[0]["precisa_olho_humano"]   # revisor discordou forte
     id_ev = fila[0]["id_evento"]
     assert cliente.post(f"/triagem/{id_ev}", json={"decisao_humana": "ajustou", "texto_final": ""}).status_code == 422
     r = cliente.post(f"/triagem/{id_ev}", json={"decisao_humana": "aceitou"})

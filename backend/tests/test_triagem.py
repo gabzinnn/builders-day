@@ -46,6 +46,7 @@ class ClienteFalso:
     def __init__(self, respostas):
         self.respostas, self.pedidos = list(respostas), []
         self.beta = NS(messages=NS(create=self._create))
+        self.messages = NS(create=self._create)   # o revisor usa a API sem beta
 
     def _create(self, **pedido):
         self.pedidos.append(pedido)
