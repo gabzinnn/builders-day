@@ -25,7 +25,7 @@ from app.eventos.regras import iso
 from app.prefeitura.blocos import Acao, Consulta, Fonte, Fontes, Grafico, Mapa, Marcador, Numero, Ponto, Resposta, Serie, Tabela, Texto
 from app.prefeitura.dados import NOME_TIPO, Dados, hora, ts
 
-MODELO = os.getenv("MODELO_PREFEITURA", "claude-haiku-5-5")
+MODELO = os.getenv("MODELO_PREFEITURA")   # vazio: o padrão do provedor (app/llm.py)
 FONTE_DADOS = Fonte(nome="GPS dos ônibus (SMTR, Prefeitura do Rio)", detalhe="Replay de um sábado gravado, com horário simulado")
 FONTE_REGISTRO = Fonte(nome="Registro do No Ponto", detalhe="Eventos do detector, pareceres da IA e do revisor, decisões humanas")
 
@@ -251,11 +251,11 @@ def por_palavras(pergunta: str) -> str | None:
 
 def pelo_modelo(pergunta: str) -> str | None:
     """O Claude só escolhe a análise (enum). Não vê dado nenhum e não escreve número nem HTML."""
-    if not os.getenv("ANTHROPIC_API_KEY"): return None
+    from app import llm
+    if llm.motivo_indisponivel(): return None
     try:
-        import anthropic
-        r = anthropic.Anthropic(timeout=15.0, max_retries=1).messages.create(
-            model=MODELO, max_tokens=200,
+        r = llm.cliente(timeout=15.0).messages.create(
+            model=MODELO or llm.modelo("prefeitura"), max_tokens=200,
             system="Você escolhe qual análise de dados de ônibus do Rio responde à pergunta do gestor da Prefeitura. Se nenhuma servir, escolha 'nenhuma'.",
             tools=[{"name": "escolher_analise", "description": "Escolhe a análise que responde à pergunta.",
                     "input_schema": {"type": "object", "properties": {"analise": {"type": "string", "enum": [*ANALISES, "nenhuma"]}}, "required": ["analise"]}}],

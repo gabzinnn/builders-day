@@ -76,7 +76,7 @@ class AoVivo:
         novos = collections.defaultdict(list)
         vistos, duplicados, descartados = set(), 0, 0
         for r in brutos:
-            chave = (r.get("id_veiculo"), r.get("datahora") or r.get("timestamp_gps"))
+            chave = (r.get("id_veiculo"), r.get("datahora") or r.get("timestamp_gps") or r.get("datetime"))
             if chave in vistos: duplicados += 1
             vistos.add(chave)
             q = registro(r, M)
@@ -138,6 +138,7 @@ class AoVivo:
                 self.erro, self.ultimo = None, max(self.ultimo or 0, M)
             except Exception as e:   # feed fora ou lento: guarda o motivo e tenta de novo na próxima volta
                 self.erro = f"{type(e).__name__}: {e}"[:200]; print("ao vivo (GTFS-RT):", self.erro)
+                self.falhas = [t for t in self.falhas if time.time() - t < 86400] + [time.time()]
             for velho in [m for m in fotos if m < M - 120]: del fotos[velho]
             time.sleep(max(1, INTERVALO_RT - (time.time() - inicio)))
 

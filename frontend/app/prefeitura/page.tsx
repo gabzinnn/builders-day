@@ -3,13 +3,13 @@
 import { Landmark, LogIn } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CabecalhoDaTela, Destaque } from "@/components/CabecalhoDaTela";
+import { CabecalhoDaTela } from "@/components/CabecalhoDaTela";
 import { Mensagem } from "@/components/Mensagem";
 import { RelogioSimulado } from "@/components/RelogioSimulado";
 import { buscarEstado } from "@/lib/api";
 import { PREVIEW } from "@/lib/preview";
 import { useRelogioSimulado } from "@/lib/relogio";
-import { supabase } from "@/lib/supabase";
+import { ehOperador, SEM_ACESSO, supabase } from "@/lib/supabase";
 import { Chat } from "./Chat";
 import { Auditoria, Boletim, Incidentes, Ocorrencias, Recomendacoes, SaudeDados, VisaoGeral } from "./Paineis";
 
@@ -31,7 +31,10 @@ export default function Prefeitura() {
   const agora = useRelogioSimulado(horario);
 
   useEffect(() => {
-    supabase?.auth.getSession().then(({ data }) => setSessao(!!data.session));
+    supabase?.auth.getSession().then(({ data }) => {
+      if (data.session && !ehOperador(data.session.user)) return window.location.replace(SEM_ACESSO);   // passageiro: sem acesso
+      setSessao(!!data.session);
+    });
     buscarEstado().then((e) => setHorario(e.modos.replay?.horario)).catch(() => {});
   }, []);
 
@@ -39,7 +42,7 @@ export default function Prefeitura() {
     <div className="grid gap-6">
       <CabecalhoDaTela
         selo={<><Landmark size={16} strokeWidth={1.5} aria-hidden="true" /> Área da Prefeitura</>}
-        titulo={<>O que aconteceu <Destaque>na operação</Destaque></>}
+        titulo="O que aconteceu na operação"
         descricao="Ocorrências, decisões da IA e das pessoas, e um chat que responde com os dados.">
         <RelogioSimulado ms={agora} modo={horario ? "replay" : undefined} escuro />
         <span className="text-sm text-azul-claro">Os eventos vêm do replay de um sábado gravado.</span>

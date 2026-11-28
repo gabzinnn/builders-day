@@ -40,7 +40,12 @@ export type Chegada = { id_veiculo: string; servico: string; chegada_prevista: s
 export type ChegadasNoPonto = { feita_em: string; stop_id: string; fonte: string; chegadas: Chegada[] };
 
 export async function buscarEstado() {
-  return (await api.get<Estado>("/")).data;
+  const dados = (await api.get<Estado>("/")).data;
+  // Resposta fora do formato (página de erro, HTML, API fora): vira erro tratado na tela, em vez de quebrar a página.
+  if (!dados || typeof dados !== "object" || !dados.modos || typeof dados.modos !== "object") {
+    throw Object.assign(new Error("estado inválido"), { mensagem: "Não foi possível falar com o servidor agora. Tente de novo em instantes." });
+  }
+  return dados;
 }
 
 export type Sugestao = { servico: string; shape_id: string; stop_id: string } | null;

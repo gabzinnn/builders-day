@@ -12,7 +12,7 @@ import { Segmentado } from "@/components/Segmentado";
 import { baixarEntrega, buscarAlertas, buscarCaos, buscarConcordancia, buscarEstado, provocarCaos, registrarDecisao } from "@/lib/api";
 import { useRelogioSimulado } from "@/lib/relogio";
 import { PREVIEW } from "@/lib/preview";
-import { supabase } from "@/lib/supabase";
+import { ehOperador, SEM_ACESSO, supabase } from "@/lib/supabase";
 import type { Alerta, CasoCaos, Concordancia, Decisao, DecisaoRegistrada } from "@/lib/tipos";
 import { CartaoAlerta } from "./CartaoAlerta";
 import { PainelCaos } from "./PainelCaos";
@@ -34,7 +34,11 @@ export default function Operador() {
   // Só conforto: quem barra de verdade é o guard do backend.
   useEffect(() => {
     if (PREVIEW) return;
-    supabase?.auth.getSession().then(({ data }) => (data.session ? setPronto(true) : router.replace("/operador/login")));
+    supabase?.auth.getSession().then(({ data }) => {
+      if (!data.session) router.replace("/operador/login");
+      else if (!ehOperador(data.session.user)) router.replace(SEM_ACESSO);   // passageiro logado não vê a fila
+      else setPronto(true);
+    });
     if (!supabase) router.replace("/operador/login");
   }, [router]);
 

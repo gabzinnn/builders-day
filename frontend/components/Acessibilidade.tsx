@@ -1,6 +1,6 @@
 "use client";
 
-import { Accessibility, Contrast, Pause, Play, RotateCcw, Square, Volume2, X } from "lucide-react";
+import { Contrast, Hand, Pause, Play, RotateCcw, Square, Volume2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { aplicar, mudar, PADRAO, TAMANHOS, usePreferencias, VELOCIDADES } from "@/lib/acessibilidade";
 import { continuar, elementoFalavel, falaDe, falar, lerPagina, parar, pausar, temVoz } from "@/lib/fala";
@@ -126,7 +126,10 @@ export function Acessibilidade() {
       )}
       <button type="button" onClick={() => setAberto(!aberto)} aria-expanded={aberto} aria-label="Acessibilidade"
         className={`grid size-14 place-items-center rounded-full border-2 border-white bg-azul-rio text-white shadow-lg hover:bg-azul-noite ${lendo ? "ring-4 ring-amarelo-sol" : ""}`}>
-        <Accessibility size={28} strokeWidth={1.5} aria-hidden="true" />
+        <span aria-hidden="true" className="flex items-end -space-x-1.5">
+          <Hand size={22} strokeWidth={1.75} className="-scale-x-100 -rotate-12" />
+          <Hand size={22} strokeWidth={1.75} className="rotate-12" />
+        </span>
       </button>
     </div>
   );
