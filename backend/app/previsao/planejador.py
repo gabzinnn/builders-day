@@ -23,7 +23,7 @@ from app.previsao.rotas import CAMINHADA_MS, MARGEM_EMBARQUE_S, RAIO_DESTINO, RA
 
 MAX_TROCAS = 1            # a tela e o Bora desenham até duas pernas; o algoritmo aceita mais
 RAIO_TROCA = 300          # m a pé entre o ponto onde desce e o ponto onde embarca
-MARGEM_TROCA_S = 20
+FOLGA_TROCA_S = 60       # na troca, o 2º ônibus tem de chegar 1 min depois da pessoa (as duas previsões erram ±2 min)
 PENALIDADE_TROCA_S = 300  # uma troca "custa" 5 min no ranking (incerteza e esforço)
 INTERVALO_MIN, INTERVALO_MAX = 240, 2400   # s: intervalo estimado fica entre 4 e 40 min
 TENTATIVAS = 8
@@ -143,8 +143,12 @@ def planejar_rotas(p, origem, destino, T, limite=8, max_trocas=MAX_TROCAS, raio_
         ids, acum, serv = tracados[s]
         out = []
         for t, v in sorted((t, v) for v in por_shape.get(s, ()) if (t := preve(v, ids[i], s)) is not None and t >= chega):
-            t_fim = preve(v, ids[j], s)
-            if t_fim is None or t_fim <= t: continue
+            if preve(v, ids[j], s) is None: continue
+            # tempo no ônibus = viagem típica com o trânsito de agora entre os dois pontos. A previsão de chegada ao
+            # desembarque, sozinha, tem a correção por estado de outra faixa de minutos e podia encolher a viagem (2 min para 2,4 km).
+            pos = p.posicao(v, T); dist = p.pontos[s]
+            ida = p.bruta(s, pos[1], dist[j][1], T)[0] - p.bruta(s, pos[1], dist[i][1], T)[0]
+            t_fim = max(preve(v, ids[j], s), t + float(ida))   # nunca antes da viagem típica a partir do embarque
             gps = p.posicao_gps(v, T)
             out.append({"id_veiculo": v, **({"lat": gps[0], "lng": gps[1]} if gps else {}), "chega_embarque": iso(t),
                         "minutos_ate_embarque": round((t - T) / 60, 1), "chega_destino": iso(t_fim), "minutos_no_onibus": round((t_fim - t) / 60, 1),
@@ -165,12 +169,12 @@ def planejar_rotas(p, origem, destino, T, limite=8, max_trocas=MAX_TROCAS, raio_
             if n == 0:
                 m = perto_o[ids[i]]; chega = T + m / CAMINHADA_MS - MARGEM_EMBARQUE_S
             else:
-                m = metros; chega = chega + m / CAMINHADA_MS - MARGEM_TROCA_S; metros_troca += m
+                m = metros; chega = chega + m / CAMINHADA_MS + FOLGA_TROCA_S; metros_troca += m
             caminhada += m
             onibus = onibus_da_perna(s, i, j, chega, 3 if n == 0 else 1)
             if not onibus: return None
             t_emb, t_fim = onibus[0]["_t"]
-            if n > 0: espera_troca += max(0.0, t_emb - (chega + MARGEM_TROCA_S))
+            if n > 0: espera_troca += max(0.0, t_emb - (chega - FOLGA_TROCA_S))   # espera conta da chegada real ao ponto
             dist = [d for _, d in p.pontos[s]]
             pernas.append({"servico": serv, "destino": ix["shape"][s][1], "shape_id": s,
                            "embarque": parada(ids[i], m), "desembarque": parada(ids[j], perto_d[ids[j]] if n == len(caminho) - 1 else 0),
