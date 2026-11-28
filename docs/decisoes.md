@@ -2,6 +2,13 @@
 
 Toda decisão grande fica aqui, da mais nova para a mais antiga. Formato: data, decisão, motivo, quem aprovou.
 
+## D-008 · Deploy manual do frontend com `vercel --prod` · 28/11/2026
+
+**Problema:** às 14h45 a Vercel passou a recusar o deploy automático de cada commit na `main` ("Deployment rate limited — retry in 24 hours"). O plano gratuito aceita 100 deploys por dia, e os previews de cada PR gastaram a cota. O site ficou parado no #54 enquanto a `main` seguia (#57 a #60).
+**Decisão:** enquanto durar o bloqueio, quem faz o merge de algo que mude `frontend/` publica na mão com `vercel --prod --yes` na raiz do repositório, de uma cópia limpa da `main`, e confere o site. Passo a passo em [gitflow.md](gitflow.md#deploy-manual-do-frontend-na-vercel). Testado às 15h01: o deploy pelo CLI passou e o site foi para o #60.
+**Alternativas:** mudar para o Render (refazer o deploy do zero perto do prazo, descartado) ou o plano Pro da Vercel (custa, fica como plano B).
+**Aprovado por:** Gabriel, 28/11/2026.
+
 ## D-007 · Planejador de rotas por rodadas, com espera pela frequência · 28/11/2026
 
 **Problema:** `GET /previsao/rotas` só montava uma rota se já houvesse, agora, um ônibus visível chegando a cada ponto de embarque. Em viagem longa (Barra → Zona Sul, ~1 h) o ônibus da segunda perna muitas vezes ainda nem saiu, e a rota sumia. Barra Shopping → Flamengo voltava vazio.
