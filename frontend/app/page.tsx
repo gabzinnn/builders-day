@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft, Info, MessageCircle } from "lucide-react";
+import { ArrowLeft, Info } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Botao } from "@/components/Botao";
 import { CabecalhoDaTela } from "@/components/CabecalhoDaTela";
@@ -11,6 +11,7 @@ import { buscarEstado, type Estado, type Modo } from "@/lib/api";
 import type { Lugar } from "@/lib/geocodificar";
 import { useRelogioSimulado } from "@/lib/relogio";
 import { Bora } from "./Bora";
+import { BotaoBora } from "./BotaoBora";
 import { Destino } from "./Destino";
 import { Origem } from "./Origem";
 import { PorLinha } from "./PorLinha";
@@ -99,10 +100,6 @@ export default function Passageiro() {
             <Origem local={origem} onLocal={setOrigem} onPorLinha={() => setTela("linha")} ultima={!origem} />
             {origem && <Destino local={destino} onLocal={setDestino} />}
             {origem && destino && modo && <Rotas origem={origem} destino={destino} modo={modo} agora={agora} onPorLinha={() => setTela("linha")} />}
-            <button type="button" onClick={() => setTela("bora")} className="group mt-2 inline-flex min-h-11 items-center gap-2 justify-self-start text-sm text-cinza-texto hover:text-azul-noite">
-              <MessageCircle size={18} strokeWidth={1.5} aria-hidden="true" className="text-azul-rio" />
-              Prefere conversar? <span className="font-semibold text-azul-rio underline-offset-4 group-hover:underline">Fale com o Bora</span>
-            </button>
           </>
         )}
       </div>
@@ -112,6 +109,8 @@ export default function Passageiro() {
           ? "Isto é um replay de um sábado de manhã (10h às 11h10), com a previsão calculada ao vivo pelo servidor. O relógio acima é o horário simulado."
           : "Ao vivo: posições de GPS atuais da SMTR, buscadas a cada minuto, e previsão calculada agora pelo servidor. Fonte: SMTR, Prefeitura do Rio de Janeiro."}
       </span></p>
+
+      {tela !== "bora" && <BotaoBora onAbrir={() => { setTela("bora"); window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }} />}
     </div>
   );
 }
