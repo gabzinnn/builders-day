@@ -90,3 +90,18 @@ html.contraste-alto #app-raiz img, html.contraste-alto #app-raiz .leaflet-contai
 @media (prefers-reduced-motion: reduce) {
   .vira { animation: none; }
 }
+
+/* Onibuszinho do Bora (BotaoBora): parado até a pessoa chegar com o cursor ou o foco; aí ele "anda" e o balão abre. */
+@keyframes bora-balanca { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-2px) rotate(-1.5deg); } 75% { transform: translateY(1px) rotate(1deg); } }
+@keyframes bora-gira { to { transform: rotate(360deg); } }
+@keyframes bora-sopra { 0% { opacity: 0; transform: translate(4px, -50%); } 40% { opacity: 1; } 100% { opacity: 0; transform: translate(-6px, -50%); } }
+.bora-fab .bora-vento { opacity: 0; }
+.bora-fab .bora-balao { opacity: 0; transform: translateX(-8px) scale(.96); transition: opacity 200ms ease, transform 200ms ease; }
+.bora-fab:hover .bora-onibus, .bora-fab:focus-visible .bora-onibus { animation: bora-balanca 420ms ease-in-out infinite; }
+.bora-fab:hover .bora-roda, .bora-fab:focus-visible .bora-roda { animation: bora-gira 500ms linear infinite; }
+.bora-fab:hover .bora-vento, .bora-fab:focus-visible .bora-vento { animation: bora-sopra 600ms ease-out infinite; }
+.bora-fab:hover .bora-balao, .bora-fab:focus-visible .bora-balao { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .bora-fab .bora-onibus, .bora-fab .bora-roda, .bora-fab .bora-vento { animation: none !important; }
+  .bora-fab .bora-balao { transition: none; }
+}
