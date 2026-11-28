@@ -18,6 +18,7 @@ MAX_AFASTAMENTO = 60
 MAX_DT = 90
 MAX_DD = 1500
 RECUO_NOVA_VOLTA = 400
+LONGE_DO_TRACADO = 150     # m: a partir daqui o registro conta como "fora do traçado" para o detector de desvio
 
 
 class Passagens:
@@ -28,6 +29,8 @@ class Passagens:
         self._proximo = collections.defaultdict(int)   # índice do próximo registro de cada veículo
         self._estado = {}                               # id_veiculo -> [shape, dist, t, pontos já passados na volta]
         self.no_ponto = collections.defaultdict(list)   # (shape, stop_id) -> [(t, id_veiculo)] ordenado
+        # id_veiculo -> registros seguidos longe do traçado: [(t, afastamento, x, y)], e a última distância boa
+        self.fora = {}
         self.T = None
 
     def avancar(self, T: float) -> list[tuple]:
@@ -52,9 +55,14 @@ class Passagens:
         est = self._estado.get(v)
         if est is None or est[0] != s:
             est = self._estado[v] = [s, None, None, set()]
+            self.fora.pop(v, None)
         _, prev_d, prev_t, passados = est
         x, y = xy(lat, lon)
         d, afast = projeta(float(x), float(y), self.shapes[s], prev_d)
+        if afast > LONGE_DO_TRACADO:
+            self.fora.setdefault(v, {"ultima_dist": prev_d, "regs": []})["regs"].append((t, float(afast), float(x), float(y)))
+        elif afast <= MAX_AFASTAMENTO:
+            self.fora.pop(v, None)   # voltou ao traçado
         if afast > MAX_AFASTAMENTO:
             est[2] = None            # quebra a sequência, mantém a última distância boa
             return []
