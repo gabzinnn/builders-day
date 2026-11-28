@@ -12,6 +12,7 @@ from app.eventos.regras import BURACO_FATOR, BURACO_MIN_S, iso
 from app.motivo import aviso, categoria, impacto_min
 
 MAX_ATIVOS = 3
+MAX_OCORRENCIAS = 10
 HORIZONTE_S = 900      # remove os ônibus previstos no ponto nos próximos 15 min
 
 
@@ -20,6 +21,7 @@ class Caos:
         self.op = operacao
         self.ativos: list[dict] = []
         self._guardados: dict[str, list] = {}   # id_veiculo -> GPS original, para desfazer
+        self.ocorrencias: list[dict] = []        # atrasos lançados sem tirar ônibus (app/ocorrencia.py)
 
     def remover_onibus(self, servico: str, quem: str, motivo: str = "") -> dict:
         op = self.op
@@ -44,6 +46,22 @@ class Caos:
                      "aviso": aviso(servico, motivo, caso["ponto"], len(alvo), minutos)}
         self.ativos.append(caso)
         return {k: v for k, v in caso.items() if k != "inicio_epoch"}
+
+    def lancar_ocorrencia(self, servico: str, quem: str, motivo: str, usar_ia: bool = True) -> dict:
+        """Atraso por um motivo, sem tirar ônibus: a IA interpreta, compara com o trânsito medido e recomenda."""
+        from app.ocorrencia import interpretar, medir_linha, texto_ao_passageiro
+        op = self.op
+        if servico not in op.prev.catalogo["linhas"]: raise LookupError("Linha não encontrada no replay.")
+        if len(self.ocorrencias) >= MAX_OCORRENCIAS: raise ValueError(f"Já há {MAX_OCORRENCIAS} ocorrências ativas. Espere o replay recomeçar.")
+        with op.trava: T = op.replay.agora(); medicao = medir_linha(op.prev, servico, T)
+        x = interpretar(motivo, servico, medicao, usar_ia)
+        caso = {"tipo": "ocorrencia", "servico": servico, "motivo": motivo.strip(), "categoria": x["categoria"], "impacto_min": x["minutos"],
+                "recomendacao": x["recomendacao"], "justificativa": x["justificativa"], "interpretado_por": x["interpretado_por"],
+                "medicao": medicao, "inicio": iso(T), "volta": op.volta, "pedido_por": quem, "stop_id": "", "ponto": "", "shape_id": "",
+                "veiculos_removidos": [], "buraco_previsto_vezes_o_normal": 0, "intervalo_normal_min": 0, "buraco_aparece_em_min": 0,
+                "aviso": texto_ao_passageiro(servico, motivo, x)}
+        self.ocorrencias.append(caso)
+        return caso
 
     def _melhor_ponto(self, shapes, T):
         """Buraco previsto num ponto = da última passagem até o primeiro ônibus que NÃO dá para tirar (ainda
@@ -79,3 +97,4 @@ class Caos:
         for v, regs in self._guardados.items(): self.op.prev.gps[v] = regs
         self._guardados.clear()
         self.ativos.clear()
+        self.ocorrencias.clear()

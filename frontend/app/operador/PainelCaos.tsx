@@ -1,22 +1,28 @@
 "use client";
 
-import { Bus, FlaskConical } from "lucide-react";
+import { Bus, Clock, FlaskConical } from "lucide-react";
 import { Girando } from "@/components/Girando";
 import { useState } from "react";
 import { Botao } from "@/components/Botao";
 import { Mensagem } from "@/components/Mensagem";
+import { Segmentado } from "@/components/Segmentado";
 import { SeloLinha } from "@/components/SeloLinha";
 import { horaRio } from "@/lib/hora";
 import type { CasoCaos } from "@/lib/tipos";
 
 const PADRAO_LINHA = /^[A-Za-z0-9_-]+$/; // o backend recusa qualquer outra coisa
 
+type Acao = "atraso" | "remover";
+const ACOES = [{ id: "atraso", nome: "Lançar atraso" }, { id: "remover", nome: "Remover ônibus" }] as const;
+const RECOMENDA: Record<string, string> = { seguir: "pode seguir com a linha", considerar_outra: "vale considerar outra rota", evitar_rota: "evitar esta rota" };
+
 const minutosFalados = (m: number) => { const n = Math.max(1, Math.round(m)); return `${n} ${n === 1 ? "minuto" : "minutos"}`; };
 
 // Modo caos: o operador provoca um buraco no replay e vê o detector, a triagem e o revisor reagirem ao vivo.
-export function PainelCaos({ ativos, semReplay, onProvocar }: { ativos: CasoCaos[]; semReplay: boolean; onProvocar: (servico: string, motivo: string) => Promise<CasoCaos> }) {
+export function PainelCaos({ ativos, semReplay, onProvocar }: { ativos: CasoCaos[]; semReplay: boolean; onProvocar: (servico: string, motivo: string, acao: Acao) => Promise<CasoCaos> }) {
   const [servico, setServico] = useState("483");   // é a linha que dá buraco mais rápido (~5 min)
   const [motivo, setMotivo] = useState("");
+  const [acao, setAcao] = useState<Acao>("atraso");
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [resultado, setResultado] = useState<CasoCaos | null>(null);
@@ -27,7 +33,7 @@ export function PainelCaos({ ativos, semReplay, onProvocar }: { ativos: CasoCaos
     if (!valida || enviando) return;
     setEnviando(true); setErro(null); setResultado(null);
     try {
-      setResultado(await onProvocar(servico.trim(), motivo.trim()));
+      setResultado(await onProvocar(servico.trim(), motivo.trim(), acao));
     } catch (falha) {
       setErro((falha as { mensagem?: string }).mensagem ?? "Não foi possível provocar o caos agora. Tente de novo.");
     } finally {
@@ -41,8 +47,8 @@ export function PainelCaos({ ativos, semReplay, onProvocar }: { ativos: CasoCaos
         <FlaskConical size={20} strokeWidth={1.5} aria-hidden="true" /> Modo caos
       </h2>
       <p className="mt-1 max-w-prose text-sm text-cinza-texto">
-        Tire de circulação os ônibus que estão a caminho de um ponto da linha e diga o motivo. O motivo é interpretado e vai ao
-        passageiro, com quanto a linha deve atrasar.
+        Lance um atraso com o motivo (trânsito, ônibus enguiçado, acidente…): a IA interpreta, compara com o trânsito medido na
+        linha e diz quanto deve atrasar e se vale evitar a rota. Ou tire de circulação os ônibus a caminho de um ponto. Tudo vai ao passageiro.
         Só afeta a simulação e é desfeito quando o replay recomeça. Eventos provocados ficam fora das entregas.
       </p>
 
@@ -51,7 +57,8 @@ export function PainelCaos({ ativos, semReplay, onProvocar }: { ativos: CasoCaos
           O replay não está rodando neste servidor, então não dá para provocar o caos agora. O modo caos só funciona no replay.
         </Mensagem>
       ) : (
-        <form onSubmit={provocar} className="mt-4 grid gap-3 sm:grid-cols-[10rem_1fr_auto] sm:items-end">
+        <form onSubmit={provocar} className="mt-4 grid gap-3 sm:grid-cols-[7rem_minmax(0,2fr)_auto] sm:items-end">
+          <div className="sm:col-span-3"><Segmentado rotulo="O que lançar" opcoes={ACOES} valor={acao} onMudar={(a) => { setAcao(a); setResultado(null); }} /></div>
           <label className="min-w-0 text-sm font-medium">
             Linha
             <input value={servico} onChange={(e) => setServico(e.target.value)} maxLength={40} required pattern="[A-Za-z0-9_\-]+" inputMode="text" autoComplete="off"
@@ -60,18 +67,26 @@ export function PainelCaos({ ativos, semReplay, onProvocar }: { ativos: CasoCaos
           <label className="min-w-0 text-sm font-medium">
             Motivo
             <input value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={200} required minLength={3} autoComplete="off"
-              placeholder="Ex.: pneu furado na Av. Brasil"
+              placeholder={acao === "atraso" ? "Ex.: trânsito parado na Av. Brasil" : "Ex.: pneu furado na Av. Brasil"}
               className="mt-1 block min-h-12 w-full rounded-p border border-linha bg-white px-3 py-2 text-azul-noite placeholder:text-cinza-texto" />
           </label>
           <Botao type="submit" variante="principal" tamanho="m" disabled={enviando || !valida} className="justify-self-start">
-            {enviando ? <Girando /> : <Bus size={18} strokeWidth={1.5} aria-hidden="true" />} Remover ônibus
+            {enviando ? <Girando /> : acao === "atraso" ? <Clock size={18} strokeWidth={1.5} aria-hidden="true" /> : <Bus size={18} strokeWidth={1.5} aria-hidden="true" />}
+            {acao === "atraso" ? (enviando ? "Interpretando" : "Lançar atraso") : "Remover ônibus"}
           </Botao>
         </form>
       )}
 
       <div aria-live="polite">
         {erro && <Mensagem tom="erro" compacta className="mt-3">{erro}</Mensagem>}
-        {resultado && (
+        {resultado?.tipo === "ocorrencia" && (
+          <Mensagem tom="sucesso" compacta className="mt-3">
+            <b>{resultado.categoria}</b>: deve atrasar cerca de {resultado.impacto_min} min; {RECOMENDA[resultado.recomendacao ?? "seguir"]}.
+            <span className="mt-1 block text-cinza-texto">{resultado.justificativa} ({resultado.interpretado_por === "regras-motivo-v1" ? "por regra, IA indisponível" : `interpretado por ${resultado.interpretado_por}`})</span>
+            {resultado.aviso && <span className="mt-2 block">O passageiro vê: “{resultado.aviso}”</span>}
+          </Mensagem>
+        )}
+        {resultado && resultado.tipo !== "ocorrencia" && (
           <Mensagem tom="sucesso" compacta className="mt-3">
             Removemos {resultado.veiculos_removidos.length} {resultado.veiculos_removidos.length === 1 ? "ônibus" : "ônibus"} da linha {resultado.servico} a caminho do ponto <b>{resultado.ponto}</b>.
             O buraco deve aparecer na fila em cerca de {minutosFalados(resultado.buraco_aparece_em_min)} de horário simulado.
@@ -80,7 +95,7 @@ export function PainelCaos({ ativos, semReplay, onProvocar }: { ativos: CasoCaos
         )}
       </div>
 
-      <h3 className="mt-5 text-sm font-semibold">Casos ativos {ativos.length > 0 && <span className="font-mono">({ativos.length} de 3)</span>}</h3>
+      <h3 className="mt-5 text-sm font-semibold">Casos ativos {ativos.length > 0 && <span className="font-mono">({ativos.length})</span>}</h3>
       {ativos.length === 0 ? (
         <p className="mt-1 text-sm text-cinza-texto">Nenhum caso ativo.</p>
       ) : (
@@ -88,8 +103,12 @@ export function PainelCaos({ ativos, semReplay, onProvocar }: { ativos: CasoCaos
           {ativos.map((c, i) => (
             <li key={`${c.servico}-${c.inicio}-${i}`} className="rounded-p border border-linha bg-nevoa p-3 text-sm">
               <SeloLinha linha={c.servico} />{" "}
+              {c.tipo === "ocorrencia" ? (
+                <>atraso lançado · desde {horaRio(c.inicio)} (horário simulado) · pedido por {c.pedido_por} · motivo: <b>{c.motivo}</b> ({c.categoria}, cerca de {c.impacto_min} min, {RECOMENDA[c.recomendacao ?? "seguir"]})</>
+              ) : <>
               ponto <b>{c.ponto}</b> · desde {horaRio(c.inicio)} (horário simulado) · pedido por {c.pedido_por} · {c.veiculos_removidos.length} {c.veiculos_removidos.length === 1 ? "ônibus removido" : "ônibus removidos"}
               {c.motivo && <> · motivo: <b>{c.motivo}</b> ({c.categoria}, cerca de {c.impacto_min} min de atraso)</>}
+              </>}
             </li>
           ))}
         </ul>

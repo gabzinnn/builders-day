@@ -120,7 +120,9 @@ STATUS_JANELA_S = 1800   # eventos dos últimos 30 min valem para o status
 def status_do_onibus(eventos, decisoes, v, servico, T, caos=()):
     """Interpreta o estado de um ônibus com o que o detector e o operador já registraram até T (nada do futuro):
     relato aprovado da linha > atraso do veículo (via lenta = trânsito; só ele lento = possível problema) > no horário."""
-    for c in caos:   # motivo lançado pelo operador do ônibus: vem primeiro, é relato humano
+    for c in sorted(caos, key=lambda c: c.get("recomendacao") != "evitar_rota"):   # relato do operador vem primeiro; "evitar" antes de tudo
+        if c.get("servico") == servico and c.get("aviso") and c.get("recomendacao") == "evitar_rota":
+            return {"codigo": "evitar", "texto": f"Evite esta rota se puder: {c['categoria']} (“{c['motivo']}”). Deve atrasar cerca de {c['impacto_min']} min."}
         if c.get("servico") == servico and c.get("aviso"):
             return {"codigo": "relato", "texto": f"Relato da operação: {c['categoria']} (“{c['motivo']}”). Deve atrasar cerca de {c['impacto_min']} min."}
     recentes = [e for e in eventos.values() if e.get("detectado_em") and T - STATUS_JANELA_S <= ts(e["detectado_em"]) <= T]
@@ -143,7 +145,7 @@ def _com_status(request, lista, T):
     reg = getattr(request.app.state, "registro", None)
     if reg is None: return
     op = getattr(request.app.state, "operacao", None)
-    caos = [c for c in op.caos.ativos if c.get("volta") == op.volta] if op is not None else []
+    caos = [c for c in [*op.caos.ocorrencias, *op.caos.ativos] if c.get("volta") == op.volta] if op is not None else []
     for r in lista:
         for perna in r.get("pernas", []):
             for o in perna.get("onibus", []):

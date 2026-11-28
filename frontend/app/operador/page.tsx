@@ -90,9 +90,9 @@ export default function Operador() {
     buscarCaos().then(setAtivosCaos).catch(() => { /* o painel continua; o erro aparece quando a pessoa tentar provocar */ });
   }, [pronto]);
 
-  async function provocar(servico: string, motivo: string): Promise<CasoCaos> {
+  async function provocar(servico: string, motivo: string, acao: "remover" | "atraso"): Promise<CasoCaos> {
     try {
-      const caso = await provocarCaos(servico, motivo);
+      const caso = await provocarCaos(servico, motivo, acao);
       setAtivosCaos((a) => [caso, ...a.filter((x) => !(x.servico === caso.servico && x.inicio === caso.inicio))]);
       setCarregando(true);
       carregar();   // a fila é atualizada de 30 em 30 s; já puxa uma vez agora

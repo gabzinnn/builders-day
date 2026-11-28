@@ -53,6 +53,12 @@ export const casoCaosExemplo = (servico: string, motivo = ""): CasoCaos => ({
   motivo, categoria: "ocorrência na operação", impacto_min: 8, aviso: `Linha ${servico}: 3 ônibus saíram de circulação por ocorrência na operação (motivo informado pela operação: “${motivo}”). Isso deve aumentar a espera perto de Igrejinha em cerca de 8 min.`,
 });
 
+// Atraso lançado sem tirar ônibus (exemplo, sem IA).
+export const ocorrenciaExemplo = (servico: string, motivo: string): CasoCaos => ({
+  ...casoCaosExemplo(servico, motivo), tipo: "ocorrencia", veiculos_removidos: [], stop_id: "", ponto: "", categoria: "problema mecânico no ônibus",
+  impacto_min: 15, recomendacao: "evitar_rota", interpretado_por: "regras-motivo-v1", justificativa: "Estimativa por regra da categoria (exemplo).",
+  aviso: `Linha ${servico}: problema mecânico no ônibus (motivo informado pela operação: “${motivo}”). Deve atrasar cerca de 15 min; evite esta rota se puder.`,
+});
 
 // Rotina de exemplo, guardada só na memória da aba (some ao recarregar).
 export const contaExemplo: Conta = { consentido_em: "", preferencias: {}, rotinas: [], atualizado_em: "" };

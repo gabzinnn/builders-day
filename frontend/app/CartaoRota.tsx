@@ -1,4 +1,4 @@
-import { CircleCheck, Clock, MapPin, Megaphone, TrafficCone, Wrench } from "lucide-react";
+import { CircleCheck, Clock, MapPin, Megaphone, TrafficCone, TriangleAlert, Wrench } from "lucide-react";
 import { Botao } from "@/components/Botao";
 import { BotaoOuvir } from "@/components/BotaoOuvir";
 import { Letreiro } from "@/components/Letreiro";
@@ -91,6 +91,7 @@ const ESTILO: Record<StatusOnibus["codigo"], [typeof Clock, string]> = {
   problema_veiculo: [Wrench, "bg-critico-fundo text-critico"],
   saiu_tarde: [Clock, "bg-atencao-fundo text-atencao"],
   relato: [Megaphone, "bg-critico-fundo text-critico"],
+  evitar: [TriangleAlert, "bg-critico-fundo text-critico font-semibold"],
 };
 function Status({ s }: { s?: StatusOnibus }) {
   if (!s) return null;

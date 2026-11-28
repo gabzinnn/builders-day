@@ -6,7 +6,7 @@ e a categoria só organiza. Se nada bater, fica "ocorrência na operação"."""
 import unicodedata
 
 CATEGORIAS = [
-    ("problema mecânico no ônibus", ("pneu", "quebr", "mecanic", "motor", "freio", "pane", "defeito", "superaquec", "bateria", "embreag", "porta")),
+    ("problema mecânico no ônibus", ("pneu", "quebr", "engui", "mecanic", "motor", "freio", "pane", "defeito", "superaquec", "bateria", "embreag", "porta")),
     ("acidente", ("acidente", "batida", "bateu", "colis", "atropel", "abalroa")),
     ("trânsito intenso", ("transito", "engarraf", "congestion", "lento", "retenc")),
     ("manifestação ou bloqueio da via", ("manifesta", "protesto", "bloque", "interdi", "obra", "evento")),
