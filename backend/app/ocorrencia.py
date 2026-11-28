@@ -78,6 +78,40 @@ def interpretar(motivo: str, servico: str, medicao: dict, usar_ia: bool = True) 
     return x
 
 
+VALIDADE_AOVIVO_S = 3600   # no ao vivo, a ocorrência vale 1 h (relógio real); no replay, até a volta recomeçar
+MAX_AOVIVO = 20
+
+
+def novo_caso(prev, T, servico: str, quem: str, motivo: str, usar_ia: bool = True) -> dict:
+    """Mede a linha em T, interpreta o motivo e monta o caso que vai ao passageiro (aviso, status e minutos da rota)."""
+    from app.eventos.regras import iso
+    medicao = medir_linha(prev, servico, T)
+    x = interpretar(motivo, servico, medicao, usar_ia)
+    return {"tipo": "ocorrencia", "servico": servico, "motivo": motivo.strip(), "categoria": x["categoria"], "impacto_min": x["minutos"],
+            "recomendacao": x["recomendacao"], "justificativa": x["justificativa"], "interpretado_por": x["interpretado_por"],
+            "medicao": medicao, "inicio": iso(T), "pedido_por": quem, "stop_id": "", "ponto": "", "shape_id": "",
+            "veiculos_removidos": [], "buraco_previsto_vezes_o_normal": 0, "intervalo_normal_min": 0, "buraco_aparece_em_min": 0,
+            "aviso": texto_ao_passageiro(servico, motivo, x)}
+
+
+def ativas(state, modo: str) -> list[dict]:
+    """Ocorrências e casos de caos que valem agora no modo: replay = volta atual; ao vivo = lançadas há menos de 1 h."""
+    import time
+    if modo == "aovivo":
+        lista = getattr(state, "ocorrencias_aovivo", [])
+        agora = time.time()
+        lista[:] = [c for c in lista if c["expira_em"] > agora]
+        return list(lista)
+    op = getattr(state, "operacao", None)
+    if op is None: return []
+    return [c for c in [*op.caos.ocorrencias, *op.caos.ativos] if c.get("volta") == op.volta]
+
+
+def atraso_da_linha(casos, servico: str) -> int:
+    """Minutos a mais que o operador informou para a linha (só ocorrência; ônibus removido já some da previsão)."""
+    return max((c["impacto_min"] for c in casos if c.get("tipo") == "ocorrencia" and c.get("servico") == servico), default=0)
+
+
 def texto_ao_passageiro(servico: str, motivo: str, x: dict) -> str:
     return (f"Linha {servico}: {x['categoria']} (motivo informado pela operação: “{motivo.strip()}”). "
             f"Deve atrasar cerca de {x['minutos']} min; {RECOMENDACOES[x['recomendacao']]}.")

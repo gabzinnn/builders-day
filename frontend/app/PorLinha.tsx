@@ -128,11 +128,11 @@ export function PorLinha({ modo, agora, origem: deOnde, destino: paraOnde }: { m
     return () => clearInterval(id);
   }, [consulta, modo, tick]);
 
-  // Avisos aprovados pela operação. O detector e a triagem só rodam no replay, então no ao vivo não há aviso (e não fingimos que há).
+  // Avisos da operação. No ao vivo só há os atrasos lançados pelo operador (o detector e a triagem rodam no replay).
   useEffect(() => {
-    if (!consulta || modo !== "replay") return;
+    if (!consulta || !modo) return;
     const chave = `${consulta.servico}|${consulta.ponto.stop_id}`;
-    const atualiza = () => buscarAvisos(consulta.servico, consulta.ponto.stop_id).then((lista) => setAvisos({ chave, lista })).catch(() => setAvisos({ chave, lista: [] }));
+    const atualiza = () => buscarAvisos(consulta.servico, consulta.ponto.stop_id, modo).then((lista) => setAvisos({ chave, lista })).catch(() => setAvisos({ chave, lista: [] }));
     atualiza();
     const id = setInterval(atualiza, ATUALIZA_MS);
     return () => clearInterval(id);
@@ -150,7 +150,7 @@ export function PorLinha({ modo, agora, origem: deOnde, destino: paraOnde }: { m
   const ponto = sentido?.pontos.find((p) => p.stop_id === stopId);
   const temCoordenadas = !!sentido?.pontos.some((p) => p.lat !== undefined);
   const servicoR = consulta?.servico ?? "";
-  const avisosDaConsulta = consulta && modo === "replay" && avisos?.chave === `${consulta.servico}|${consulta.ponto.stop_id}` ? avisos.lista : [];
+  const avisosDaConsulta = consulta && avisos?.chave === `${consulta.servico}|${consulta.ponto.stop_id}` ? avisos.lista : [];
   const sentidoR = consulta?.sentido;
   const pontoR = consulta?.ponto;
   const mudou = !!consulta && (consulta.servico !== servico || consulta.ponto.stop_id !== stopId);

@@ -49,6 +49,11 @@ def proximos(request: Request, stop_id: str = Query(**ID), feita_em: str | None 
     p, relogio, nome = fonte(request, modo)
     T = instante(relogio, feita_em)
     chegadas = p.proximos(stop_id, T)[:limite]
+    try:   # atraso lançado pelo operador soma na chegada da linha (D-015)
+        from app.ocorrencia import ativas, atraso_da_linha
+        casos = ativas(request.app.state, nome)
+        chegadas = sorted((t + atraso_da_linha(casos, serv) * 60, v, serv) for t, v, serv in chegadas)
+    except Exception: pass
     def com_posicao(v):
         pos = p.posicao_gps(v, T)
         return {"lat": pos[0], "lng": pos[1]} if pos else {}   # para o mapa; campos opcionais
@@ -107,7 +112,7 @@ def rotas(request: Request, origem_lat: float = Query(**LAT), origem_lng: float 
     lista, ampliado = planejar_rotas(p, origem, destino, T, limite, max_trocas=trocas), False
     if not lista:   # destino grande ou mal servido: aceita andar mais antes de dizer que não há rota
         lista, ampliado = planejar_rotas(p, origem, destino, T, limite, max_trocas=trocas, raio_origem=RAIO_AMPLIADO[0], raio_destino=RAIO_AMPLIADO[1]), True
-    try: _com_status(request, lista, T)
+    try: lista = _com_status(request, lista, T, nome)
     except Exception: pass   # o status é interpretação extra: se falhar, a rota sai sem ele
     try: com_caminhos_a_pe(lista, origem, destino)   # desenho a pé pelas ruas (D-016); falha vira reta aproximada
     except Exception: pass
@@ -117,7 +122,10 @@ def rotas(request: Request, origem_lat: float = Query(**LAT), origem_lng: float 
 STATUS_JANELA_S = 1800   # eventos dos últimos 30 min valem para o status
 
 
-def status_do_onibus(eventos, decisoes, v, servico, T, caos=()):
+SAIU_TARDE_FATOR, SAIU_TARDE_FOLGA_MIN = 1.5, 5
+
+
+def status_do_onibus(eventos, decisoes, v, servico, T, caos=(), espera_min=None, intervalo_min=None):
     """Interpreta o estado de um ônibus com o que o detector e o operador já registraram até T (nada do futuro):
     relato aprovado da linha > atraso do veículo (via lenta = trânsito; só ele lento = possível problema) > no horário."""
     for c in sorted(caos, key=lambda c: c.get("recomendacao") != "evitar_rota"):   # relato do operador vem primeiro; "evitar" antes de tudo
@@ -138,18 +146,39 @@ def status_do_onibus(eventos, decisoes, v, servico, T, caos=()):
             return {"codigo": "problema_veiculo", "texto": "Atrasado: só este ônibus está lento com o trânsito fluindo (possível problema no ônibus, sem relato da operação)"}
         if e.get("tipo") in ("nao_saiu", "viagem_nao_realizada", "partida_atrasada"):
             return {"codigo": "saiu_tarde", "texto": "Saiu mais tarde que o previsto"}
+    # Saiu mais tarde: a espera pelo próximo já passa bem do intervalo normal da linha, então o anterior passou há ainda mais tempo.
+    if espera_min is not None and intervalo_min and espera_min > max(SAIU_TARDE_FATOR * intervalo_min, intervalo_min + SAIU_TARDE_FOLGA_MIN):
+        return {"codigo": "saiu_tarde", "texto": f"Saiu mais tarde: a espera é de ~{round(espera_min)} min e o normal da linha é um a cada ~{intervalo_min} min"}
     return {"codigo": "no_horario", "texto": "No horário"}
 
 
-def _com_status(request, lista, T):
+def _com_status(request, lista, T, modo="replay"):
+    """Status de cada ônibus e, com ocorrência lançada pelo operador, os minutos a mais somados à chegada e ao tempo total
+    (as rotas são reordenadas). Eventos do detector só existem no replay."""
+    from app.ocorrencia import ativas, atraso_da_linha
     reg = getattr(request.app.state, "registro", None)
-    if reg is None: return
-    op = getattr(request.app.state, "operacao", None)
-    caos = [c for c in [*op.caos.ocorrencias, *op.caos.ativos] if c.get("volta") == op.volta] if op is not None else []
+    eventos, decisoes = (reg.eventos, reg.decisoes) if reg is not None and modo == "replay" else ({}, {})
+    caos = ativas(request.app.state, modo)
     for r in lista:
+        extra_rota = 0
         for perna in r.get("pernas", []):
-            for o in perna.get("onibus", []):
-                if not o.get("estimado"): o["status"] = status_do_onibus(reg.eventos, reg.decisoes, o.get("id_veiculo"), perna.get("servico"), T, caos)
+            extra = atraso_da_linha(caos, perna.get("servico"))
+            extra_rota = max(extra_rota, extra)
+            for k, o in enumerate(perna.get("onibus", [])):
+                if extra:
+                    o["atraso_operacao_min"] = extra
+                    for campo in ("chega_embarque", "chega_destino"): o[campo] = iso(ts(o[campo]) + extra * 60)
+                    o["minutos_ate_embarque"] = round(o["minutos_ate_embarque"] + extra, 1)
+                    if "minutos_total" in o: o["minutos_total"] = round(o["minutos_total"] + extra, 1)
+                if not o.get("estimado"):
+                    o["status"] = status_do_onibus(eventos, decisoes, o.get("id_veiculo"), perna.get("servico"), T, caos,
+                                                   o["minutos_ate_embarque"] if k == 0 else None, o.get("intervalo_tipico_min"))
+        if extra_rota:
+            r["minutos_total"] = round(r["minutos_total"] + extra_rota, 1)
+            r["atraso_operacao_min"] = extra_rota
+            if r.get("explicacao"): r["explicacao"] += f" A operação informou atraso de ~{extra_rota} min nessa linha; o tempo já inclui isso."
+    lista.sort(key=lambda r: r["minutos_total"])
+    return lista
 
 
 @router.get("/linhas-perto")

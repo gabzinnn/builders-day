@@ -53,12 +53,12 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
   );
   const lista = useMemo(() => (rotas ? ordenar(rotas, criterio) : []), [rotas, criterio]);
 
-  // Avisos que a operação aprovou para as linhas das rotas mais prováveis. O detector e a triagem só rodam no replay: no ao vivo não há aviso.
+  // Avisos da operação para as linhas das rotas mais prováveis. No ao vivo só há os atrasos lançados pelo operador (a triagem roda no replay).
   useEffect(() => {
-    if (!rotas || modo !== "replay") return;
+    if (!rotas) return;
     const pernas = ordenar(rotas, "rapida").slice(0, 5).flatMap((r) => r.pernas);
     const unicas = [...new Map(pernas.map((p) => [p.servico, p.embarque.stop_id])).entries()];
-    Promise.all(unicas.map(([servico, stop]) => buscarAvisos(servico, stop).then((a) => [servico, a] as const).catch(() => [servico, []] as const)))
+    Promise.all(unicas.map(([servico, stop]) => buscarAvisos(servico, stop, modo).then((a) => [servico, a] as const).catch(() => [servico, []] as const)))
       .then((pares) => setAvisos({ chave, porLinha: Object.fromEntries(pares) }));
   }, [rotas, modo, chave]);
 

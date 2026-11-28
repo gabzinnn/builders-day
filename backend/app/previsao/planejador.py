@@ -152,7 +152,7 @@ def planejar_rotas(p, origem, destino, T, limite=8, max_trocas=MAX_TROCAS, raio_
             gps = p.posicao_gps(v, T)
             out.append({"id_veiculo": v, **({"lat": gps[0], "lng": gps[1]} if gps else {}), "chega_embarque": iso(t),
                         "minutos_ate_embarque": round((t - T) / 60, 1), "chega_destino": iso(t_fim), "minutos_no_onibus": round((t_fim - t) / 60, 1),
-                        "_t": (t, t_fim)})
+                        **({"intervalo_tipico_min": round(intervalo[serv][0] / 60)} if serv in intervalo else {}), "_t": (t, t_fim)})
             if len(out) >= n: break
         if not out and intervalo.get(serv, (0, 0))[1] >= 2:   # com um ônibus só, não há "o próximo" para estimar
             t = chega + intervalo[serv][0] / 2; t_fim = t + acum[j] - acum[i]

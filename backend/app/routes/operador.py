@@ -79,32 +79,31 @@ def decidir(request: Request, corpo: Decisao, id_evento: str = Path(**ID), quem:
 
 
 @router.get("/avisos", dependencies=[Depends(rate_limit)])
-def avisos(request: Request, servico: str = Query(**ID), stop_id: str | None = Query(None, **ID)):
+def avisos(request: Request, servico: str = Query(**ID), stop_id: str | None = Query(None, **ID), modo: Literal["replay", "aovivo"] = "replay"):
     """Público: avisos que a operadora aceitou ou ajustou para a linha, dos últimos 30 min.
     Primeiro os do ponto pedido. Nada sem decisão humana vai para o passageiro."""
     reg, agora = request.app.state.registro, time.time()
     nomes = request.app.state.previsor.catalogo["nomes"]
     saida = []
-    for d in reg.decisoes.values():
+    for d in (reg.decisoes.values() if modo == "replay" else ()):   # alertas triados só existem no replay
         ev = reg.eventos.get(d["id_evento"], {})
         if ev.get("servico") != servico or d["decisao_humana"] == "rejeitou" or not d.get("texto_final"): continue
         if agora - d.get("publicado_em_real", 0) > AVISO_VALIDADE_S: continue
         saida.append({"id_evento": d["id_evento"], "tipo": ev["tipo"], "stop_id": ev.get("stop_id", ""),
                       "ponto": nomes.get(ev.get("stop_id", ""), ""), "texto": d["texto_final"],
                       "aprovado_em": d["decidido_em"], "aprovado_por_humano": True})
-    saida += avisos_do_caos(request, servico)
+    saida += avisos_do_caos(request, servico, modo)
     saida.sort(key=lambda a: a["aprovado_em"], reverse=True)
     saida.sort(key=lambda a: a["stop_id"] != stop_id)
-    return {"servico": servico, "modo": "replay", "avisos": saida[:5]}
+    return {"servico": servico, "modo": modo, "avisos": saida[:5]}
 
 
-def avisos_do_caos(request: Request, servico: str) -> list[dict]:
-    """Motivos lançados pelo operador do ônibus no modo caos (só da volta atual do replay): já são decisão humana."""
-    op = getattr(request.app.state, "operacao", None)
-    if op is None: return []
+def avisos_do_caos(request: Request, servico: str, modo: str = "replay") -> list[dict]:
+    """Motivos lançados pelo operador do ônibus (modo caos e ocorrências) que valem agora no modo: já são decisão humana."""
+    from app.ocorrencia import ativas
     return [{"id_evento": f"caos-{c['servico']}-{c['inicio']}", "tipo": "relato_operacao", "stop_id": c["stop_id"], "ponto": c["ponto"],
              "texto": c["aviso"], "aprovado_em": c["inicio"], "aprovado_por_humano": True}
-            for c in [*op.caos.ativos, *op.caos.ocorrencias] if c["servico"] == servico and c.get("aviso") and c.get("volta") == op.volta]
+            for c in ativas(request.app.state, modo) if c["servico"] == servico and c.get("aviso")]
 
 
 class PedidoCaos(BaseModel):
@@ -123,10 +122,24 @@ def caos(request: Request, corpo: PedidoCaos, quem: str = Depends(operador)):
     except ValueError as e: raise HTTPException(409, str(e))
 
 
+class PedidoOcorrencia(PedidoCaos):
+    modo: Literal["replay", "aovivo"] = "replay"
+
+
 @router.post("/operador/ocorrencia")
-def ocorrencia(request: Request, corpo: PedidoCaos, quem: str = Depends(operador)):
+def ocorrencia(request: Request, corpo: PedidoOcorrencia, quem: str = Depends(operador)):
     """Atraso por um motivo, sem tirar ônibus: a IA interpreta o motivo, compara com o trânsito medido na linha
     e diz quanto deve atrasar e se vale evitar a rota. Vai ao passageiro (/avisos e status no card da rota)."""
+    if corpo.modo == "aovivo":   # ao vivo: horário real, vale 1 h (não depende do replay)
+        from app.ocorrencia import MAX_AOVIVO, VALIDADE_AOVIVO_S, ativas, novo_caso
+        if "aovivo" not in request.app.state.modos: raise HTTPException(503, "O ao vivo não está ligado neste servidor.")
+        prev, relogio = request.app.state.modos["aovivo"]
+        if corpo.servico not in prev.catalogo["linhas"]: raise HTTPException(404, "Linha não encontrada.")
+        if len(ativas(request.app.state, "aovivo")) >= MAX_AOVIVO: raise HTTPException(409, f"Já há {MAX_AOVIVO} ocorrências ativas no ao vivo.")
+        caso = novo_caso(prev, relogio.agora(), corpo.servico, quem, corpo.motivo) | {"modo": "aovivo", "volta": 0, "expira_em": time.time() + VALIDADE_AOVIVO_S}
+        if not hasattr(request.app.state, "ocorrencias_aovivo"): request.app.state.ocorrencias_aovivo = []
+        request.app.state.ocorrencias_aovivo.append(caso)
+        return caso
     op = getattr(request.app.state, "operacao", None)
     if op is None: raise HTTPException(503, "O replay não está rodando.")
     try: return op.caos.lancar_ocorrencia(corpo.servico, quem, corpo.motivo)
@@ -137,8 +150,9 @@ def ocorrencia(request: Request, corpo: PedidoCaos, quem: str = Depends(operador
 @router.get("/operador/caos")
 def caos_ativos(request: Request, quem: str = Depends(operador)):
     op = getattr(request.app.state, "operacao", None)
+    from app.ocorrencia import ativas
     return {"ativos": [{k: v for k, v in c.items() if k != "inicio_epoch"} for c in (op.caos.ativos if op else [])],
-            "ocorrencias": list(op.caos.ocorrencias) if op else []}
+            "ocorrencias": [*ativas(request.app.state, "aovivo"), *(op.caos.ocorrencias if op else [])]}
 
 
 @router.get("/operador/exportar/{arquivo}", response_class=PlainTextResponse)

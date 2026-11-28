@@ -49,17 +49,12 @@ class Caos:
 
     def lancar_ocorrencia(self, servico: str, quem: str, motivo: str, usar_ia: bool = True) -> dict:
         """Atraso por um motivo, sem tirar ônibus: a IA interpreta, compara com o trânsito medido e recomenda."""
-        from app.ocorrencia import interpretar, medir_linha, texto_ao_passageiro
+        from app.ocorrencia import novo_caso
         op = self.op
         if servico not in op.prev.catalogo["linhas"]: raise LookupError("Linha não encontrada no replay.")
         if len(self.ocorrencias) >= MAX_OCORRENCIAS: raise ValueError(f"Já há {MAX_OCORRENCIAS} ocorrências ativas. Espere o replay recomeçar.")
-        with op.trava: T = op.replay.agora(); medicao = medir_linha(op.prev, servico, T)
-        x = interpretar(motivo, servico, medicao, usar_ia)
-        caso = {"tipo": "ocorrencia", "servico": servico, "motivo": motivo.strip(), "categoria": x["categoria"], "impacto_min": x["minutos"],
-                "recomendacao": x["recomendacao"], "justificativa": x["justificativa"], "interpretado_por": x["interpretado_por"],
-                "medicao": medicao, "inicio": iso(T), "volta": op.volta, "pedido_por": quem, "stop_id": "", "ponto": "", "shape_id": "",
-                "veiculos_removidos": [], "buraco_previsto_vezes_o_normal": 0, "intervalo_normal_min": 0, "buraco_aparece_em_min": 0,
-                "aviso": texto_ao_passageiro(servico, motivo, x)}
+        with op.trava: T = op.replay.agora()
+        caso = novo_caso(op.prev, T, servico, quem, motivo, usar_ia) | {"volta": op.volta, "modo": "replay"}
         self.ocorrencias.append(caso)
         return caso
 

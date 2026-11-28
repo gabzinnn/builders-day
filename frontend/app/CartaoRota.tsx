@@ -37,6 +37,7 @@ export function CartaoRota({ rota, minutosAteEmbarque, vitorias, selecionada, av
             <p className="mt-2 grid text-sm text-cinza-texto [&>span]:whitespace-nowrap">
               <span>chega às <b className="font-mono text-azul-noite">{horaRio(chegaDestino)}</b></span>
               <span>{Math.round(rota.minutos_total)} min no total</span>
+              {rota.atraso_operacao_min ? <span className="font-medium text-critico">inclui ~{rota.atraso_operacao_min} min de atraso informado</span> : null}
               <span>{textoDistancia(rota.caminhada_m)} a pé (~{minutosAPe(rota.caminhada_m)} min)</span>
             </p>
           </div>
