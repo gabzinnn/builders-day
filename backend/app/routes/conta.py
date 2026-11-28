@@ -6,7 +6,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
 
-from app.agenda import DIA, MARCOS_PADRAO, email_configurado, enviar_email, quando_sair as sair_da_rotina, texto_do_aviso
+from app.agenda import DIA, MARCOS_PADRAO, analisar, email_configurado, enviar_email, texto_do_aviso, texto_do_problema
 from app.guards import cidadao
 from app.routes.bora import Preferencias
 
@@ -138,7 +138,7 @@ def quando_sair(request: Request, modo: Literal["aovivo", "replay"] | None = Non
     nome, p, relogio = _modo(request, modo)
     T, cache = relogio.agora(), {}
     return {"modo": nome, "agora": iso(T), "hoje": DIA[dt.datetime.fromtimestamp(T, RIO).weekday()], "avisos_por_email": email_configurado(),
-            "rotinas": [sair_da_rotina(p, r, T, cache) for r in linha.get("rotinas", [])]}
+            "rotinas": [analisar(p, r, T, cache, getattr(request.app.state, "registro", None)) for r in linha.get("rotinas", [])]}
 
 
 _testes: dict[str, list[float]] = {}   # conta -> horários dos e-mails de teste (no máximo 3 a cada 10 min)
@@ -160,8 +160,9 @@ def testar_aviso(request: Request, indice: int, modo: Literal["aovivo", "replay"
     if not email: raise HTTPException(503, "Não foi possível ler o e-mail da sua conta agora.")
     nome, p, relogio = _modo(request, modo)
     r = rotinas[indice]
-    info = sair_da_rotina(p, r, relogio.agora(), {})
-    assunto, texto = texto_do_aviso(info, r) if info["sair_em_min"] is not None else (f"Teste: {r['nome']}", info["frase"])
+    info = analisar(p, r, relogio.agora(), {}, getattr(request.app.state, "registro", None))
+    assunto, texto = (texto_do_problema(info, r) if info["problemas"] else texto_do_aviso(info, r) if info["sair_em_min"] is not None
+                      else (f"Teste: {r['nome']}", info["frase"]))
     try: enviar_email(email, "[Teste] " + assunto, texto + ("\n\n(Previsão do replay, com horário simulado.)" if nome == "replay" else ""))
     except RuntimeError as e: raise HTTPException(503, str(e))
     _testes[user_id] = recentes + [agora]

@@ -154,6 +154,8 @@ export type Rotina = {
 export type Conta = { consentido_em: string; preferencias: Partial<PreferenciasBora>; rotinas: Rotina[]; atualizado_em: string };
 export type QuandoSair = {
   nome: string; hoje: boolean; hora_planejada: string; origem: string; frase: string; sair_em_min?: number | null; sair_as?: string;
+  problemas?: string[];   // atraso, nenhum ônibus, ocorrência do detector ou aviso da operação na linha
+  alternativas?: { linhas: string[]; embarque: string; metros_ate_embarque: number; onibus_em_min: number; minutos_total: number; chega_as: string; trocas: number }[];
   proximo: { servico: string; chega_em_min: number; chegada: string } | null; depois?: { servico: string; chega_em_min: number }[];
 };
 

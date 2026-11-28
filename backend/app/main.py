@@ -75,7 +75,7 @@ def carrega():
     threading.Thread(target=aquece_transito, daemon=True).start()
     app.state.registro = Registro()
     app.state.contas = Contas()   # conta opcional do passageiro (rotina e preferências)
-    Avisos(app.state.contas, *modos["aovivo"]).iniciar()   # e-mail "saia em 5 min" da agenda: só no ao vivo (horário real)
+    Avisos(app.state.contas, *modos["aovivo"], registro=app.state.registro).iniciar()   # e-mail "saia em 5 min" da agenda: só no ao vivo (horário real)
     if "replay" in modos:   # ponytail: detector e triagem seguem só no replay; ligar no ao vivo é outra tarefa
         app.state.previsor, app.state.replay = modos["replay"]
         app.state.operacao = Operacao(*modos["replay"], app.state.registro)   # detector + triagem em segundo plano

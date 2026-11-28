@@ -62,6 +62,9 @@ export const agoraExemplo = (rotinas: Rotina[], modo: Modo): Agora => ({
     nome: r.nome, hoje: r.dias.includes("sab"), hora_planejada: r.hora, origem: r.origem.nome, sair_em_min: [3, 12][i % 2], sair_as: ["10:18", "10:27"][i % 2],
     proximo: { servico: r.linha ?? "371", chega_em_min: [9, 18][i % 2], chegada: ["10:24", "10:33"][i % 2] },
     depois: [{ servico: r.linha ?? "371", chega_em_min: 24 }],
+    problemas: i === 0 ? [`O próximo ônibus da ${r.linha ?? "371"} só passa às 10:24, 12 min depois do seu horário (${r.hora}).`] : [],
+    alternativas: i === 0 ? [{ linhas: ["383"], embarque: "Rua Cândido Benício", metros_ate_embarque: 180, onibus_em_min: 4, minutos_total: 41, chega_as: "10:56", trocas: 0 },
+      { linhas: ["2336", "SP805"], embarque: "Praça Seca", metros_ate_embarque: 60, onibus_em_min: 6, minutos_total: 47, chega_as: "11:02", trocas: 1 }] : [],
     frase: `Exemplo: ${r.nome}: a ${r.linha ?? "371"} chega no ponto ${r.origem.nome} em cerca de ${[9, 18][i % 2]} minutos. Saia em ${[3, 12][i % 2]} minutos.`,
   })),
 });
