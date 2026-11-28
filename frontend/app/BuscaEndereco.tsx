@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import axios from "axios";
 import { Girando } from "@/components/Girando";
 import { Search } from "lucide-react";
 import { Botao } from "@/components/Botao";
@@ -13,9 +14,34 @@ export function BuscaEndereco({ onEscolher, rotulo = "Ou digite um endereço", p
   const [texto, setTexto] = useState("");
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string>();
+  const [sugestoes, setSugestoes] = useState<Lugar[]>([]);
+  const pedido = useRef<AbortController>(null); // busca em andamento; a anterior é cancelada quando a pessoa digita mais
+
+  // Sugestões enquanto digita: espera 350 ms parada, mínimo de 3 letras, cancela a busca anterior e ignora resposta atrasada.
+  useEffect(() => {
+    pedido.current?.abort();
+    const t = texto.trim();
+    if (t.length < 3) { setSugestoes([]); return; }
+    const ctl = new AbortController();
+    pedido.current = ctl;
+    const espera = setTimeout(async () => {
+      try {
+        const achados = await buscarEndereco(t, ctl.signal, 5);
+        if (!ctl.signal.aborted) setSugestoes(achados);
+      } catch (e) {
+        if (!axios.isCancel(e)) setSugestoes([]); // sugestão é só ajuda: se falhar, o botão "Buscar endereço" continua valendo
+      }
+    }, 350);
+    return () => { clearTimeout(espera); ctl.abort(); };
+  }, [texto]);
+
+  function escolher(lugar: Lugar) {
+    pedido.current?.abort(); setSugestoes([]); setErro(undefined); onEscolher(lugar);
+  }
 
   async function buscar() {
     if (texto.trim().length < 4) return setErro("Escreva o endereço com a rua e o bairro, por exemplo: Rua Dias da Cruz, Méier.");
+    pedido.current?.abort(); setSugestoes([]);
     setCarregando(true); setErro(undefined);
     try {
       const achados = await buscarEndereco(texto.trim());
@@ -40,6 +66,15 @@ export function BuscaEndereco({ onEscolher, rotulo = "Ou digite um endereço", p
           {carregando ? <Girando /> : <Search size={18} strokeWidth={1.5} aria-hidden="true" />} Buscar endereço
         </Botao>
       </div>
+      {sugestoes.length > 0 && (
+        <ul aria-label="Sugestões de endereço" className="mt-2 divide-y divide-linha rounded-p border border-linha bg-white">
+          {sugestoes.map((l) => (
+            <li key={`${l.lat},${l.lng}`}>
+              <button type="button" onClick={() => escolher(l)} className="min-h-12 w-full px-3 py-2 text-left text-sm text-azul-noite hover:bg-gray-50">{l.nome}</button>
+            </li>
+          ))}
+        </ul>
+      )}
       <div aria-live="polite">
         {erro && <Mensagem tom="atencao" role="alert" compacta className="mt-2">{erro}</Mensagem>}
       </div>
