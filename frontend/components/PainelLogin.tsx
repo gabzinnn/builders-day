@@ -3,7 +3,6 @@
 import { Check, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import Image from "next/image";
 import { useId, useState, type InputHTMLAttributes, type ReactNode } from "react";
-import calcadao from "../identidade/elementos/calcadao.svg";
 import simbolo from "../identidade/logo/simbolo-negativo.svg";
 
 // Moldura das telas de login (operador e agenda do passageiro): à esquerda a marca e o que a pessoa ganha ao entrar,
@@ -26,7 +25,6 @@ export function PainelLogin({ selo, titulo, descricao, itens, children }: {
             </li>
           ))}
         </ul>
-        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-6 bg-repeat-x" style={{ backgroundImage: `url(${calcadao.src})` }} />
       </div>
       <div className="p-6 sm:p-10">{children}</div>
     </section>
