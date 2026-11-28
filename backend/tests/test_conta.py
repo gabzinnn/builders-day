@@ -98,3 +98,12 @@ def test_sugere_o_primeiro_onibus_que_da_para_pegar(tmp_path):
     r = c.get("/conta/agora").json()["rotinas"][0]
     assert r["proximo"]["chega_em_min"] == 9 and r["sair_em_min"] == 3          # 9 min - 5 a pé - 1 de folga
     assert "você não pega" in r["frase"] and "Saia em 3 minutos" in r["frase"]
+
+
+def test_minutos_ate_o_ponto_obrigatorio_e_ate_120(tmp_path):
+    c, _ = montar(tmp_path)
+    c.post("/conta/consentimento", json={"aceito": True})
+    sem = {k: v for k, v in ROTINA.items() if k != "minutos_ate_o_ponto"}
+    assert c.put("/conta/rotinas", json={"rotinas": [sem]}).status_code == 422
+    assert c.put("/conta/rotinas", json={"rotinas": [{**ROTINA, "minutos_ate_o_ponto": 121}]}).status_code == 422
+    assert c.put("/conta/rotinas", json={"rotinas": [{**ROTINA, "minutos_ate_o_ponto": 120}]}).status_code == 200

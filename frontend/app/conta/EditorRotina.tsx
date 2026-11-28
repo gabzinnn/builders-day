@@ -6,6 +6,8 @@ import { Botao } from "@/components/Botao";
 import { Mensagem } from "@/components/Mensagem";
 import { buscarLinhas, buscarSentidos, type Dia, type Modo, type Rotina, type Sentido } from "@/lib/api";
 
+const MAX_MINUTOS = 120; // de casa até o ponto (o backend aceita o mesmo limite)
+
 export const DIAS: { id: Dia; curto: string; nome: string }[] = [
   { id: "seg", curto: "Seg", nome: "Segunda" }, { id: "ter", curto: "Ter", nome: "Terça" }, { id: "qua", curto: "Qua", nome: "Quarta" },
   { id: "qui", curto: "Qui", nome: "Quinta" }, { id: "sex", curto: "Sex", nome: "Sexta" }, { id: "sab", curto: "Sáb", nome: "Sábado" },
@@ -28,7 +30,8 @@ export function EditorRotina({ inicial, modo, onSalvar, onCancelar }: {
   const [shape, setShape] = useState("");
   const [embarque, setEmbarque] = useState(inicial?.origem.stop_id ?? "");
   const [descida, setDescida] = useState(inicial?.destino.stop_id ?? "");
-  const [minutos, setMinutos] = useState(inicial?.minutos_ate_o_ponto ?? 5);
+  // Texto, não número: assim o campo pode ficar vazio enquanto a pessoa digita (com número ele voltava sempre para 0).
+  const [minutos, setMinutos] = useState(inicial ? String(inicial.minutos_ate_o_ponto) : "");
   const [avisar, setAvisar] = useState(inicial?.avisar ?? true);
   const [marcos, setMarcos] = useState<number[]>(inicial?.avisos_min ?? [5, 3]);
   const [enviando, setEnviando] = useState(false);
@@ -69,13 +72,16 @@ export function EditorRotina({ inicial, modo, onSalvar, onCancelar }: {
     if (!nome.trim()) return setErro("Dê um nome ao trajeto, por exemplo: Ida para o trabalho.");
     if (dias.length === 0) return setErro("Marque pelo menos um dia da semana.");
     if (!origem || !destino) return setErro("Escolha a linha, o ponto onde você embarca e o ponto onde desce.");
+    const minutosAtePonto = Number(minutos);
+    if (minutos.trim() === "" || !Number.isInteger(minutosAtePonto) || minutosAtePonto < 0 || minutosAtePonto > MAX_MINUTOS)
+      return setErro(`Diga quantos minutos você leva de casa até o ponto: um número de 0 a ${MAX_MINUTOS}.`);
     if (avisar && marcos.length === 0) return setErro("Escolha com quantos minutos quer o aviso, ou desligue o aviso por e-mail.");
     setEnviando(true); setErro(undefined);
     try {
       await onSalvar({
         nome: nome.trim(), dias: DIAS.map((d) => d.id).filter((d) => dias.includes(d)), hora, linha,
         origem: { stop_id: origem.stop_id, nome: origem.nome }, destino: { stop_id: destino.stop_id, nome: destino.nome },
-        minutos_ate_o_ponto: minutos, avisar, avisos_min: [...marcos].sort((a, b) => b - a),
+        minutos_ate_o_ponto: minutosAtePonto, avisar, avisos_min: [...marcos].sort((a, b) => b - a),
       });
     } catch (falha) {
       setErro((falha as { mensagem?: string }).mensagem ?? "Não deu para salvar agora. Tente de novo.");
@@ -103,7 +109,8 @@ export function EditorRotina({ inicial, modo, onSalvar, onCancelar }: {
         <input type="time" className={`${campo} font-mono`} value={hora} onChange={(e) => setHora(e.target.value)} required />
       </label>
       <label className="text-sm font-medium">Minutos de casa até o ponto
-        <input type="number" inputMode="numeric" min={0} max={60} className={`${campo} font-mono`} value={minutos} onChange={(e) => setMinutos(Math.max(0, Math.min(60, Number(e.target.value) || 0)))} />
+        <input type="number" inputMode="numeric" min={0} max={MAX_MINUTOS} step={1} required placeholder="Ex.: 5" className={`${campo} font-mono`}
+          value={minutos} onChange={(e) => setMinutos(e.target.value.replace(/[^0-9]/g, "").slice(0, 3))} />
       </label>
 
       <label className="text-sm font-medium">Linha
