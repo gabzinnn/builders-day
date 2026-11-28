@@ -12,6 +12,7 @@ export function Cabecalho() {
         </Link>
         <nav aria-label="Principal" className="ml-auto flex flex-wrap gap-1 text-sm">
           <Link className="min-h-10 rounded-p px-4 py-2 hover:bg-nevoa focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azul-noite" href="/">Passageiro</Link>
+          <Link className="min-h-10 rounded-p px-4 py-2 hover:bg-nevoa focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azul-noite" href="/conta">Minha rotina</Link>
           <Link className="min-h-10 rounded-p px-4 py-2 hover:bg-nevoa focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azul-noite" href="/operador">Operador</Link>
         </nav>
       </div>
