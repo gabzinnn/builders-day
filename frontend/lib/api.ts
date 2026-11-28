@@ -1,4 +1,6 @@
 import axios from "axios";
+import { alertasExemplo, PREVIEW } from "./preview";
+import type { Alerta, Decisao } from "./tipos";
 
 // Único lugar que fala com o backend (docs/frontend/api.md).
 export const api = axios.create({ baseURL: process.env.NEXT_PUBLIC_API_URL, timeout: 15_000 });
@@ -37,4 +39,15 @@ export async function buscarSentidos(servico: string) {
 
 export async function buscarChegadas(stopId: string) {
   return (await api.get<ChegadasNoPonto>("/previsao/ponto", { params: { stop_id: stopId, limite: 30 } })).data;
+}
+
+// Operador (Níveis 2 e 3). Rotas ainda não existem no backend; formato esperado em lib/tipos.ts.
+export async function buscarAlertas(): Promise<Alerta[]> {
+  if (PREVIEW) return alertasExemplo;
+  return (await api.get<Alerta[]>("/eventos")).data;
+}
+
+export async function registrarDecisao(idEvento: string, decisao: Decisao, textoFinal: string): Promise<void> {
+  if (PREVIEW) return;
+  await api.post(`/triagem/${encodeURIComponent(idEvento)}`, { decisao_humana: decisao, texto_final: textoFinal });
 }

@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Public_Sans } from "next/font/google";
+import { AvisoPreview } from "@/components/AvisoPreview";
+import { Cabecalho } from "@/components/Cabecalho";
+import { Rodape } from "@/components/Rodape";
 import "./globals.css";
 
 const publicSans = Public_Sans({ variable: "--font-public-sans", subsets: ["latin"] });
@@ -13,7 +16,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pt-BR" className={`${publicSans.variable} ${plexMono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col font-sans text-base">{children}</body>
+      <body className="min-h-full flex flex-col font-sans text-base">
+        <AvisoPreview />
+        <Cabecalho />
+        <main className="mx-auto w-full max-w-[1040px] flex-1 px-4 py-8">{children}</main>
+        <Rodape />
+      </body>
     </html>
   );
 }

@@ -1,8 +1,7 @@
 "use client";
-import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import logo from "@/identidade/logo/horizontal-cor.svg";
 import { BotaoOuvir } from "@/components/BotaoOuvir";
+import { RelogioSimulado } from "@/components/RelogioSimulado";
 import { buscarChegadas, buscarEstado, buscarLinhas, buscarSentidos, type Chegada, type Sentido, type Sugestao } from "@/lib/api";
 import { horaRio } from "@/lib/hora";
 
@@ -71,19 +70,9 @@ export default function Passageiro() {
 
   return (
     <>
-      <header className="border-b border-linha bg-white">
-        <div className="h-6 bg-[url(../identidade/elementos/calcadao.svg)] bg-repeat-x" aria-hidden="true" />
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-4 px-4 py-6">
-          <Image src={logo} alt="No Ponto" className="h-10 w-auto" priority />
-          <p className="text-sm text-cinza-texto" aria-live="polite">
-            <span className="mr-2 inline-block size-2 rounded-full bg-vermelho-carioca" aria-hidden="true" />
-            Replay · horário simulado <span className="font-mono text-azul-noite">{simulado ? horaRio(simulado) : "--:--"}</span>
-          </p>
-        </div>
-      </header>
-
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
-        <h1 className="text-2xl font-semibold">Quando o ônibus chega?</h1>
+      <div className="mx-auto w-full max-w-3xl">
+        <RelogioSimulado iso={simulado ?? null} />
+        <h1 className="mt-4 text-2xl font-semibold">Quando o ônibus chega?</h1>
         <p className="mt-1 text-cinza-texto">Escolha a linha, o sentido e o seu ponto.</p>
 
         <form className="mt-6 grid gap-4 sm:grid-cols-3" onSubmit={(e) => e.preventDefault()}>
@@ -145,11 +134,8 @@ export default function Passageiro() {
             </ul>
           </section>
         )}
-      </main>
-
-      <footer className="mx-auto w-full max-w-3xl px-4 py-6 text-sm text-cinza-texto">
-        Dados: SMTR, Prefeitura do Rio de Janeiro. Replay de um sábado (10h às 11h10) com previsão calculada ao vivo pelo backend.
-      </footer>
+        <p className="mt-8 text-sm text-cinza-texto">Replay de um sábado (10h às 11h10) com previsão calculada ao vivo pelo backend.</p>
+      </div>
     </>
   );
 }
