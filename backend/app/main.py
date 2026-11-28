@@ -21,7 +21,8 @@ from app.previsao.modelo import Previsor, ts, iso
 from app.config import DATA_DIR as DATA, MODELO
 from app.routes import bora, conta, operador, previsao
 from app.agenda import Avisos
-from app.conta import Contas, ErroContas
+from app.conta import ContaIndisponivel, Contas
+from fastapi.responses import JSONResponse
 from app.registro import Registro
 from app.operacao import Operacao
 
@@ -45,10 +46,9 @@ app.include_router(bora.router)
 app.include_router(conta.router)
 
 
-@app.exception_handler(ErroContas)
-def _erro_contas(request, erro):   # banco de contas fora ou sem a tabela: 503 com o motivo, nunca um 500 mudo
-    from fastapi.responses import JSONResponse
-    return JSONResponse(status_code=503, content={"detail": str(erro)})
+@app.exception_handler(ContaIndisponivel)
+def conta_indisponivel(request, exc):   # banco de contas fora ou sem a tabela: 503 com o motivo, nunca um 500 mudo
+    return JSONResponse(status_code=503, content={"detail": str(exc) or "As contas estão indisponíveis no momento. Tente de novo em instantes."})
 
 
 @app.on_event("startup")

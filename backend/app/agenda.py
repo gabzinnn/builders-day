@@ -51,14 +51,16 @@ def quando_sair(p, r: dict, T: float, coords_cache: dict) -> dict:
     pegaveis = [(t, s) for t, s in chegadas if t - T - caminhada >= 0]
     if not chegadas:
         return item | {"proximo": None, "sair_em_min": None, "frase": f"{r['nome']}: nenhum ônibus previsto agora no ponto {r['origem']['nome']}."}
+    perdido = next(((t, s) for t, s in chegadas if t - T - caminhada < 0), None)   # o que chega antes de dar tempo
     if not pegaveis:
         t, serv = chegadas[0]
-        return item | {"proximo": {"servico": serv, "chega_em_min": round((t - T) / 60), "chegada": hora_rio(t)}, "sair_em_min": None,
-                       "frase": f"{r['nome']}: a {serv} chega no ponto {r['origem']['nome']} em {round((t - T) / 60)} minutos. Esse você não pega a tempo; espere o próximo."}
+        return item | {"proximo": None, "sair_em_min": None,
+                       "frase": f"{r['nome']}: a {serv} chega em cerca de {round((t - T) / 60)} minutos, mas não dá tempo de chegar ao ponto {r['origem']['nome']}. Nenhum outro previsto agora."}
     t, serv = pegaveis[0]
-    sair = max(0, int((t - T - caminhada) // 60))
+    sair = max(0, int((t - T - caminhada) // 60))   # arredonda para baixo: melhor sair um pouco antes
     chega = round((t - T) / 60)
-    frase = (f"{r['nome']}: a {serv} chega no ponto {r['origem']['nome']} às {hora_rio(t)}, em cerca de {chega} minutos. "
+    antes = f"A {perdido[1]} que chega em {round((perdido[0] - T) / 60)} minutos você não pega. " if perdido and perdido[0] < t else ""
+    frase = (f"{r['nome']}: {antes}A {serv} chega no ponto {r['origem']['nome']} às {hora_rio(t)}, em cerca de {chega} minutos. "
              + (f"Saia em {sair} minutos, às {hora_rio(T + sair * 60)}." if sair > 0 else "Saia agora."))
     return item | {"proximo": {"servico": serv, "chega_em_min": chega, "chegada": hora_rio(t)}, "sair_em_min": sair, "sair_as": hora_rio(T + sair * 60),
                    "frase": frase, "depois": [{"servico": s, "chega_em_min": round((x - T) / 60)} for x, s in pegaveis[1:3]]}

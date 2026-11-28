@@ -18,7 +18,7 @@ def test_pula_o_onibus_que_nao_da_para_pegar():
     info = quando_sair(previsor([3, 12]), ROTINA, T, {})
     assert info["proximo"]["chega_em_min"] == 12 and info["sair_em_min"] == 6 and "Saia em 6 minutos" in info["frase"]
     sem = quando_sair(previsor([3]), ROTINA, T, {})
-    assert sem["sair_em_min"] is None and "não pega a tempo" in sem["frase"]
+    assert sem["sair_em_min"] is None and "não dá tempo" in sem["frase"]
 
 
 def test_janela_e_dia():

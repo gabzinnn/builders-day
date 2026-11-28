@@ -69,6 +69,15 @@ export type CasoCaos = {
 export type TurnoBora = { papel: "cidadao" | "bora"; texto: string };
 export type PreferenciasBora = { evitar_linhas: string[]; caminhada_max_m: number; prioridade: "mais_rapido" | "menos_caminhada" };
 export type OpcaoBora = { servico: string; embarque: string; desembarque: string; minutos_ate_onibus: number; minutos_total: number };
+// Blocos visuais da resposta do Bora (backend/app/bora_blocos.py). O modelo só escolhe quais; os números vêm dos dados.
+export type EtapaViagem = { modo: "a_pe" | "espera" | "onibus"; rotulo: string; minutos: number; servico?: string };
+export type TrechoAPe = { rotulo: string; de: [number, number]; para: [number, number]; metros: number; minutos: number; estimativa: boolean };
+export type BlocoBora =
+  | { tipo: "rota"; servico: string; minutos_total: number; rota: import("./api").Rota; a_pe: TrechoAPe[]; linha_do_tempo: EtapaViagem[] }
+  | { tipo: "comparacao"; titulo: string; unidade: string; itens: { rotulo: string; valor: number }[] }
+  | { tipo: "proximos"; stop_id: string; ponto: string; itens: { linha: string; minutos: number }[] }
+  | { tipo: "linha"; servico: string; sentidos: { destino: string; pontos: number }[]; onibus_rodando_agora: number; avisos: string[] };
+
 export type RespostaBora = {
   situacao: "ok" | "indisponivel" | "limite" | "texto_reprovado";
   resposta: string;              // texto para ler em voz alta; em "indisponivel" e "limite" já vem a mensagem certa
@@ -76,6 +85,7 @@ export type RespostaBora = {
   opcoes: OpcaoBora[];           // servico pode ser "371 + 638" quando há baldeação
   rotas: Rota[];                 // mesmo formato de GET /previsao/rotas, com o trecho para o mapa
   passos: Passo[];               // o que o agente consultou
+  blocos?: BlocoBora[];          // o que desenhar além do texto (mapa, passo a passo, gráfico, próximos, linha)
   modelo: string; modo: string; fonte: string;
 };
 

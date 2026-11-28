@@ -15,8 +15,8 @@ import urllib.request
 from app.config import DATA_DIR
 
 
-class ErroContas(RuntimeError):
-    """Falha ao ler ou gravar no Supabase; as rotas respondem 503 com esta mensagem."""
+class ContaIndisponivel(Exception):
+    """O banco das contas não respondeu (ex.: migração 002 não aplicada ou Supabase fora do ar). Vira 503 com o motivo."""
 
 
 def _agora(): return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -40,12 +40,14 @@ class Contas:
                 dados = r.read()
                 return json.loads(dados) if dados else None
         except urllib.error.HTTPError as e:
+            print("contas: Supabase falhou:", repr(e)[:300])
             # Sem a tabela (migração 002 não aplicada) o PostgREST responde 404: diz o que fazer em vez de um 500 mudo.
             if e.code == 404 and caminho.startswith("/rest/"):
-                raise ErroContas("A tabela de contas não existe no banco. Aplique backend/migrations/002_conta_passageiro.sql no Supabase.") from e
-            raise ErroContas(f"O banco de contas recusou o pedido (HTTP {e.code}).") from e
+                raise ContaIndisponivel("A tabela de contas não existe no banco. Aplique backend/migrations/002_conta_passageiro.sql no Supabase.") from e
+            raise ContaIndisponivel(f"O banco de contas recusou o pedido (HTTP {e.code}).") from e
         except (urllib.error.URLError, TimeoutError) as e:
-            raise ErroContas("Não foi possível falar com o banco de contas agora.") from e
+            print("contas: Supabase falhou:", repr(e)[:300])
+            raise ContaIndisponivel("Não foi possível falar com o banco de contas agora.") from e
 
     def _filtro(self, user_id): return "/rest/v1/contas_passageiro?user_id=eq." + urllib.parse.quote(user_id)
 
@@ -83,7 +85,7 @@ class Contas:
         """E-mail do login, lido do Supabase Auth na hora de avisar. Não fica guardado na nossa tabela."""
         if not self.url: return None
         try: return (self._pedido("GET", "/auth/v1/admin/users/" + urllib.parse.quote(user_id)) or {}).get("email")
-        except ErroContas: return None
+        except ContaIndisponivel: return None
 
     def apagar(self, user_id: str) -> None:
         """Apaga os dados e o login. Sem volta."""
