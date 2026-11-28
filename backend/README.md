@@ -47,3 +47,14 @@ Teste: `.venv/bin/python -m pytest -q tests`.
 O serviço publica sozinho a cada push na `main`. No build, `scripts/baixar_dados.py` baixa só o GPS do replay (commit fixo, SHA-256 conferido); o modelo já vem pronto do Git.
 
 No serviço: **Root Directory** `/backend`, variáveis `DATA_DIR=dados` e `FRONTEND_URL=<url da Vercel>`. Build e start ficam gravados no próprio serviço, porque o Railway não lê o `railway.json` de subpasta; o `railway.json` serve de referência e precisa ficar igual ao serviço.
+
+## Detector e triagem (Níveis 2 e 3)
+
+A API roda o detector (`app/eventos/`) a cada 30 s do replay e manda cada evento com confiança ≥ 0,6 para o agente de triagem (`app/triagem/`), em segundo plano. Tudo fica em `DATA_DIR/registro/*.jsonl` (`app/registro.py`; trocar por Supabase muda só essa classe).
+
+- `GET /eventos` (operador): fila de alertas já triados, com o parecer da IA e os passos que o agente seguiu.
+- `POST /triagem/{id_evento}` (operador) `{"decisao_humana": "aceitou|rejeitou|ajustou", "texto_final": "..."}`: registra a decisão. O operador vem do login.
+- Rotas do operador exigem `Authorization: Bearer <token do Supabase>`. Sem `SUPABASE_URL` e `SUPABASE_ANON_KEY`, respondem 503.
+- Sem `ANTHROPIC_API_KEY`, os alertas chegam como "triagem indisponível" e o operador decide sozinho.
+- Validar o detector nos exemplos: `.venv/bin/python -m scripts.validar_detector`.
+- Gerar `entregas/eventos.csv` e `entregas/decisoes.csv`: `.venv/bin/python -m scripts.exportar_csvs --registro <pasta do registro>`. **No Railway o disco é apagado a cada deploy: exporte antes.**
