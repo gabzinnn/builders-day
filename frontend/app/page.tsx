@@ -1,6 +1,7 @@
 "use client";
 import { ArrowLeft, Info } from "lucide-react";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Botao } from "@/components/Botao";
 import { CabecalhoDaTela } from "@/components/CabecalhoDaTela";
 import { IconeEvento } from "@/components/IconeEvento";
@@ -29,6 +30,11 @@ export default function Passageiro() {
   const [destino, setDestino] = useState<Lugar>();
   const [tela, setTela] = useState<"rotas" | "linha" | "bora">("rotas");   // rotas: onde estou e pra onde vou; linha: já sei a minha linha; bora: conversar com o agente
   const [erro, setErro] = useState<string>();
+  const [notaNoRodape, setNotaNoRodape] = useState<HTMLElement | null>(null);
+  useEffect(() => {   // o rodapé fica no layout, fora desta página: acha o lugar dele depois de montar
+    const id = requestAnimationFrame(() => setNotaNoRodape(document.getElementById("rodape-nota-dados")));
+    return () => cancelAnimationFrame(id);
+  }, []);
 
   useEffect(() => {
     const atualiza = () => buscarEstado().then((e) => { setEstado(e); setModo((m) => m ?? (e.modo === "aovivo" && !e.modos.aovivo?.veiculos && e.modos.replay ? "replay" : e.modo)); }).catch((e: { mensagem?: string }) => setErro(e.mensagem ?? "Algo deu errado. Tenta de novo daqui a pouco."));
@@ -104,11 +110,13 @@ export default function Passageiro() {
         )}
       </div>
 
-      <p className="mt-10 flex gap-2 text-sm text-cinza-texto"><Info size={16} strokeWidth={1.5} aria-hidden="true" className="mt-0.5 shrink-0" /><span>
-        {modo === "replay"
-          ? "Isto é um replay de um sábado de manhã (10h às 11h10), com a previsão calculada ao vivo pelo servidor. O relógio acima é o horário simulado."
-          : "Ao vivo: posições de GPS atuais da SMTR, buscadas a cada minuto, e previsão calculada agora pelo servidor. Fonte: SMTR, Prefeitura do Rio de Janeiro."}
-      </span></p>
+      {/* Como os dados são usados: vai lá embaixo, na parte azul do rodapé. */}
+      {notaNoRodape && createPortal(
+        <p className="mt-3 flex gap-2 text-sm text-azul-claro"><Info size={16} strokeWidth={1.5} aria-hidden="true" className="mt-0.5 shrink-0 text-amarelo-sol" /><span>
+          {modo === "replay"
+            ? "Isto é um replay de um sábado de manhã (10h às 11h10), com a previsão calculada ao vivo pelo servidor. O relógio no topo é o horário simulado."
+            : "Ao vivo: posições de GPS atuais da SMTR, buscadas a cada minuto, e previsão calculada agora pelo servidor."}
+        </span></p>, notaNoRodape)}
 
       {tela !== "bora" && <BotaoBora onAbrir={() => { setTela("bora"); window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }} />}
     </div>

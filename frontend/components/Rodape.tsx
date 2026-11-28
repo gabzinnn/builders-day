@@ -18,6 +18,8 @@ export function Rodape() {
           <p className="mt-2 text-sm text-azul-claro">
             Posição dos ônibus e dados das linhas: <b className="font-semibold text-white">SMTR, Prefeitura do Rio de Janeiro</b>.
           </p>
+          {/* Cada tela pode pôr aqui como os dados dela são usados (a do passageiro diz se é ao vivo ou replay). */}
+          <div id="rodape-nota-dados" />
         </div>
       </div>
 
