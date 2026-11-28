@@ -78,7 +78,7 @@ Mais detalhes em [docs/processo.md](docs/processo.md).
 
 Siga sempre o [docs/gitflow.md](docs/gitflow.md). O essencial:
 
-- Nunca trabalhe nem faça commit direto na `main`. Cada tarefa vira uma branch (`feat/`, `fix/`, `docs/`, `chore/`) que entra por PR revisado.
-- Commit e push só quando a pessoa pedir. O Claude abre PR, mas **não faz merge**.
+- Nunca trabalhe nem faça commit direto na `main`. Cada tarefa vira uma branch (`feat/`, `fix/`, `docs/`, `chore/`) que entra por PR. Quem abriu o PR pode fazer o merge.
+- Commit, push e merge só quando a pessoa pedir. Merge sempre com squash.
 - Nunca commitar `.env`, chaves, tokens ou arquivos de `data/`.
 - Mensagens de commit em português, curtas: `previsão: usa tempo típico por trecho`.

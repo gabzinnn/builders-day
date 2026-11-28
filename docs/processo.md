@@ -45,7 +45,7 @@ Não edite, apague ou "flexibilize" uma regra que já está escrita sem pergunta
 
 ## 4. Commits, branches e push
 
-- Todo trabalho segue o [gitflow.md](gitflow.md): branch por tarefa, PR revisado, nada direto na `main`.
+- Todo trabalho segue o [gitflow.md](gitflow.md): branch por tarefa, PR (quem abriu pode fazer o merge), nada direto na `main`.
 - Commit e push só quando a pessoa pedir.
 - Antes de commitar: o código roda? Não tem segredo no diff (`git diff --staged`)?
 

@@ -4,7 +4,7 @@ Vale para todo mundo e para o Claude de cada pessoa. **Siga sempre, sem exceçã
 
 ## Resumo em uma frase
 
-`main` é o que está no ar. Ninguém mexe direto nela: cada tarefa vira uma branch curta, que entra na `main` por Pull Request revisado.
+`main` é o que está no ar. Ninguém mexe direto nela: cada tarefa vira uma branch curta, que entra na `main` por Pull Request. Quem abriu o PR pode fazer o merge.
 
 ## Branches
 
@@ -61,7 +61,7 @@ gh pr create --base main --fill
 
 - Título no mesmo formato do commit.
 - Descrição curta: o que muda, como testar, e se mexe em alguma regra dos `.md`.
-- **Pelo menos 1 revisão** de outra pessoa do time antes do merge. Quem escreveu não aprova o próprio PR.
+- **Revisão de outra pessoa é opcional.** Quem abriu o PR pode fazer o merge sozinho, depois de conferir o diff e ver que nada quebrou (decisão do Gabriel, 28/11, para ganhar tempo no hackathon).
 - PR que mexe em stack, estrutura de pastas, formato de CSV de entrega ou regra dos `.md` precisa da aprovação do **Gabriel**.
 - Merge com **Squash and merge**, para a `main` ficar com um commit por tarefa.
 - Depois do merge, apague a branch.
@@ -84,7 +84,7 @@ gh pr create --base main --fill
 - Ao começar uma tarefa, crie a branch certa a partir da `main` atualizada. Nunca trabalhe na `main`.
 - **Antes de todo push, olhe o remoto** (`git fetch` e `git log --all`). Se já tiver trabalho de outra pessoa na mesma branch ou nos mesmos arquivos, integre por rebase. Nunca sobrescreva. Na dúvida, pare e pergunte.
 - Commit e push só quando a pessoa pedir.
-- Abra o PR com `gh pr create --base main` e deixe a revisão e o merge para as pessoas. **O Claude não faz merge.**
+- Abra o PR com `gh pr create --base main`. O Claude só faz o merge se a pessoa pedir, e sempre com `gh pr merge --squash --delete-branch`.
 - Se a tarefa exigir mudar uma regra dos `.md`, pare e avise a pessoa, que pergunta ao Gabriel.
 
 ## Memória do projeto depois do pull
