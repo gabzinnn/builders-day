@@ -3,6 +3,7 @@
 import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Atualizado } from "@/components/Atualizado";
 import { buscarAlertas, registrarDecisao } from "@/lib/api";
 import { PREVIEW } from "@/lib/preview";
 import { supabase } from "@/lib/supabase";
@@ -29,8 +30,12 @@ export default function Operador() {
     if (!supabase) router.replace("/operador/login");
   }, [router]);
 
+  const [atualizadoEm, setAtualizadoEm] = useState<number>();
+  const [carregando, setCarregando] = useState(false);
+
   const carregar = useCallback(() => {
-    buscarAlertas().then((a) => { setAlertas(a); setErro(null); }).catch((e) => setErro(e.mensagem ?? "Não foi possível carregar os alertas."));
+    return buscarAlertas().then((a) => { setAlertas(a); setErro(null); setAtualizadoEm(Date.now()); })
+      .catch((e) => setErro(e.mensagem ?? "Não foi possível carregar os alertas.")).finally(() => setCarregando(false));
   }, []);
 
   useEffect(() => {
@@ -75,13 +80,16 @@ export default function Operador() {
           <b className="text-azul-noite">{pendentes.length}</b> para decidir{olhar > 0 && <>, <b className="text-atencao">{olhar} precisam do seu olhar</b></>} · {lista.length - pendentes.length} já decididos
         </p>
       )}
-      <div role="radiogroup" aria-label="Filtrar alertas" className="mt-3 inline-flex rounded-p border border-linha bg-white p-0.5 text-sm">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+      <div role="radiogroup" aria-label="Filtrar alertas" className="inline-flex rounded-p border border-linha bg-white p-0.5 text-sm">
         {FILTROS.map((f) => (
           <button key={f.id} type="button" role="radio" aria-checked={filtro === f.id} onClick={() => setFiltro(f.id)}
             className={`min-h-10 rounded-p px-4 ${filtro === f.id ? "bg-azul-claro font-semibold text-azul-noite" : "text-cinza-texto hover:text-azul-noite"}`}>
             {f.nome}
           </button>
         ))}
+      </div>
+        <Atualizado quando={atualizadoEm} carregando={carregando} onAtualizar={() => { setCarregando(true); carregar(); }} />
       </div>
 
       {erro && <p role="alert" className="mt-4 rounded-cartao bg-critico-fundo p-4 text-critico">{erro}</p>}
