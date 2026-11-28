@@ -14,10 +14,14 @@ let ultima = 0; // instante da última chamada ao serviço
 
 async function get<T>(url: string, params: Record<string, unknown>, signal?: AbortSignal): Promise<T> {
   for (let tentativa = 0; ; tentativa++) {
-    const espera = ultima + 1000 - Date.now();
-    ultima = Math.max(Date.now(), ultima + 1000); // reserva a vaga antes de esperar, para chamadas simultâneas não furarem a fila
-    if (espera > 0) await pausa(espera);
-    if (signal?.aborted) throw new axios.CanceledError();
+    // Espera a vaga e só a ocupa depois de conferir que a busca não foi cancelada: busca cancelada não pode atrasar a seguinte.
+    for (;;) {
+      if (signal?.aborted) throw new axios.CanceledError();
+      const espera = ultima + 1000 - Date.now();
+      if (espera <= 0) break;
+      await pausa(espera);
+    }
+    ultima = Date.now();
     try {
       return (await nominatim.get<T>(url, { params, signal })).data;
     } catch (e) {
