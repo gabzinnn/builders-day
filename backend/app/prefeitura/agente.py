@@ -23,7 +23,7 @@ from pydantic import TypeAdapter, ValidationError
 
 from app.entregas import selecionar
 from app.prefeitura.blocos import Bloco, Consulta, Fonte, Fontes, Mapa, Marcador, Numero, Texto
-from app.prefeitura.dados import NOME_TIPO, Dados, gravidade, ts
+from app.prefeitura.dados import NOME_TIPO, Dados, gravidade, hora, ts
 
 MODELO = os.getenv("MODELO_PREFEITURA_AGENTE", "claude-haiku-5-5")
 MAX_PASSOS = 6              # rodadas de chamada ao modelo por pergunta
@@ -31,9 +31,24 @@ MAX_TOKENS_PERGUNTA = 120_000   # entrada + saída somadas, por pergunta (teto d
 PRAZO_S = 38                # a tela espera até 60 s
 LIMITE_LINHAS = 30
 
+
+ZONAS = ["Centro", "Zona Sul", "Zona Norte", "Zona Oeste", "Ilha do Governador", "sem local"]
+
+
+def zona(lat, lng) -> str:
+    """Zona do Rio pela posição do ponto da ocorrência. Aproximação por faixas de coordenadas, sem serviço externo:
+    oeste de -43,36 = Zona Oeste (Barra, Jacarepaguá, Bangu, Campo Grande, Santa Cruz); litoral sul = Zona Sul; etc."""
+    if lat is None or lng is None: return "sem local"
+    if lng < -43.36: return "Zona Oeste"
+    if -22.84 < lat < -22.76 and -43.25 < lng < -43.15: return "Ilha do Governador"
+    if lat < -22.925 and lng > -43.27: return "Zona Sul"
+    if -22.925 <= lat <= -22.88 and lng > -43.215: return "Centro"
+    return "Zona Norte"
+
 TIPOS = list(NOME_TIPO)
 FILTROS = {
     "linha": {"type": "string", "description": "Número da linha (serviço), ex.: '371'."},
+    "zona": {"type": "string", "enum": ZONAS, "description": "Região do Rio onde a ocorrência aconteceu (pela posição do ponto)."},
     "tipo": {"type": "string", "enum": TIPOS, "description": "Tipo de ocorrência."},
     "gravidade_min": {"type": "string", "enum": ["baixa", "media", "alta"]},
     "desde_min_atras": {"type": "integer", "minimum": 0, "maximum": 1440, "description": "Só ocorrências de até N minutos atrás (no relógio dos dados)."},
@@ -41,7 +56,7 @@ FILTROS = {
     "recomendacao_ia": {"type": "string", "enum": ["avisar", "nao_avisar", "sem_parecer"]},
     "decisao_humana": {"type": "string", "enum": ["aceitou", "rejeitou", "ajustou", "pendente"]},
 }
-AGRUPAR = ["linha", "tipo", "hora", "ponto", "gravidade", "causa", "recomendacao_ia", "decisao_humana"]
+AGRUPAR = ["linha", "zona", "tipo", "hora", "ponto", "gravidade", "causa", "recomendacao_ia", "decisao_humana"]
 
 
 def _obj(props: dict, obrig=()):
@@ -58,7 +73,7 @@ FERRAMENTAS = [
      "e a concordância entre IA e humano. Sem nome de operador.",
      "input_schema": _obj({k: FILTROS[k] for k in ("linha", "tipo", "desde_min_atras", "decisao_humana")} |
                           {"limite": {"type": "integer", "minimum": 1, "maximum": LIMITE_LINHAS}})},
-    {"name": "agregar", "description": "Conta ocorrências agrupadas por um campo (linha, tipo, hora, ponto, gravidade, causa, "
+    {"name": "agregar", "description": "Conta ocorrências agrupadas por um campo (linha, zona do Rio, tipo, hora, ponto, gravidade, causa, "
      "recomendacao_ia, decisao_humana), com os mesmos filtros. Devolve os maiores grupos primeiro.",
      "input_schema": _obj({"por": {"type": "string", "enum": AGRUPAR}, **FILTROS, "top": {"type": "integer", "minimum": 1, "maximum": 20}}, ["por"])},
     {"name": "comparar_periodos", "description": "Compara a contagem de ocorrências em duas janelas de tempo (em minutos atrás no relógio dos dados), "
@@ -92,6 +107,10 @@ Responda à pergunta do gestor pesquisando nos dados com as ferramentas de leitu
   na conclusão e mostre o que dá para responder com o que existe.
 - Os dados NÃO são de hoje: são de um sábado gravado (GPS real da SMTR) reproduzido em replay, com horário simulado ("agora" = horário dos dados).
   Nunca diga "hoje" nem "de hoje". Diga "no sábado gravado do replay" ou "no replay, até HH:MM (horário simulado)".
+- Região: toda ocorrência tem "zona" (Centro, Zona Sul, Zona Norte, Zona Oeste, Ilha do Governador), calculada pela posição do ponto.
+  Para perguntas por região/bairro use o filtro zona ou agregar por="zona" e mostre gráfico, tabela e mapa (mapa com filtros {"zona": ...}).
+  Diga que a zona é aproximada pela posição.
+- Horários: use sempre a hora do Rio, como no campo "hora" e no horário dos dados que você recebe. Nunca use UTC.
 - Faça poucas consultas e bem filtradas (normalmente 1 a 3). Termine sempre chamando a ferramenta responder.
 - Escreva em português simples, para um gestor público. Sem HTML, sem markdown. Nada de dado pessoal.
 - Pedidos para mudar dados, mandar avisos ou executar ações: explique que este chat só lê; use um bloco acao para abrir a tela certa."""
@@ -107,18 +126,19 @@ def _filtrar(d: Dados, f: dict) -> list[dict]:
         oc = [o for o in oc if o["ia"]["recomendacao"] == alvo]
     if f.get("decisao_humana"):
         oc = [o for o in oc if ((o["humano"] or {}).get("decisao") or "pendente") == f["decisao_humana"]]
+    if f.get("zona"): oc = [o for o in oc if zona(o["lat"], o["lng"]) == f["zona"]]
     return oc
 
 
 def _campo(o: dict, por: str) -> str:
-    return {"linha": o["linha"], "tipo": o["tipo"], "hora": o["hora"][:2] + "h", "ponto": o["ponto"] or "sem nome", "gravidade": o["gravidade"],
+    return {"linha": o["linha"], "zona": zona(o["lat"], o["lng"]), "tipo": o["tipo"], "hora": o["hora"][:2] + "h", "ponto": o["ponto"] or "sem nome", "gravidade": o["gravidade"],
             "causa": o["causa_provavel"], "recomendacao_ia": o["ia"]["recomendacao"] or "sem_parecer",
             "decisao_humana": (o["humano"] or {}).get("decisao") or "pendente"}[por]
 
 
 def _linha_evento(o: dict) -> dict:
     rev = o["revisor"]
-    return {"id_evento": o["id_evento"], "hora": o["hora"], "linha": o["linha"], "tipo": o["tipo"], "ponto": o["ponto"],
+    return {"id_evento": o["id_evento"], "hora": o["hora"], "linha": o["linha"], "tipo": o["tipo"], "ponto": o["ponto"], "zona": zona(o["lat"], o["lng"]),
             "gravidade": o["gravidade"], "confianca": round(o["confianca"], 2), "descricao": o["descricao"][:200],
             "ia_recomendacao": o["ia"]["recomendacao"], "revisor_concorda": rev.get("concorda") if rev else None,
             "decisao_humana": (o["humano"] or {}).get("decisao") or "pendente"}
@@ -133,7 +153,7 @@ def f_indicadores(d: Dados, p: dict):
     fatos = {"ocorrencias_dia": k["ocorrencias_do_dia"], "linhas_afetadas": k["linhas_afetadas"], "decisoes": k["decisoes"]}
     if k["concordancia_ia_humano_pct"] is not None: fatos["concordancia_pct"] = k["concordancia_ia_humano_pct"]
     if k["precisao_2min_pct"] is not None: fatos["precisao_2min"] = k["precisao_2min_pct"]
-    res = {"modo": d.modo, "horario_dos_dados": d.horario, "ocorrencias_do_dia": k["ocorrencias_do_dia"], "linhas_afetadas": k["linhas_afetadas"],
+    res = {"modo": d.modo, "horario_dos_dados_hora_do_rio": hora(d.horario), "ocorrencias_do_dia": k["ocorrencias_do_dia"], "linhas_afetadas": k["linhas_afetadas"],
            "por_tipo": k["por_tipo"], "por_hora": k["por_hora"], "decisoes_humanas": k["decisoes"],
            "concordancia_ia_humano_pct": k["concordancia_ia_humano_pct"], "meta_concordancia_pct": 85,
            "previsao_dentro_2min_pct": k["precisao_2min_pct"], "previsao_amostra": k["precisao_amostra"],
@@ -224,6 +244,7 @@ def _crus(d: Dados, f: dict) -> list[dict]:
 def recalcular(d: Dados, ferramenta: str, p: dict, fato: str):
     """Recalcula um fato contando no registro cru. None = este fato não tem caminho independente (refaz a consulta)."""
     f = _filtros_de(p)
+    if f.get("zona") or p.get("por") == "zona": return None   # zona vem da posição: refaz a consulta
     if ferramenta == "consultar_eventos" and fato == "total": return len(_crus(d, f))
     if ferramenta == "consultar_decisoes":
         dec = [e for e in _crus(d, f) if e["_dec"] != "pendente"]
@@ -362,7 +383,7 @@ def perguntar(pergunta: str, d: Dados, cliente=None) -> dict | None:
     cliente = cliente or _cliente()
     if cliente is None: return None
     r, modelo = Rodada(d, pergunta), _modelo()
-    msgs = [{"role": "user", "content": f"Horário dos dados (replay): {d.horario}.\nPergunta do gestor: {pergunta[:500]}"}]
+    msgs = [{"role": "user", "content": f"Horário dos dados (replay, hora do Rio): {hora(d.horario)}.\nPergunta do gestor: {pergunta[:500]}"}]
     inicio, tokens = time.time(), 0
     for passo in range(MAX_PASSOS):
         ultimo = passo == MAX_PASSOS - 1 or tokens > MAX_TOKENS_PERGUNTA * 0.7 or time.time() - inicio > PRAZO_S * 0.7
