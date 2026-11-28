@@ -11,16 +11,16 @@ export function BuscaEndereco({ onEscolher, rotulo = "Ou digite um endereço", p
 }) {
   const [texto, setTexto] = useState("");
   const [carregando, setCarregando] = useState(false);
-  const [opcoes, setOpcoes] = useState<Lugar[]>();
   const [erro, setErro] = useState<string>();
 
   async function buscar() {
     if (texto.trim().length < 4) return setErro("Escreva o endereço com a rua e o bairro, por exemplo: Rua Dias da Cruz, Méier.");
-    setCarregando(true); setErro(undefined); setOpcoes(undefined);
+    setCarregando(true); setErro(undefined);
     try {
       const achados = await buscarEndereco(texto.trim());
+      // Um clique só: o primeiro resultado é o mais relevante e já vale. Se não for o lugar, o cartão escolhido tem "Trocar".
       if (achados.length === 0) setErro("Não achei esse endereço no Rio. Tente com o nome da rua e o bairro.");
-      else setOpcoes(achados);
+      else onEscolher(achados[0]);
     } catch {
       setErro("Não deu para buscar o endereço agora. Escolha o ponto na lista ou tente de novo.");
     } finally {
@@ -42,19 +42,6 @@ export function BuscaEndereco({ onEscolher, rotulo = "Ou digite um endereço", p
       <p className="mt-1 text-xs text-cinza-texto">O endereço que você digita é enviado ao OpenStreetMap para achar o lugar. A gente não guarda nada.</p>
       <div aria-live="polite">
         {erro && <Mensagem tom="atencao" role="alert" compacta className="mt-2">{erro}</Mensagem>}
-        {opcoes && (
-          <div className="mt-2">
-            <p className="text-sm font-medium">É este? Toque para usar:</p>
-            <ul className="mt-1 grid gap-2">
-              {opcoes.map((o) => (
-                <li key={`${o.lat}-${o.lng}`}>
-                  <button type="button" onClick={() => { setOpcoes(undefined); onEscolher(o); }}
-                    className="min-h-12 w-full rounded-p border border-linha bg-white px-3 py-2 text-left text-sm transition-colors hover:border-azul-rio hover:bg-azul-claro">{o.nome}</button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
       </div>
     </div>
   );
