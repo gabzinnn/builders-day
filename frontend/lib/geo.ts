@@ -21,3 +21,6 @@ export function pontoMaisPerto(pontos: Ponto[], voce: Posicao): { ponto: Ponto; 
 }
 
 export const textoDistancia = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
+
+// Minutos a pé em linha reta a 1,2 m/s (o mesmo do backend). É estimativa: a rua de verdade costuma ser mais longa.
+export const minutosAPe = (m: number) => Math.max(1, Math.round(m / 1.2 / 60));

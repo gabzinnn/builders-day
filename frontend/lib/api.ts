@@ -107,11 +107,25 @@ export type Rota = {
 };
 
 export async function buscarRotas(origem: { lat: number; lng: number }, destino: { lat: number; lng: number }, modo: Modo) {
-  const { data } = await api.get<{ rotas: Rota[] }>("/previsao/rotas", {
+  const { data } = await api.get<{ rotas: Rota[]; raio_ampliado?: boolean }>("/previsao/rotas", {
     params: { origem_lat: origem.lat, origem_lng: origem.lng, destino_lat: destino.lat, destino_lng: destino.lng, modo, baldeacao: true },
     timeout: 45_000,   // o planejador com troca pode passar de 15 s na rede inteira (visto no teste de 28/11)
   });
-  return data.rotas;
+  return { rotas: data.rotas, raioAmpliado: !!data.raio_ampliado }; // raioAmpliado: só achou aceitando andar mais (até 1 km e 1,5 km)
+}
+
+// Linhas que passam perto da origem e deixam o mais perto possível do destino (GET /previsao/linhas-perto), mesmo sem rota porta a porta.
+export type ParadaAPe = Parada & { minutos_a_pe: number };
+export type LinhaPerto = {
+  servico: string; shape_id: string; destino: string; embarque: ParadaAPe; desembarque: ParadaAPe;
+  minutos_no_onibus: number; minutos_sem_espera: number; onibus_no_ar: number;
+};
+
+export async function buscarLinhasPerto(origem: { lat: number; lng: number }, destino: { lat: number; lng: number }, modo: Modo) {
+  const { data } = await api.get<{ linhas: LinhaPerto[] }>("/previsao/linhas-perto", {
+    params: { origem_lat: origem.lat, origem_lng: origem.lng, destino_lat: destino.lat, destino_lng: destino.lng, modo },
+  });
+  return data.linhas;
 }
 
 // Bora, o agente do cidadão (público, sem login; 6 perguntas por minuto por IP). A posição só vai se a pessoa tocou em "usar minha localização".
@@ -247,3 +261,11 @@ export const admin = {
   perguntas: async () => (await api.get<{ perguntas: string[] }>("/admin/chat/perguntas")).data.perguntas,
   perguntar: async (pergunta: string) => (await api.post<RespostaChat>("/admin/chat", { pergunta }, { timeout: 60_000 })).data,
 };
+
+// Pontos de ônibus perto de um lugar (GET /previsao/pontos-proximos), do mais perto para o mais longe.
+export async function buscarPontosProximos(lugar: { lat: number; lng: number }, raio: number, limite = 20) {
+  const { data } = await api.get<{ pontos: Parada[] }>("/previsao/pontos-proximos", {
+    params: { lat: lugar.lat, lng: lugar.lng, raio: Math.round(Math.min(1500, Math.max(50, raio))), limite },
+  });
+  return data.pontos;
+}

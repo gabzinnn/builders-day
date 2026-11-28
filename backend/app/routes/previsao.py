@@ -3,6 +3,7 @@ import datetime as dt
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from app.guards import rate_limit
 from app.previsao.modelo import iso
+from app.previsao.aproximacao import linhas_perto
 from app.previsao.planejador import planejar_rotas
 from app.previsao.rotas import indice, paradas_perto
 
@@ -70,6 +71,7 @@ def pontos_da_linha(request: Request, servico: str = Path(**ID)):
 
 
 LAT, LNG = dict(ge=-23.2, le=-22.6), dict(ge=-43.9, le=-42.9)   # só o município do Rio e arredores
+RAIO_AMPLIADO = (1000, 1500)   # m até o ponto e do ponto ao destino quando a busca normal (600/800) não acha nada
 
 
 @router.get("/pontos-proximos")
@@ -91,8 +93,22 @@ def rotas(request: Request, origem_lat: float = Query(**LAT), origem_lng: float 
     p, relogio, nome = fonte(request, modo)
     T = instante(relogio, feita_em)
     origem, destino = (origem_lat, origem_lng), (destino_lat, destino_lng)
-    lista = planejar_rotas(p, origem, destino, T, limite, max_trocas=1 if baldeacao else 0)
-    return {"modo": nome, "feita_em": iso(T), "fonte": "SMTR, Prefeitura do Rio de Janeiro", "rotas": lista}
+    trocas = 1 if baldeacao else 0
+    lista, ampliado = planejar_rotas(p, origem, destino, T, limite, max_trocas=trocas), False
+    if not lista:   # destino grande ou mal servido: aceita andar mais antes de dizer que não há rota
+        lista, ampliado = planejar_rotas(p, origem, destino, T, limite, max_trocas=trocas, raio_origem=RAIO_AMPLIADO[0], raio_destino=RAIO_AMPLIADO[1]), True
+    return {"modo": nome, "feita_em": iso(T), "fonte": "SMTR, Prefeitura do Rio de Janeiro", "rotas": lista, "raio_ampliado": ampliado and bool(lista)}
+
+
+@router.get("/linhas-perto")
+def linhas_que_aproximam(request: Request, origem_lat: float = Query(**LAT), origem_lng: float = Query(**LNG), destino_lat: float = Query(**LAT),
+                         destino_lng: float = Query(**LNG), limite: int = Query(6, ge=1, le=12), modo: str | None = MODO):
+    """Linhas que passam perto da origem e deixam a pessoa o mais perto possível do destino (andar + ônibus, sem a espera).
+    Serve quando não há rota porta a porta e para a tela "por linha" abrir nas linhas certas. `onibus_no_ar` = ônibus da linha
+    naquele sentido agora; linhas sem nenhum vão para o fim da lista."""
+    p, relogio, nome = fonte(request, modo)
+    T = relogio.agora()
+    return {"modo": nome, "linhas": linhas_perto(p, (origem_lat, origem_lng), (destino_lat, destino_lng), T, limite)}
 
 
 _feed = {}   # (modo, bloco de 30 s) -> (lista, bytes): o feed inteiro custa ~1 s, refeito no máximo a cada 30 s
