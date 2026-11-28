@@ -66,7 +66,7 @@ def test_numero_errado_perde_o_selo(tmp_path):
 def test_roteamento_por_palavras_e_pergunta_desconhecida(tmp_path):
     assert por_palavras("quero o boletim pra imprensa") == "boletim" and por_palavras("qual a cor do céu") is None
     r = responder("qual a cor do céu?", Dados(estado(tmp_path)), usar_modelo=False)
-    assert r.blocos == [] and "Ainda não sei" in r.conclusao
+    assert r.blocos == [] and r.sugestoes
 
 
 def test_todo_admin_exige_login(tmp_path, monkeypatch):
@@ -115,3 +115,24 @@ def test_cadastro_de_operador_so_pela_prefeitura(tmp_path, monkeypatch):
     finally:
         api.dependency_overrides.clear()
     assert TestClient(api).post("/admin/operadores", json={"nome": "João", "email": "j@e.com", "senha": "abc12345"}).status_code in (401, 503)
+
+
+def _com_coords(tmp_path):
+    d = Dados(estado(tmp_path))
+    d._coords = {"P1": (-22.99, -43.50)}   # Zona Oeste (oeste de -43,36)
+    return d
+
+
+def test_incidente_vira_mapa_da_zona_oeste_sem_modelo(tmp_path):
+    assert por_palavras("gere um mapa dos incidentes") == "mapa_ocorrencias" and por_palavras("quais problemas tivemos") == "mapa_ocorrencias"
+    r = responder("gere um mapa dos incidentes que tivemos na zona oeste", _com_coords(tmp_path), usar_modelo=False)
+    mapas = [b for b in r.blocos if b.tipo == "mapa"]
+    assert mapas and mapas[0].marcadores and "Zona Oeste" in r.conclusao and "Ainda não sei" not in r.conclusao
+    r2 = responder("incidentes na zona sul", _com_coords(tmp_path), usar_modelo=False)
+    assert "Zona Sul" in r2.conclusao and not any(b.tipo == "mapa" for b in r2.blocos)
+
+
+def test_pergunta_sem_sentido_pergunta_de_volta_com_opcoes_clicaveis(tmp_path):
+    r = responder("qual a cor do céu?", Dados(estado(tmp_path)), usar_modelo=False)
+    assert "Qual destas opções" in r.conclusao and 2 <= len(r.sugestoes) <= 4
+    Resposta.model_validate(r.model_dump())
