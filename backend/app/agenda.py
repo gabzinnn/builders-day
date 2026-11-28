@@ -24,6 +24,10 @@ FOLGA_S = 60                   # chegar ao ponto 1 min antes do ônibus
 JANELA_ANTES_MIN = 40          # começa a olhar a rotina 40 min antes da hora planejada
 JANELA_DEPOIS_MIN = 10         # e para 10 min depois
 MARCOS_PADRAO = [5, 3]
+ATRASO_LIMITE_MIN = 8          # o ônibus que dá para pegar passa 8 min ou mais depois do horário da rotina: é problema
+JANELA_PREVISAO_MIN = 25       # a previsão vai até ~30 min: antes disso, "nenhum ônibus" não quer dizer nada
+EVENTOS_PROBLEMA = {"buraco": "intervalo maior que o normal", "atraso": "ônibus atrasados", "desvio": "ônibus fora do itinerário",
+                    "viagem_nao_realizada": "viagem que não saiu"}
 
 
 def hora_rio(t: float) -> str: return dt.datetime.fromtimestamp(t, RIO).strftime("%H:%M")
@@ -63,8 +67,88 @@ def quando_sair(p, r: dict, T: float, coords_cache: dict) -> dict:
     antes = f"A {perdido[1]} que chega em {round((perdido[0] - T) / 60)} minutos você não pega. " if perdido and perdido[0] < t else ""
     frase = (f"{r['nome']}: {antes}A {serv} chega no ponto {r['origem']['nome']} às {hora_rio(t)}, em cerca de {chega} minutos. "
              + (f"Saia em {sair} minutos, às {hora_rio(T + sair * 60)}." if sair > 0 else "Saia agora."))
-    return item | {"proximo": {"servico": serv, "chega_em_min": chega, "chegada": hora_rio(t)}, "sair_em_min": sair, "sair_as": hora_rio(T + sair * 60),
+    return item | {"proximo": {"servico": serv, "chega_em_min": chega, "chegada": hora_rio(t), "chegada_ts": t}, "sair_em_min": sair, "sair_as": hora_rio(T + sair * 60),
                    "frase": frase, "depois": [{"servico": s, "chega_em_min": round((x - T) / 60)} for x, s in pegaveis[1:3]]}
+
+
+def _planejada(r: dict, T: float) -> float:
+    agora = dt.datetime.fromtimestamp(T, RIO)
+    h, m = map(int, r["hora"].split(":"))
+    return agora.replace(hour=h, minute=m, second=0, microsecond=0).timestamp()
+
+
+def problemas(info: dict, r: dict, T: float, registro=None) -> list[str]:
+    """O que pode atrapalhar a rotina hoje, em frases curtas. Vazio = tudo certo."""
+    achados = []
+    if not info["hoje"]: return achados
+    planejada = _planejada(r, T)
+    linha = r.get("linha") or (info.get("proximo") or {}).get("servico")
+    if planejada - JANELA_PREVISAO_MIN * 60 <= T <= planejada + 10 * 60:
+        prox = info.get("proximo")
+        if info["sair_em_min"] is None:
+            achados.append(f"Nenhum ônibus{' da ' + linha if linha else ''} dá para pegar agora no ponto {r['origem']['nome']}.")
+        elif prox and prox.get("chegada_ts") and prox["chegada_ts"] - planejada >= ATRASO_LIMITE_MIN * 60:
+            atraso = round((prox["chegada_ts"] - planejada) / 60)
+            achados.append(f"O próximo ônibus da {prox['servico']} só passa às {prox['chegada']}, {atraso} min depois do seu horário ({r['hora']}).")
+    if registro is not None and linha:
+        vistos = set()
+        for e in list(registro.eventos.values()):
+            if e.get("servico") != linha or e.get("caos") or e.get("tipo") not in EVENTOS_PROBLEMA: continue
+            try: t = dt.datetime.fromisoformat(e["detectado_em"].replace("Z", "+00:00")).timestamp()
+            except (KeyError, ValueError): continue
+            if T - 3600 <= t <= T and e["tipo"] not in vistos:
+                vistos.add(e["tipo"])
+                achados.append(f"A operação detectou {EVENTOS_PROBLEMA[e['tipo']]} na linha {linha} às {hora_rio(t)}.")
+        for d in list(registro.decisoes.values()):
+            ev = registro.eventos.get(d.get("id_evento"), {})
+            if ev.get("servico") == linha and d.get("decisao_humana") in ("aceitou", "ajustou") and d.get("texto_final") and d["texto_final"] not in achados:
+                try: t = dt.datetime.fromisoformat(d["decidido_em"].replace("Z", "+00:00")).timestamp()
+                except (KeyError, ValueError): continue
+                if T - 3600 <= t <= T: achados.append(f"Aviso da operação: {d['texto_final']}")
+    return achados[:4]
+
+
+def alternativas(p, r: dict, T: float, coords_cache: dict, limite: int = 3) -> list[dict]:
+    """Outras rotas do ponto de origem ao de destino, sem a linha da rotina (diretas ou com uma troca)."""
+    from app.previsao.planejador import planejar_rotas
+    from app.previsao.rotas import indice
+    if "coords" not in coords_cache: coords_cache["coords"] = indice(p)["coords"]
+    coords = coords_cache["coords"]
+    o, d = coords.get(r["origem"]["stop_id"]), coords.get(r["destino"]["stop_id"])
+    if not o or not d: return []
+    try: rotas = planejar_rotas(p, tuple(o), tuple(d), T, limite=limite + 3, max_trocas=1)
+    except Exception as e:
+        print("agenda: alternativas falharam:", repr(e)[:200]); return []
+    saida = []
+    for rota in rotas:
+        linhas = [x["servico"] for x in rota.get("pernas") or [rota]]
+        if r.get("linha") and r["linha"] in linhas: continue
+        bus = rota["onibus"][0]
+        saida.append({"linhas": linhas, "embarque": rota["embarque"]["nome"], "metros_ate_embarque": rota["embarque"]["metros"],
+                      "onibus_em_min": round(bus["minutos_ate_embarque"]), "minutos_total": round(rota["minutos_total"]),
+                      "chega_as": hora_rio(T + rota["minutos_total"] * 60), "trocas": len(linhas) - 1})
+        if len(saida) >= limite: break
+    return saida
+
+
+def analisar(p, r: dict, T: float, coords_cache: dict, registro=None) -> dict:
+    """quando_sair + o que pode dar errado + rotas alternativas (só quando há problema: o planejador custa)."""
+    info = quando_sair(p, r, T, coords_cache)
+    info["problemas"] = problemas(info, r, T, registro)
+    info["alternativas"] = alternativas(p, r, T, coords_cache) if info["problemas"] else []
+    if info.get("proximo"): info["proximo"].pop("chegada_ts", None)
+    return info
+
+
+def texto_do_problema(info: dict, r: dict) -> tuple[str, str]:
+    linhas = ["Pode haver problema no seu trajeto de hoje:", *[f"- {x}" for x in info["problemas"]]]
+    if info["alternativas"]:
+        linhas += ["", "Outras opções agora:"]
+        for a in info["alternativas"]:
+            linhas.append(f"- {' e depois '.join(a['linhas'])}: embarque em {a['embarque']} ({a['metros_ate_embarque']} m a pé), ônibus em {a['onibus_em_min']} min, "
+                          f"chega por volta das {a['chega_as']} ({a['minutos_total']} min porta a porta).")
+    linhas += ["", info["frase"]]
+    return f"Atenção na sua rotina: {r['nome']}", "\n".join(linhas)
 
 
 def na_janela(r: dict, T: float) -> bool:
@@ -114,8 +198,9 @@ def texto_do_aviso(info: dict, r: dict) -> tuple[str, str]:
 class Avisos:
     """Roda em segundo plano: a cada minuto olha as rotinas de todas as contas e manda o e-mail do marco da vez."""
 
-    def __init__(self, contas, previsor, relogio, enviar=enviar_email, intervalo_s=60):
+    def __init__(self, contas, previsor, relogio, enviar=enviar_email, intervalo_s=60, registro=None):
         self.contas, self.p, self.relogio, self.enviar, self.intervalo = contas, previsor, relogio, enviar, intervalo_s
+        self.registro = registro
         self.enviados: dict[tuple, set[int]] = {}   # (conta, rotina, data) -> marcos já avisados (só na memória)
         self.ultimo_erro: str | None = None
 
@@ -126,9 +211,16 @@ class Avisos:
         for conta in self.contas.todas():
             for i, r in enumerate(conta.get("rotinas", [])):
                 if not r.get("avisar", True) or not na_janela(r, T): continue
-                info = quando_sair(self.p, r, T, cache)
-                if info["sair_em_min"] is None: continue
+                info = analisar(self.p, r, T, cache, self.registro)
                 chave = (conta["user_id"], i, data)
+                if info["problemas"] and "problema" not in self.enviados.get(chave, set()):   # o mais cedo possível, uma vez por dia
+                    email = self.contas.email(conta["user_id"])
+                    if email:
+                        try:
+                            self.enviar(email, *texto_do_problema(info, r))
+                            self.enviados.setdefault(chave, set()).add("problema"); mandados += 1
+                        except RuntimeError as e: self.ultimo_erro = str(e)
+                if info["sair_em_min"] is None: continue
                 marco = marco_da_vez(info["sair_em_min"], r.get("avisos_min") or MARCOS_PADRAO, self.enviados.get(chave, set()))
                 if marco is None: continue
                 email = self.contas.email(conta["user_id"])
