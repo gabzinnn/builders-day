@@ -93,3 +93,26 @@ def rotas(request: Request, origem_lat: float = Query(**LAT), origem_lng: float 
     origem, destino = (origem_lat, origem_lng), (destino_lat, destino_lng)
     lista = planejar_rotas(p, origem, destino, T, limite, max_trocas=1 if baldeacao else 0)
     return {"modo": nome, "feita_em": iso(T), "fonte": "SMTR, Prefeitura do Rio de Janeiro", "rotas": lista}
+
+
+_feed = {}   # (modo, bloco de 30 s) -> (lista, bytes): o feed inteiro custa ~1 s, refeito no máximo a cada 30 s
+
+
+@router.get("/gtfs-rt/trip-updates")
+def gtfs_rt_trip_updates(request: Request, formato: str = Query("pb", pattern=r"^(pb|json)$"), modo: str | None = MODO):
+    """Nosso feed GTFS-realtime (Trip Updates): chegada prevista de cada ônibus nos próximos pontos.
+    pb = protobuf padrão (Moovit, Google Maps e afins leem); json = o mesmo conteúdo legível.
+    Só leitura e sem dado pessoal (veículo, linha, ponto e horário). No replay o horário é o simulado."""
+    from fastapi.responses import Response
+    from app.previsao import gtfsrt
+    p, relogio, nome = fonte(request, modo)
+    T = int(relogio.agora()); chave = (nome, T // 30)
+    if chave not in _feed:
+        _feed.clear()
+        lista = gtfsrt.previsoes(p, T)
+        _feed[chave] = (T, lista, gtfsrt.trip_updates(lista, T, gtfsrt.route_por_linha()))
+    T, lista, dados = _feed[chave]
+    if formato == "json":
+        return {"modo": nome, "simulado": nome == "replay", "feita_em": iso(T), "fonte": "Previsão do No Ponto sobre o GPS da SMTR, Prefeitura do Rio de Janeiro",
+                "viagens": [{**x, "paradas": [{"stop_id": s, "chegada_prevista": iso(t)} for s, t in x["paradas"]]} for x in lista]}
+    return Response(dados, media_type="application/x-protobuf", headers={"Cache-Control": "max-age=30"})
