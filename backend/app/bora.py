@@ -15,6 +15,7 @@ import unicodedata
 import anthropic
 
 from app.previsao.modelo import iso
+from app.previsao.baldeacao import planejar_com_troca
 from app.previsao.rotas import indice, planejar
 from app.triagem import ferramentas, guarda
 
@@ -26,15 +27,18 @@ _chamadas: list[float] = []
 
 SISTEMA = """Você é o Bora, assistente de ônibus da Prefeitura do Rio, para qualquer cidadão, inclusive cego.
 A pessoa diz para onde quer ir. Use as ferramentas: buscar_lugar para achar origem e destino pelo nome,
-rotas_diretas para as linhas sem baldeação, proximos_onibus e avisos_da_linha quando ajudar.
+rotas_diretas para as linhas sem baldeação, rotas_com_baldeacao quando não há linha direta (ou ela é
+muito mais lenta), proximos_onibus e avisos_da_linha quando ajudar.
 - Se a origem não foi dita e a pessoa liberou a localização, use origem "minha_posicao".
 - Se um lugar tem vários candidatos bem diferentes ou nenhum, PERGUNTE qual é (pergunta_de_volta=true).
 - Respeite as preferências da pessoa (linhas a evitar, caminhada máxima, mais rápido ou menos caminhada).
 - Você só sabe o que acontece agora. Para outro horário, diga que só consegue informar os ônibus de agora.
-- Não há baldeação nesta versão: se não houver linha direta, diga com clareza e sugira um ponto maior perto.
+- Baldeação: no máximo uma troca. Diga onde trocar, quanto andar e quanto esperar. Se nem assim houver
+  rota, diga com clareza e sugira um ponto maior perto.
 - resposta é lida em voz alta: até 300 caracteres, comece pela linha e quando ela chega em minutos
   ("a 371 chega em cerca de 4 minutos"), sem siglas nem códigos de ponto, sem inventar número.
-- opcoes: só linhas que vieram de rotas_diretas, da melhor para a pior, no máximo 3.
+- opcoes: só linhas que vieram de rotas_diretas ou rotas_com_baldeacao (servico igual ao da ferramenta,
+  ex.: "371" ou "371 + 383"), da melhor para a pior, no máximo 3.
 - Só fale de ônibus no Rio. Para qualquer outro assunto, diga que só sabe de ônibus."""
 
 SCHEMA = {
@@ -58,6 +62,8 @@ FERRAMENTAS = [
     ferramentas._ferramenta("buscar_lugar", "Pontos de ônibus cujo nome parece com o lugar dito (rua, praça, bairro, terminal).", lugar=T_),
     ferramentas._ferramenta("rotas_diretas", "Linhas diretas (sem baldeação) da origem ao destino, com tempo porta a porta saindo agora. "
                             "origem e destino: stop_id de buscar_lugar, ou origem 'minha_posicao'.", origem=T_, destino=T_),
+    ferramentas._ferramenta("rotas_com_baldeacao", "Rotas com uma troca de linha (duas linhas), com o ponto da troca, "
+                            "a caminhada e a espera, saindo agora. Mesmos parâmetros de rotas_diretas.", origem=T_, destino=T_),
     ferramentas._ferramenta("proximos_onibus", "Próximos ônibus de todas as linhas num ponto, em minutos.", stop_id=T_),
     ferramentas._ferramenta("avisos_da_linha", "Avisos que a operadora aprovou para a linha agora.", servico=T_),
 ]
@@ -90,9 +96,23 @@ class FontesBora:
         achados.sort(key=lambda x: len(x[1]))
         return {"lugar": lugar, "candidatos": [{"stop_id": sid, "nome": n} for sid, n in achados[:6]], "total": len(achados)}
 
+    def _guardar(self, rotas):
+        vistas = {r["servico"] for r in self.rotas_encontradas}
+        self.rotas_encontradas += [r for r in rotas if r["servico"] not in vistas]
+
+    def rotas_com_baldeacao(self, origem, destino):
+        rotas = planejar_com_troca(self.p, self._coord(origem), self._coord(destino), self.T, limite=3)
+        self._guardar(rotas)
+        return {"agora": iso(self.T), "rotas": [
+            {"servico": r["servico"], "embarque": r["embarque"]["nome"], "andar_ate_embarque_m": r["embarque"]["metros"],
+             "troca_em": r["pernas"][0]["desembarque"]["nome"], "embarque_da_segunda": r["pernas"][1]["embarque"]["nome"],
+             "andar_na_troca_m": r["troca"]["metros"], "esperar_na_troca_min": r["troca"]["espera_min"],
+             "desembarque": r["desembarque"]["nome"], "minutos_ate_onibus": r["onibus"][0]["minutos_ate_embarque"],
+             "minutos_total": r["minutos_total"]} for r in rotas]}
+
     def rotas_diretas(self, origem, destino):
         rotas = planejar(self.p, self._coord(origem), self._coord(destino), self.T, limite=4)
-        self.rotas_encontradas = rotas
+        self._guardar(rotas)
         return {"agora": iso(self.T), "rotas": [
             {"servico": r["servico"], "sentido": r["destino"], "embarque": r["embarque"]["nome"],
              "andar_ate_embarque_m": r["embarque"]["metros"], "desembarque": r["desembarque"]["nome"],

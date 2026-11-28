@@ -14,6 +14,10 @@ class FontesFalsas:
         self.rotas_encontradas = [{"servico": "371", "trecho": []}]
         return {"rotas": [{"servico": "371", "embarque": "Praça Seca", "desembarque": "Praça Tiradentes",
                            "minutos_ate_onibus": 4.2, "minutos_total": 65}]}
+    def rotas_com_baldeacao(self, origem, destino):
+        self.rotas_encontradas.append({"servico": "371 + 638", "trecho": []})
+        return {"rotas": [{"servico": "371 + 638", "troca_em": "Engenheiro Nazareth", "esperar_na_troca_min": 0.7,
+                           "minutos_ate_onibus": 4.2, "minutos_total": 68.5}]}
     def proximos_onibus(self, stop_id): return {"chegadas": []}
     def avisos_da_linha(self, servico): return {"avisos": []}
 
@@ -80,3 +84,10 @@ def test_rota_publica_valida_e_limita(monkeypatch):
     assert c.post("/bora", json={"mensagem": "oi", "posicao": {"lat": 10, "lng": 10}}).status_code == 422   # fora do Rio
     codigos = [c.post("/bora", json={"mensagem": "quero ir ao centro"}).status_code for _ in range(8)]
     assert codigos[:4] == [200] * 4 and 429 in codigos
+
+
+def test_baldeacao_entra_como_opcao_quando_veio_da_ferramenta():
+    troca = dict(OPCAO, servico="371 + 638", minutos_total=68.5)
+    r, _ = rodar([usa(chamada("rotas_com_baldeacao", {"origem": "P1", "destino": "P2"})),
+                  final("Pegue a 371 e troque pela 638 em Engenheiro Nazareth. Cerca de 68 minutos no total.", [troca])])
+    assert r["situacao"] == "ok" and [o["servico"] for o in r["opcoes"]] == ["371 + 638"]
