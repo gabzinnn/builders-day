@@ -80,3 +80,19 @@ def test_todo_admin_exige_login(tmp_path, monkeypatch):
     for rota in ("kpis", "ocorrencias", "incidentes", "recomendacoes", "auditoria", "saude", "boletim"):
         r = c.get(f"/admin/{rota}"); assert r.status_code == 200 and r.json().get("modo") == "replay", rota
     assert c.post("/admin/chat", json={"pergunta": PERGUNTAS["reforco"]}).json()["verificado"]
+
+
+def test_precisao_nao_trava_com_o_replay_ocupado(tmp_path):
+    """/admin/kpis carregava infinito: a precisão esperava a trava do replay. Agora desiste em ~2 s."""
+    import threading, time as t
+    est = estado(tmp_path)
+    trava = threading.RLock()
+    est.operacao = NS(trava=trava, det=NS(p=NS(no_ponto={})))
+    pegou, solta = threading.Event(), threading.Event()
+    def ocupa():
+        with trava: pegou.set(); solta.wait(10)
+    threading.Thread(target=ocupa, daemon=True).start(); pegou.wait(2)
+    inicio = t.time()
+    k = Dados(est).kpis()
+    solta.set()
+    assert t.time() - inicio < 4 and k["precisao_2min_pct"] is None and k["ocorrencias_do_dia"] == 6
