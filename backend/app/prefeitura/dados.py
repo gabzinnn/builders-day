@@ -97,19 +97,25 @@ class Dados:
         resultado = {"pct_dentro_2min": None, "amostra": 0, "erro_mediano_s": None, "por_linha": {}}
         det = getattr(self.op, "det", None) if self.op else None
         if det is None or self.prev is None: return resultado
-        reais = []
-        with self.op.trava:
+        # A trava é a mesma do replay: se ele está ocupado (por exemplo, carregando depois de um deploy), não esperamos.
+        # Devolvemos a última medida ou "carregando", em vez de deixar a tela pendurada.
+        if not self.op.trava.acquire(timeout=2):
+            return cache[1] if cache else {**resultado, "carregando": True}
+        reais, erros, limite = [], [], time.time() + 4   # teto de 4 s de cálculo
+        try:
             for (s, sid), lista in list(det.p.no_ponto.items()):
                 for t, v in lista:
                     if self.T - janela_s <= t <= self.T: reais.append((t, v, sid))
             reais.sort(reverse=True)
-            erros = []
             for t, v, sid in reais[: amostra * 3]:
+                if time.time() > limite: break
                 try: prevista = self.prev.preve(v, sid, t - 600)
                 except Exception: prevista = None
                 if prevista is None: continue
                 erros.append((abs(prevista - t), self.prev.servico.get(v, "")))
                 if len(erros) >= amostra: break
+        finally:
+            self.op.trava.release()
         if not erros: return resultado
         por_linha = collections.defaultdict(list)
         for e, serv in erros: por_linha[serv].append(e)

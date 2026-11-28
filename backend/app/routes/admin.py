@@ -1,5 +1,6 @@
 """Área da Prefeitura (/admin/*): tudo exige login com o papel de operador (guard `exigir_admin`, o mesmo do operador).
 Sem token: 401. Conta sem o papel: 403. Somente leitura, sem dado pessoal de passageiro. Toda resposta diz o modo."""
+import time
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -27,7 +28,12 @@ def _com_modo(d: Dados, corpo: dict) -> dict: return {"modo": d.modo, "horario_d
 
 @router.get("/kpis")
 def kpis(request: Request, quem: str = Depends(exigir_admin)):
-    return _dados(request).kpis()
+    """Cache de 20 s (relógio real): a tela consulta sempre e o cálculo da precisão é pesado."""
+    cache = getattr(request.app.state, "_kpis_cache", None)
+    if cache and time.time() - cache[0] < 20: return cache[1]
+    resultado = _dados(request).kpis()
+    request.app.state._kpis_cache = (time.time(), resultado)
+    return resultado
 
 
 @router.get("/ocorrencias")
