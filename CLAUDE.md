@@ -18,7 +18,9 @@ Responde em tempo real (ou em replay com horário simulado visível):
 2. **O que saiu do planejado** (detector de eventos: atraso, viagem que não saiu, desvio, comboio, buraco de intervalo).
 3. **O que vale avisar ao passageiro** (agente de triagem com um modelo **diferente** do detector, e um operador humano que aceita, rejeita ou ajusta, com a decisão registrada).
 
-**Acessibilidade é requisito do produto, não extra:** a tela do passageiro funciona para pessoas cegas e com baixa visão e **lê a previsão em voz alta**. Regras em [docs/acessibilidade.md](docs/acessibilidade.md).
+**Escopo e ordem:** primeiro a parte obrigatória do case (níveis 1 a 3 e entregas). Os extras (acessibilidade com o produto falando, agenda com notificação, rotas alternativas) vêm depois e só quando o Gabriel pedir. Veja [docs/escopo.md](docs/escopo.md).
+
+**Acessibilidade:** o básico (HTML semântico, botão "Ouvir", contraste) já entra na tela do passageiro desde o começo. Regras em [docs/acessibilidade.md](docs/acessibilidade.md).
 
 **Contexto completo do desafio** (enunciado, regras do evento, rubrica, dados, formatos de entrega): [docs/desafio/](docs/desafio/README.md). Os arquivos oficiais ali valem mais que a memória de qualquer pessoa ou do Claude. Fonte dos dados: SMTR, Prefeitura do Rio de Janeiro.
 
@@ -57,6 +59,7 @@ Detalhes em [docs/estrutura-de-pastas.md](docs/estrutura-de-pastas.md).
 
 | Arquivo | Sobre o quê |
 | --- | --- |
+| [docs/escopo.md](docs/escopo.md) | O que fazemos e em que ordem: obrigatório primeiro, extras depois |
 | [docs/processo.md](docs/processo.md) | Como decidimos, como uma regra nasce e como muda |
 | [docs/gitflow.md](docs/gitflow.md) | Branches, commits, PRs e memória depois do pull |
 | [docs/boas-praticas.md](docs/boas-praticas.md) | Como escrever código aqui |
