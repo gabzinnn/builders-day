@@ -104,7 +104,7 @@ def avisos_do_caos(request: Request, servico: str) -> list[dict]:
     if op is None: return []
     return [{"id_evento": f"caos-{c['servico']}-{c['inicio']}", "tipo": "relato_operacao", "stop_id": c["stop_id"], "ponto": c["ponto"],
              "texto": c["aviso"], "aprovado_em": c["inicio"], "aprovado_por_humano": True}
-            for c in op.caos.ativos if c["servico"] == servico and c.get("aviso") and c.get("volta") == op.volta]
+            for c in [*op.caos.ativos, *op.caos.ocorrencias] if c["servico"] == servico and c.get("aviso") and c.get("volta") == op.volta]
 
 
 class PedidoCaos(BaseModel):
@@ -123,10 +123,22 @@ def caos(request: Request, corpo: PedidoCaos, quem: str = Depends(operador)):
     except ValueError as e: raise HTTPException(409, str(e))
 
 
+@router.post("/operador/ocorrencia")
+def ocorrencia(request: Request, corpo: PedidoCaos, quem: str = Depends(operador)):
+    """Atraso por um motivo, sem tirar ônibus: a IA interpreta o motivo, compara com o trânsito medido na linha
+    e diz quanto deve atrasar e se vale evitar a rota. Vai ao passageiro (/avisos e status no card da rota)."""
+    op = getattr(request.app.state, "operacao", None)
+    if op is None: raise HTTPException(503, "O replay não está rodando.")
+    try: return op.caos.lancar_ocorrencia(corpo.servico, quem, corpo.motivo)
+    except LookupError as e: raise HTTPException(404, str(e))
+    except ValueError as e: raise HTTPException(409, str(e))
+
+
 @router.get("/operador/caos")
 def caos_ativos(request: Request, quem: str = Depends(operador)):
     op = getattr(request.app.state, "operacao", None)
-    return {"ativos": [{k: v for k, v in c.items() if k != "inicio_epoch"} for c in (op.caos.ativos if op else [])]}
+    return {"ativos": [{k: v for k, v in c.items() if k != "inicio_epoch"} for c in (op.caos.ativos if op else [])],
+            "ocorrencias": list(op.caos.ocorrencias) if op else []}
 
 
 @router.get("/operador/exportar/{arquivo}", response_class=PlainTextResponse)

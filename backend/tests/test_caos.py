@@ -81,3 +81,14 @@ def test_motivo_do_operador_vira_aviso_com_impacto(tmp_path):
     caso = op.caos.remover_onibus("371", "Ana (time)", "Pneu furado na Av. Brasil")
     assert caso["categoria"] == "problema mecânico no ônibus" and caso["impacto_min"] >= 1
     assert "“Pneu furado na Av. Brasil”" in caso["aviso"] and f"cerca de {caso['impacto_min']} min" in caso["aviso"]
+
+
+def test_ocorrencia_sem_tirar_onibus_vai_ao_passageiro(tmp_path):
+    op, replay, prev = montar(tmp_path)
+    andar(op, replay, 1000 + INTERVALO * 22)
+    tamanhos = {v: len(r) for v, r in prev.gps.items()}
+    caso = op.caos.lancar_ocorrencia("371", "Ana (time)", "trânsito parado na região", usar_ia=False)
+    assert caso["categoria"] == "trânsito intenso" and caso["impacto_min"] >= 1 and "“trânsito parado na região”" in caso["aviso"]
+    assert {v: len(r) for v, r in prev.gps.items()} == tamanhos                 # nenhum ônibus removido
+    replay.T = 1000; op.tick()
+    assert not op.caos.ocorrencias                                              # some quando o replay recomeça
