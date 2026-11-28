@@ -30,6 +30,8 @@ O modelo pronto fica versionado em `modelo/modelo-previsao.pkl`. Só retreine qu
 - `GET /previsao/ponto?stop_id=1014O00094C0` próximos veículos no ponto (até 30 min).
 - `GET /previsao/linhas/{servico}` sentidos da linha. Cada sentido traz `trajeto` (`[[lat, lng], ...]`, um vértice a cada ~40 m) e cada ponto traz `lat` e `lng`, para o mapa. O ponto fica projetado no traçado, a menos de 80 m do ponto real. Vêm do traçado já guardado no modelo; nada a baixar.
 - Em `GET /previsao/ponto`, cada chegada traz `lat` e `lng` do último GPS recebido (mesma regra do instante da previsão). Os campos novos são opcionais: o frontend continua funcionando sem eles.
+- `GET /previsao/pontos-proximos?lat=..&lng=..&raio=500&limite=5` pontos de ônibus (de qualquer linha) perto de uma posição, do mais perto para o mais longe, com `metros`.
+- `GET /previsao/rotas?origem_lat=..&origem_lng=..&destino_lat=..&destino_lng=..` **rotas diretas (sem baldeação)** da origem ao destino, com os ônibus que estão chegando, da mais rápida para a mais lenta. Cada rota traz `servico`, `destino`, o ponto de `embarque` e o de `desembarque` (com `metros` a pé), o `trecho` do traçado entre eles e até 3 `onibus` (`minutos_ate_embarque`, `minutos_no_onibus`, `minutos_total` porta a porta, `lat`/`lng`). Só entra a rota com ônibus chegando ao embarque a tempo de a pessoa chegar andando (1,2 m/s, até 600 m na origem e 800 m no destino). O tempo no ônibus é a mesma previsão do Nível 1, para o próprio veículo até o desembarque. Aceita `modo` e `feita_em` como as outras. Fora do município do Rio, responde 422. Não faz baldeação.
 
 Gerar os CSVs de entrega:
 
