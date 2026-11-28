@@ -1,3 +1,4 @@
+import type { TipoEvento } from "@/lib/tipos";
 import { IconeEvento, type NomeIcone } from "./IconeEvento";
 
 export type Status = "no-horario" | "atraso" | "viagem-nao-saiu" | "mudanca-itinerario" | "comboio" | "buraco-intervalo";
@@ -10,6 +11,12 @@ const dados: Record<Status, { texto: string; icone: NomeIcone; cor: string }> = 
   comboio: { texto: "Comboio", icone: "comboio", cor: "bg-atencao" },
   "buraco-intervalo": { texto: "Buraco de intervalo", icone: "buraco-intervalo", cor: "bg-atencao" },
 };
+
+// Nome do tipo no backend (eventos.csv) para o status da identidade visual.
+const doTipo: Record<TipoEvento, Status> = {
+  buraco: "buraco-intervalo", comboio: "comboio", atraso: "atraso", desvio: "mudanca-itinerario", viagem_nao_realizada: "viagem-nao-saiu",
+};
+export const statusDoTipo = (tipo: TipoEvento): Status => doTipo[tipo] ?? "atraso";
 
 // Cor nunca é a única pista: sempre ícone e texto junto do ponto colorido.
 export function EtiquetaStatus({ status }: { status: Status }) {
