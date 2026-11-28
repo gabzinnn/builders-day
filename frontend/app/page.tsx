@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft, ChevronRight, MessageCircle } from "lucide-react";
+import { ArrowLeft, ChevronRight, Info, MessageCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Botao } from "@/components/Botao";
 import { CabecalhoDaTela } from "@/components/CabecalhoDaTela";
@@ -96,23 +96,27 @@ export default function Passageiro() {
           </>
         ) : (
           <>
-            <button type="button" onClick={() => setTela("bora")} className="flex min-h-14 items-center gap-3 rounded-cartao bg-azul-claro p-4 text-left transition-colors hover:bg-azul-ceu/30">
-              <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-azul-rio text-white"><MessageCircle size={20} strokeWidth={1.5} /></span>
-              <span className="min-w-0 flex-1"><b className="block">Perguntar ao Bora</b><span className="text-sm text-cinza-texto">Prefere conversar? Diga pra onde vai, por texto ou por voz, e o Bora acha a rota.</span></span>
-              <ChevronRight size={20} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-azul-rio" />
+            {/* O Bora como um balão de conversa: quem prefere falar em vez de preencher. */}
+            <button type="button" onClick={() => setTela("bora")} className="group mb-4 flex items-end gap-3 justify-self-start text-left">
+              <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-azul-rio text-white"><MessageCircle size={22} strokeWidth={1.5} /></span>
+              <span className="rounded-cartao rounded-bl-none bg-azul-rio px-4 py-3 text-white shadow-sm transition-colors group-hover:bg-azul-noite">
+                <b className="block">Prefere conversar? Fale com o Bora</b>
+                <span className="text-sm text-azul-claro">Diga pra onde vai, por texto ou por voz, e ele acha a rota.</span>
+              </span>
+              <ChevronRight size={20} strokeWidth={1.5} aria-hidden="true" className="mb-3 shrink-0 text-azul-rio transition-transform group-hover:translate-x-1 motion-reduce:transform-none" />
             </button>
-            <Origem local={origem} onLocal={setOrigem} onPorLinha={() => setTela("linha")} />
+            <Origem local={origem} onLocal={setOrigem} onPorLinha={() => setTela("linha")} ultima={!origem} />
             {origem && <Destino local={destino} onLocal={setDestino} />}
             {origem && destino && modo && <Rotas origem={origem} destino={destino} modo={modo} agora={agora} onPorLinha={() => setTela("linha")} />}
           </>
         )}
       </div>
 
-      <Mensagem tom="info" compacta className="mt-8">
+      <p className="mt-10 flex gap-2 text-sm text-cinza-texto"><Info size={16} strokeWidth={1.5} aria-hidden="true" className="mt-0.5 shrink-0" /><span>
         {modo === "replay"
           ? "Isto é um replay de um sábado de manhã (10h às 11h10), com a previsão calculada ao vivo pelo servidor. O relógio acima é o horário simulado."
           : "Ao vivo: posições de GPS atuais da SMTR, buscadas a cada minuto, e previsão calculada agora pelo servidor. Fonte: SMTR, Prefeitura do Rio de Janeiro."}
-      </Mensagem>
+      </span></p>
     </div>
   );
 }

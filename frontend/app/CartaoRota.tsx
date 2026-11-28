@@ -1,8 +1,7 @@
-import { ArrowRight, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { Botao } from "@/components/Botao";
 import { BotaoOuvir } from "@/components/BotaoOuvir";
 import { Letreiro } from "@/components/Letreiro";
-import { SeloLinha } from "@/components/SeloLinha";
 import type { Aviso, Rota } from "@/lib/api";
 import { textoDistancia } from "@/lib/geo";
 import { horaRio } from "@/lib/hora";
@@ -19,55 +18,55 @@ export function CartaoRota({ rota, minutosAteEmbarque, vitorias, selecionada, av
   const defasagem = (primeiro.minutos_ate_embarque - minutosAteEmbarque) * 60_000; // quanto o relógio andou desde a consulta
   const chegaDestino = new Date(new Date((b ?? a).onibus[0].chega_destino).getTime() + defasagem).toISOString();
   const caminhaTroca = rota.troca?.metros ?? 0;
+  const urgente = minutosAteEmbarque <= 3;
+  const passo = "relative pl-6 before:absolute before:left-[5px] before:top-1.5 before:size-2.5 before:rounded-full before:border-2 before:border-azul-rio before:bg-nevoa";
+  // Sem caixa: o tempo em número grande à esquerda, a "frente do ônibus" (letreiro) e a viagem como uma linha de pontos.
+  // Entre uma opção e outra, só o tracejado da rua. A escolhida no mapa ganha a faixa amarela na lateral.
   return (
-    <li className={`overflow-hidden rounded-cartao bg-white shadow-sm ${selecionada ? "ring-2 ring-azul-rio" : ""}`}>
-      <div className="flex flex-wrap items-center gap-2 bg-azul-noite px-5 py-3 text-white">
-        <SeloLinha linha={a.servico} sobre="escuro" />
-        {b && <><ArrowRight size={16} strokeWidth={1.5} aria-label="depois" /><SeloLinha linha={b.servico} sobre="escuro" /></>}
-        <Letreiro aria-hidden tamanho="p" className="px-2 py-1">{rota.destino}</Letreiro><span className="sr-only">rumo a {rota.destino}</span>
-        <span className="rounded-full bg-white/15 px-2 py-0.5 text-xs font-semibold">{b ? "1 troca" : "Direto"}</span>
-        {vitorias.map((v) => (
-          <span key={v} className="rounded-full bg-white/15 px-2 py-0.5 text-xs font-semibold">{CRITERIOS.find((c) => c.id === v)?.nome}</span>
-        ))}
+    <li className={`surge relative grid gap-4 border-b-2 border-dashed border-azul-rio/25 py-7 pl-4 sm:grid-cols-[9rem_1fr] sm:gap-8 ${selecionada ? "before:absolute before:inset-y-6 before:left-0 before:w-1 before:rounded-full before:bg-amarelo-sol" : ""}`}>
+      <div>
+        <p className="text-sm text-cinza-texto">{minutosAteEmbarque < 1 ? "O ônibus está chegando" : "Ônibus no ponto em"}</p>
+        <p className={`font-mono text-5xl font-bold tabular-nums leading-none ${urgente ? "text-vermelho-carioca" : "text-azul-noite"}`}>
+          {minutosAteEmbarque < 1 ? "já" : <>{Math.round(minutosAteEmbarque)}<span className="ml-1 text-xl font-medium text-cinza-texto">min</span></>}
+        </p>
+        <p className="mt-2 text-sm text-cinza-texto">chega às <b className="font-mono text-azul-noite">{horaRio(chegaDestino)}</b><br />{Math.round(rota.minutos_total)} min no total · {textoDistancia(rota.caminhada_m)} a pé</p>
       </div>
-      <div className="p-5">
-        <div className={`flex flex-wrap items-end justify-between gap-3 rounded-cartao p-4 ${minutosAteEmbarque <= 3 ? "bg-amarelo-sol" : "bg-azul-claro"}`}>
-          <div>
-            <p className="text-sm font-semibold text-azul-noite">{minutosAteEmbarque < 1 ? "O ônibus está chegando ao ponto" : "O ônibus chega ao ponto em"}</p>
-            <p className="text-5xl font-semibold tabular-nums leading-none text-azul-noite">
-              {minutosAteEmbarque < 1 ? "agora" : <>{Math.round(minutosAteEmbarque)}<span className="ml-2 text-xl font-medium text-azul-noite/70">min</span></>}
-            </p>
-          </div>
-          <p className="text-right text-sm text-azul-noite">
-            Você chega por volta das <b className="font-mono text-base font-medium">{horaRio(chegaDestino)}</b><br />
-            <b>{Math.round(rota.minutos_total)} min</b> porta a porta · <b>{textoDistancia(rota.caminhada_m)}</b> a pé
-          </p>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="sr-only">Linha {a.servico}{b ? ` e depois linha ${b.servico}` : ""}, rumo a {rota.destino}</span>
+          <Letreiro aria-hidden className="px-3 py-1.5">
+            <span className="mr-3">{a.servico}{b && <> › {b.servico}</>}</span>{rota.destino}
+          </Letreiro>
+          <span className="text-sm font-medium text-cinza-texto">{b ? "1 troca" : "direto"}</span>
+          {vitorias.map((v) => (
+            <span key={v} className="rounded-full bg-amarelo-sol px-2 py-0.5 text-xs font-semibold text-azul-noite">{CRITERIOS.find((c) => c.id === v)?.nome}</span>
+          ))}
         </div>
-        <ol className="mt-4 grid gap-3 text-sm">
-          <li><b>1. Ande até o ponto {a.embarque.nome}</b>, a {textoDistancia(a.embarque.metros)} de você.</li>
-          <li><b>2. Pegue a {a.servico}</b>: {Math.round(primeiro.minutos_no_onibus)} min no ônibus <span className="font-mono text-cinza-texto">({primeiro.estimado ? `estimado, um a cada ~${primeiro.intervalo_min} min` : primeiro.id_veiculo})</span>{b && <>, até <b>{a.desembarque.nome}</b></>}.</li>
+        <ol className="mt-4 grid gap-2.5 border-l-2 border-azul-rio/30 pl-0 text-sm">
+          <li className={passo}>Ande até o ponto <b>{a.embarque.nome}</b>, a {textoDistancia(a.embarque.metros)}.</li>
+          <li className={passo}>Pegue a <b>{a.servico}</b>: {Math.round(primeiro.minutos_no_onibus)} min no ônibus <span className="text-cinza-texto">({primeiro.estimado ? `estimado, um a cada ~${primeiro.intervalo_min} min` : primeiro.id_veiculo})</span>{b && <>, até <b>{a.desembarque.nome}</b></>}.</li>
           {b ? (
             <>
-              <li>
-                <b>3. Troque de ônibus.</b> {caminhaTroca > 0 ? <>Ande {textoDistancia(caminhaTroca)} até o ponto <b>{b.embarque.nome}</b> e espere</> : <>No mesmo ponto, espere</>} a linha {b.servico}
-                {(rota.troca?.espera_min ?? 0) >= 1 && <> (cerca de {Math.round(rota.troca!.espera_min)} min de espera)</>}.
+              <li className={passo}>
+                Troque de ônibus: {caminhaTroca > 0 ? <>ande {textoDistancia(caminhaTroca)} até <b>{b.embarque.nome}</b> e espere</> : <>no mesmo ponto, espere</>} a {b.servico}
+                {(rota.troca?.espera_min ?? 0) >= 1 && <> (cerca de {Math.round(rota.troca!.espera_min)} min)</>}.
               </li>
-              <li><b>4. Pegue a {b.servico}</b>: {Math.round(b.onibus[0].minutos_no_onibus)} min no ônibus <span className="font-mono text-cinza-texto">({b.onibus[0].estimado ? `estimado, um a cada ~${b.onibus[0].intervalo_min} min` : b.onibus[0].id_veiculo})</span>.</li>
-              <li><b>5. Desça em {b.desembarque.nome}</b>, a {textoDistancia(b.desembarque.metros)} do seu destino.</li>
+              <li className={passo}>Pegue a <b>{b.servico}</b>: {Math.round(b.onibus[0].minutos_no_onibus)} min no ônibus <span className="text-cinza-texto">({b.onibus[0].estimado ? `estimado, um a cada ~${b.onibus[0].intervalo_min} min` : b.onibus[0].id_veiculo})</span>.</li>
+              <li className={passo}>Desça em <b>{b.desembarque.nome}</b>, a {textoDistancia(b.desembarque.metros)} do destino.</li>
             </>
           ) : (
-            <li><b>3. Desça em {a.desembarque.nome}</b>, a {textoDistancia(a.desembarque.metros)} do seu destino.</li>
+            <li className={passo}>Desça em <b>{a.desembarque.nome}</b>, a {textoDistancia(a.desembarque.metros)} do destino.</li>
           )}
         </ol>
         {depois.length > 0 && !b && (
           <p className="mt-3 text-sm text-cinza-texto">
-            Se perder, depois vêm: {depois.map((o) => `${Math.max(1, Math.round(o.minutos_ate_embarque - (primeiro.minutos_ate_embarque - minutosAteEmbarque)))} min`).join(" e ")}.
+            Se perder, depois vêm em {depois.map((o) => `${Math.max(1, Math.round(o.minutos_ate_embarque - (primeiro.minutos_ate_embarque - minutosAteEmbarque)))} min`).join(" e ")}.
           </p>
         )}
         {rota.pernas.map((p) => (avisos[p.servico]?.length ? <div key={p.servico} className="mt-4"><AvisosDaOperacao servico={p.servico} avisos={avisos[p.servico]} /></div> : null))}
         <div className="mt-4 flex flex-wrap gap-2">
           <BotaoOuvir texto={falaDaRota(rota, minutosAteEmbarque)} />
-          <Botao aria-pressed={selecionada} onClick={onVerNoMapa} className={selecionada ? "border-azul-rio bg-azul-claro" : ""}>
+          <Botao aria-pressed={selecionada} onClick={onVerNoMapa} className={selecionada ? "border-amarelo-sol bg-amarelo-sol" : ""}>
             <MapPin size={16} strokeWidth={1.5} aria-hidden="true" /> {selecionada ? "Mostrando no mapa" : "Ver no mapa"}
           </Botao>
         </div>

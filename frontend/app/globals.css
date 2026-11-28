@@ -64,12 +64,13 @@ html.contraste-alto #app-raiz img, html.contraste-alto #app-raiz .leaflet-contai
   .letreiro-linha, .letreiro-acende { animation: none; }
 }
 
-/* Linha do ônibus no topo: o ônibus anda devagar pela rua tracejada, de ponto em ponto. Sem movimento reduzido, fica parado. */
-@keyframes onibus-anda {
-  0% { left: 0; }
-  100% { left: calc(100% - 2.25rem); }
+/* "Subir e aparecer": o que acabou de surgir (parada preenchida, resultado, opção de rota) sobe um pouco e aparece.
+   Responde a uma ação da pessoa; com movimento reduzido, aparece direto. */
+@keyframes surge {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: none; }
 }
-.onibus-anda { animation: onibus-anda 16s linear infinite; }
+.surge { animation: surge 460ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @media (prefers-reduced-motion: reduce) {
-  .onibus-anda { animation: none; left: 58%; }
+  .surge { animation: none; }
 }

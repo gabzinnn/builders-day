@@ -1,15 +1,14 @@
-import { Passo } from "./Passo";
 import { Botao } from "@/components/Botao";
+import { Parada } from "./Parada";
 
-// Passo já respondido: mostra o que a pessoa escolheu e deixa trocar.
-export function Escolhido({ n, titulo, nome, onTrocar }: { n: number; titulo: string; nome: string; onTrocar: () => void }) {
+// Passo já respondido: a parada mostra o que a pessoa escolheu e deixa trocar.
+export function Escolhido({ n, titulo, nome, onTrocar, ultima = false }: { n: number; titulo: string; nome: string; onTrocar: () => void; ultima?: boolean }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-cartao bg-white shadow-sm p-4">
-      <p className="min-w-0">
-        <Passo n={n}>{titulo}</Passo>
-        <b className="mt-1 block break-words font-semibold">{nome}</b>
-      </p>
-      <Botao onClick={onTrocar}>Trocar</Botao>
-    </div>
+    <Parada n={n} ultima={ultima} titulo={<span className="text-sm font-medium text-cinza-texto">{titulo}</span>}>
+      <div className="-mt-2 flex flex-wrap items-center justify-between gap-3">
+        <b className="min-w-0 break-words text-lg font-semibold">{nome}</b>
+        <Botao onClick={onTrocar}>Trocar</Botao>
+      </div>
+    </Parada>
   );
 }
