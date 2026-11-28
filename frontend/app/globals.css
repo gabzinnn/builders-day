@@ -30,3 +30,7 @@ body {
   font-size: 16px;
 }
 
+/* Mapa */
+.pino-onibus { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9999px; background: var(--vermelho-carioca); border: 3px solid var(--branco); box-shadow: 0 1px 4px rgb(11 53 88 / 0.4); color: var(--branco); }
+.leaflet-container { font-family: inherit; }
+@media (prefers-reduced-motion: reduce) { .leaflet-zoom-anim .leaflet-zoom-animated { transition: none; } }

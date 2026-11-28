@@ -1,4 +1,6 @@
 import axios from "axios";
+import { linhasExemplo, PREVIEW, previsoesExemplo } from "./preview";
+import type { Linha, PrevisaoOnibus } from "./tipos";
 
 // Único lugar que fala com o backend (docs/frontend/api.md).
 export const api = axios.create({
@@ -19,4 +21,13 @@ api.interceptors.response.use(
   },
 );
 
-// Uma função tipada por endpoint entra aqui quando o contrato do backend estiver definido.
+// Rotas abaixo são o formato esperado; ajustar quando o backend definir o contrato.
+export async function buscarLinhas(): Promise<Linha[]> {
+  if (PREVIEW) return linhasExemplo;
+  return (await api.get<Linha[]>("/linhas")).data;
+}
+
+export async function buscarPrevisoes(servico: string, stopId: string): Promise<PrevisaoOnibus[]> {
+  if (PREVIEW) return previsoesExemplo(stopId);
+  return (await api.get<PrevisaoOnibus[]>("/previsao", { params: { servico, stop_id: stopId } })).data;
+}
