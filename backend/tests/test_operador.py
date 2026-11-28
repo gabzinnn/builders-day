@@ -48,6 +48,7 @@ def montar(tmp_path, monkeypatch):
     while not op.fila.empty(): op.triar_proximo()
     api = FastAPI(); api.include_router(rotas.router)
     api.state.registro, api.state.replay = reg, replay
+    api.state.previsor = previsor_falso({})
     return api, reg
 
 
@@ -66,6 +67,12 @@ def test_fluxo_completo_ate_os_csvs(tmp_path, monkeypatch):
     assert cliente.get("/eventos").json()[-1]["decisao"]["decisao_humana"] == "aceitou"
     assert cliente.post("/triagem/nao-existe", json={"decisao_humana": "aceitou"}).status_code == 404
 
+    api.dependency_overrides.clear()                                           # avisos são públicos
+    avisos = cliente.get("/avisos", params={"servico": "371"}).json()["avisos"]
+    assert [a["texto"] for a in avisos] == ["Linha 371 com intervalo maior que o normal."]
+    assert cliente.get("/avisos", params={"servico": "999"}).json()["avisos"] == []
+    assert cliente.get("/avisos", params={"servico": "371; drop"}).status_code == 422
+
     exportar(Registro(str(tmp_path / "registro")), str(tmp_path / "entregas"))   # relido do arquivo
     with open(tmp_path / "entregas" / "decisoes.csv") as f: linhas = list(csv.DictReader(f))
     assert list(linhas[0]) == DECISOES and linhas[0]["decisao_humana"] == "aceitou"
@@ -79,3 +86,12 @@ def test_rotas_do_operador_negam_sem_login(tmp_path, monkeypatch):
     assert cliente.get("/eventos").status_code == 503                       # login não configurado: nega
     monkeypatch.setenv("SUPABASE_URL", "https://exemplo.supabase.co"); monkeypatch.setenv("SUPABASE_ANON_KEY", "x")
     assert cliente.get("/eventos").status_code == 401                       # sem token
+
+
+def test_aviso_rejeitado_nao_chega_ao_passageiro(tmp_path, monkeypatch):
+    api, reg = montar(tmp_path, monkeypatch)
+    api.dependency_overrides[operador] = lambda: "Ana (time)"
+    cliente = TestClient(api)
+    for a in cliente.get("/eventos").json():
+        cliente.post(f"/triagem/{a['id_evento']}", json={"decisao_humana": "rejeitou"})
+    assert cliente.get("/avisos", params={"servico": "371"}).json()["avisos"] == []
