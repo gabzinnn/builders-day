@@ -82,12 +82,12 @@ export function Rotas({ origem, destino, modo, agora, onPorLinha }: {
       <div className="mt-3"><Segmentado rotulo="Ordenar as rotas" opcoes={CRITERIOS} valor={criterio} onMudar={setCriterio} /></div>
 
       {mapa && (
-        <div className="mt-4 overflow-hidden rounded-cartao bg-white shadow-sm">
+        <div className="surge mt-4 overflow-hidden rounded-cartao">
           <MapaRotasCarregavel origem={origem} destino={destino} rota={mapa} />
         </div>
       )}
 
-      <ul className="mt-4 grid gap-4">
+      <ul className="mt-2 grid">
         {lista.map((r) => (
           <CartaoRota key={r.shape_id} rota={r} vitorias={vitorias(rotas, r)} selecionada={r === mapa}
             minutosAteEmbarque={agora !== undefined ? minutosAte(r.onibus[0].chega_embarque, agora) : r.onibus[0].minutos_ate_embarque}

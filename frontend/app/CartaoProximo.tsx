@@ -13,7 +13,7 @@ export function CartaoProximo({ servico, destino, ponto, proximos, fala }: {
 }) {
   const [primeiro, ...depois] = proximos;
   return (
-    <section aria-labelledby="titulo-proximo" className="overflow-hidden rounded-cartao bg-white shadow-sm">
+    <section aria-labelledby="titulo-proximo" className="surge overflow-hidden rounded-cartao bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 bg-azul-noite px-5 py-4 text-white">
         <h2 id="titulo-proximo" className="min-w-0 flex-1">
           <span className="sr-only">Linha {servico} rumo a {destino}</span>
