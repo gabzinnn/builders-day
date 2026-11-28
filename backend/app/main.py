@@ -19,7 +19,8 @@ from app.previsao.aovivo import AoVivo
 from app.previsao.modelo import Previsor, ts, iso
 from app.config import DATA_DIR as DATA, MODELO
 from app.routes import bora, conta, operador, previsao
-from app.conta import Contas
+from app.conta import ContaIndisponivel, Contas
+from fastapi.responses import JSONResponse
 from app.registro import Registro
 from app.operacao import Operacao
 
@@ -41,6 +42,11 @@ app.include_router(previsao.router)
 app.include_router(operador.router)
 app.include_router(bora.router)
 app.include_router(conta.router)
+
+
+@app.exception_handler(ContaIndisponivel)
+def conta_indisponivel(request, exc):
+    return JSONResponse(status_code=503, content={"detail": "As contas estão indisponíveis no momento. Tente de novo em instantes."})
 
 
 @app.on_event("startup")
