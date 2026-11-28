@@ -87,3 +87,11 @@ def test_chat_usa_o_agente_na_pergunta_livre_e_grava_auditoria(tmp_path, monkeyp
 
 
 _real = agente.perguntar
+
+
+def test_replay_nunca_diz_hoje(tmp_path):
+    from app.prefeitura.chat import PERGUNTAS
+    d = Dados(estado(tmp_path))
+    for p in PERGUNTAS.values():
+        r = responder(p, d, usar_modelo=False)
+        assert "hoje" not in r.model_dump_json(include={"conclusao", "blocos"}).lower(), p

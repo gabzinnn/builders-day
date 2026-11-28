@@ -15,6 +15,7 @@ import collections
 import datetime as dt
 import json
 import os
+import re
 import threading
 import time
 import uuid
@@ -267,6 +268,27 @@ def pelo_modelo(pergunta: str) -> str | None:
         return None
 
 
+
+_HOJE = [(re.compile(r"\breplay de hoje\b"), "replay do sábado gravado"), (re.compile(r"\bde hoje\b"), "do sábado gravado"),
+         (re.compile(r"\bDe hoje\b"), "Do sábado gravado"), (re.compile(r"\bhoje\b"), "no sábado gravado"),
+         (re.compile(r"\bHoje\b"), "Sábado gravado")]
+
+
+def sem_hoje(texto: str) -> str:
+    """No replay os dados são de um sábado gravado, não de hoje: nenhum texto da resposta pode dizer "hoje"."""
+    for padrao, troca in _HOJE: texto = padrao.sub(troca, texto)
+    return texto
+
+
+def _replay_sem_hoje(r: Resposta) -> Resposta:
+    if r.modo != "replay": return r
+    r.conclusao = sem_hoje(r.conclusao)
+    for b in r.blocos:
+        for campo in ("texto", "titulo", "alt", "rotulo"):
+            if isinstance(getattr(b, campo, None), str): setattr(b, campo, sem_hoje(getattr(b, campo)))
+        for serie in getattr(b, "series", None) or []: serie.nome = sem_hoje(serie.nome)
+    return r
+
 class Auditoria:
     """Cada resposta do chat, em arquivo (uma linha JSON) e na memória. Sem dado pessoal de passageiro."""
     def __init__(self, pasta: str | None = None):
@@ -294,6 +316,7 @@ def responder(pergunta: str, d: Dados, auditoria: Auditoria | None = None, quem:
             r = Resposta(id=uuid.uuid4().hex[:12], pergunta=pergunta[:500], criado_em=iso(time.time()), modo=d.modo, horario_dos_dados=d.horario,
                          conclusao=res["conclusao"], blocos=res["blocos"], consultas=res["consultas"], sugestoes=res["sugestoes"] or SEGUINTES["boletim"],
                          verificado=res["verificado"], roteamento="agente", modelo_ia=res["uso"]["modelo"])
+            _replay_sem_hoje(r)
             _auditar(auditoria, r, quem, res["uso"])
             return r
     if analise is None:
@@ -308,6 +331,7 @@ def responder(pergunta: str, d: Dados, auditoria: Auditoria | None = None, quem:
     verificado = verificar(blocos, d) if any(isinstance(b, Numero) for b in blocos) else True
     r = Resposta(id=uuid.uuid4().hex[:12], pergunta=pergunta[:500], criado_em=iso(time.time()), modo=d.modo, horario_dos_dados=d.horario,
                  conclusao=conclusao, blocos=blocos, consultas=consultas, sugestoes=sugestoes[:2], verificado=verificado, roteamento=roteamento)
+    _replay_sem_hoje(r)
     _auditar(auditoria, r, quem, uso)
     return r
 
