@@ -7,6 +7,10 @@ Painel para a gestão da Prefeitura: o que aconteceu na operação dos ônibus, 
 - Todo endpoint `/admin/*` usa o guard `exigir_admin` (`backend/app/routes/admin.py`). Ele **é o mesmo guard do operador** (`app.guards.operador`): login no Supabase Auth e `app_metadata.papel = "operador"`. Sem token: 401. Conta sem o papel: 403. Não há login novo.
 - Toda resposta traz `modo` e `horario_dos_dados`. Hoje é sempre `replay`, porque o detector e a triagem rodam só no replay (D-005), com horário simulado.
 
+## Tela (`frontend/app/prefeitura/`)
+
+Uma página com oito abas: Pergunte aos dados (abre primeiro), Visão geral, Ocorrências, Incidentes, Recomendações, Auditoria, Saúde dos dados e Boletim. Sem sessão, ela pede o login de operador (`/operador/login`). No topo ficam o horário simulado do replay e o modo. `BlocosAdmin.tsx` tem um renderizador por tipo de bloco; o gráfico é SVG próprio, com texto alternativo; o mapa usa o Leaflet e o fundo do `app/mapa.tsx`. "Ver demo guiada" roda as 6 perguntas em sequência e pode ser parada. Links de ação abrem a fila do operador ou a aba Ocorrências já filtrada (`?aba=ocorrencias&linha=371`).
+
 ## Endpoints
 
 | Rota | O que devolve |
