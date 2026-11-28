@@ -160,7 +160,7 @@ export default function MinhaRotina() {
               {rotinas.map((r, i) => editando === i ? (
                 <li key={i}><EditorRotina inicial={r} modo={modo} onSalvar={(nova) => salvar(rotinas.map((x, j) => (j === i ? nova : x)))} onCancelar={() => setEditando(null)} /></li>
               ) : (
-                <li key={i} className="rounded-cartao border border-linha bg-white p-5">
+                <li key={i} className="rounded-cartao border border-linha bg-white shadow-sm p-5">
                   <div className="flex flex-wrap items-center gap-2">
                     {r.linha && <SeloLinha linha={r.linha} />}
                     <h3 className="font-semibold">{r.nome}</h3>
@@ -191,7 +191,7 @@ export default function MinhaRotina() {
             </ul>
           </section>
 
-          <section aria-labelledby="titulo-conta" className="rounded-cartao border border-linha bg-white p-5">
+          <section aria-labelledby="titulo-conta" className="rounded-cartao border border-linha bg-white shadow-sm p-5">
             <h2 id="titulo-conta" className="font-semibold">Sua conta</h2>
             <p className="mt-1 text-sm text-cinza-texto">
               {sessao?.user.email ? <>Entrou como <b className="text-azul-noite">{nome ? `${nome} · ` : ""}{sessao.user.email}</b>{cpf && <> · CPF <span className="font-mono">{cpf}</span></>}. </> : null}

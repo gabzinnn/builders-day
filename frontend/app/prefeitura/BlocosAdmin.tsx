@@ -16,12 +16,12 @@ export function BlocosAdmin({ blocos, onExportar }: { blocos: BlocoAdmin[]; onEx
       {outros.map((b, i) => {
         switch (b.tipo) {
           case "texto": return b.formato === "boletim"
-            ? <pre key={i} className="whitespace-pre-wrap rounded-cartao border border-linha bg-white p-4 font-sans text-base leading-relaxed">{b.texto}</pre>
+            ? <pre key={i} className="whitespace-pre-wrap rounded-cartao border border-linha bg-white shadow-sm p-4 font-sans text-base leading-relaxed">{b.texto}</pre>
             : <p key={i} className="max-w-prose">{b.texto}</p>;
           case "grafico": return <Grafico key={i} bloco={b} />;
           case "tabela": return <Tabela key={i} bloco={b} />;
           case "mapa": return (
-            <figure key={i} className="overflow-hidden rounded-cartao border border-linha bg-white">
+            <figure key={i} className="overflow-hidden rounded-cartao border border-linha bg-white shadow-sm">
               <figcaption className="px-4 py-3 font-semibold">{b.titulo}</figcaption>
               {b.marcadores.length ? <MapaMarcadoresCarregavel marcadores={b.marcadores} alt={b.alt} /> : <p className="px-4 pb-4 text-cinza-texto">Nenhuma ocorrência com local conhecido.</p>}
             </figure>
@@ -47,7 +47,7 @@ export function BlocosAdmin({ blocos, onExportar }: { blocos: BlocoAdmin[]; onEx
 
 export function BlocoNumero({ bloco }: { bloco: Extract<BlocoAdmin, { tipo: "numero" }> }) {
   return (
-    <div className="rounded-cartao border border-linha bg-white p-4">
+    <div className="rounded-cartao border border-linha bg-white shadow-sm p-4">
       <p className="text-sm text-cinza-texto">{bloco.rotulo}</p>
       <p className="mt-1 font-mono text-3xl font-medium tabular-nums text-azul-noite">
         {bloco.valor === null ? "—" : bloco.valor.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}
@@ -69,7 +69,7 @@ export function Grafico({ bloco }: { bloco: Extract<BlocoAdmin, { tipo: "grafico
   const max = Math.max(1, ...valores);
   const vazio = bloco.series.every((s) => s.pontos.every((p) => p.valor === null));
   return (
-    <figure className="rounded-cartao border border-linha bg-white p-4">
+    <figure className="rounded-cartao border border-linha bg-white shadow-sm p-4">
       <figcaption className="font-semibold">{bloco.titulo}{bloco.unidade && <span className="font-normal text-cinza-texto"> ({bloco.unidade})</span>}</figcaption>
       {vazio ? <p className="mt-2 text-cinza-texto">Sem dados para desenhar este gráfico.</p> : bloco.forma === "barras" ? (
         <ul className="mt-3 grid gap-2" aria-label={bloco.alt}>
@@ -106,7 +106,7 @@ export function Grafico({ bloco }: { bloco: Extract<BlocoAdmin, { tipo: "grafico
 export function Tabela({ bloco }: { bloco: Extract<BlocoAdmin, { tipo: "tabela" }> }) {
   if (!bloco.linhas.length) return <p className="text-cinza-texto">{bloco.titulo}: nada para mostrar.</p>;
   return (
-    <div className="overflow-x-auto rounded-cartao border border-linha bg-white">
+    <div className="overflow-x-auto rounded-cartao border border-linha bg-white shadow-sm">
       <table className="w-full text-left text-sm">
         <caption className="px-4 py-3 text-left font-semibold">{bloco.titulo}</caption>
         <thead className="bg-nevoa"><tr>{bloco.colunas.map((c) => <th key={c} scope="col" className="px-4 py-2 font-semibold">{c}</th>)}</tr></thead>
