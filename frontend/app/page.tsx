@@ -36,9 +36,10 @@ export default function Passageiro() {
   // Ao vivo sem minuto novo há mais de 5 min, ou com o minuto vazio: a API da SMTR está fora ou atrasada. Avisamos em vez de fingir.
   // Sem nenhum ônibus no ao vivo, a tela já abre no replay (acima).
   const ultimo = infoModo?.ultimo_minuto ? new Date(infoModo.ultimo_minuto).getTime() : undefined;
+  // A SMTR responde, mas sem nenhum ônibus (ou com erro): aviso claro no topo, em qualquer modo.
+  const aoVivoFora = !!estado?.modos.aovivo && !estado.modos.aovivo.veiculos;
   const semDados = modo !== "aovivo" || !estado ? undefined
     : !ultimo ? "· carregando dados da SMTR…"
-    : !infoModo?.veiculos ? "· a SMTR não está mandando GPS agora, troque para o replay"
     : agora !== undefined && agora - ultimo > 5 * 60_000 ? "· sem dados novos da SMTR, troque para o replay" : undefined;
 
   return (
@@ -68,6 +69,19 @@ export default function Passageiro() {
         <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-6 bg-repeat-x" style={{ backgroundImage: `url(${calcadao.src})` }} />
       </div>
 
+
+      {aoVivoFora && (
+        <div role="status" className="mt-4 rounded-cartao border border-atencao/40 bg-atencao-fundo p-4 text-atencao">
+          <p className="font-semibold">O ao vivo está fora do ar agora.</p>
+          <p className="mt-1">
+            A Prefeitura do Rio (SMTR) não está enviando a posição dos ônibus.{" "}
+            {modo === "replay" ? "Por isso você está vendo um replay gravado de um sábado, com horário simulado." : "Por isso não aparece nenhum ônibus no ao vivo."}
+          </p>
+          {modo !== "replay" && estado?.modos.replay && (
+            <button type="button" onClick={() => setModo("replay")} className="mt-2 min-h-10 rounded-p bg-azul-rio px-4 font-semibold text-white hover:bg-azul-noite">Ver o replay de um sábado</button>
+          )}
+        </div>
+      )}
 
       {erro && !estado && <p role="alert" className="mt-4 rounded-cartao bg-critico-fundo p-4 text-critico">{erro}</p>}
 
