@@ -106,18 +106,18 @@ export default function Passageiro() {
       </div>
 
       <form className="mt-4 grid gap-4 rounded-cartao border border-linha bg-white p-5 sm:grid-cols-[9rem_1fr]" onSubmit={(e) => e.preventDefault()}>
-        <label className="text-sm font-medium">Linha
+        <label className="min-w-0 text-sm font-medium">Linha
           <input className={`${campo} font-mono text-lg`} list="linhas" value={busca} inputMode="text" autoComplete="off" placeholder="Ex.: 371"
             onChange={(e) => escolherLinha(e.target.value.trim())} />
           <datalist id="linhas">{linhas.map((l) => <option key={l} value={l} />)}</datalist>
         </label>
-        <div className="grid gap-4">
+        <div className="grid min-w-0 gap-4">
           {sentidos.length > 0 && <SeletorSentido sentidos={sentidos} shape={shape} onEscolher={(s) => {
             setShape(s);
             setStopId(sentidos.find((x) => x.shape_id === s)?.pontos[0]?.stop_id ?? "");
           }} />}
         </div>
-        <label className="text-sm font-medium sm:col-span-2">Em que ponto você está?
+        <label className="min-w-0 text-sm font-medium sm:col-span-2">Em que ponto você está?
           <select className={campo} value={stopId} onChange={(e) => setStopId(e.target.value)} disabled={!sentido}>
             {sentido?.pontos.map((p, i) => <option key={`${p.stop_id}-${i}`} value={p.stop_id}>{p.nome}</option>)}
           </select>
@@ -151,7 +151,7 @@ export default function Passageiro() {
         <section className="mt-8" aria-labelledby="titulo-outras">
           <h2 id="titulo-outras" className="font-semibold">Outras linhas neste ponto</h2>
           <p className="text-sm text-cinza-texto">Toque numa linha para ver os detalhes.</p>
-          <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
             {outras.map((c) => (
               <li key={c.servico}>
                 <button type="button" onClick={() => irParaLinha(c)} className="flex min-h-14 w-full items-center justify-between gap-2 rounded-cartao border border-linha bg-white px-4 py-3 text-left hover:bg-azul-claro">
