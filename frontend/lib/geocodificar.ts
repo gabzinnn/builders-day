@@ -21,3 +21,15 @@ export async function buscarEndereco(texto: string): Promise<Lugar[]> {
     return { nome: d.display_name.split(",").slice(0, 3).join(","), lat: Number(d.lat), lng: Number(d.lon), ...(raio > 700 ? { raioArea: raio } : {}) };
   });
 }
+
+// Endereço aproximado de uma posição (Nominatim reverse), para a pessoa conferir onde o aparelho a achou.
+// Só roda quando ela toca em "Usar minha localização"; a posição vai ao OpenStreetMap e nada é guardado por nós.
+export async function enderecoDe(lat: number, lng: number): Promise<string | undefined> {
+  const { data } = await nominatim.get<{ address?: Record<string, string>; display_name?: string }>("/reverse", {
+    params: { lat, lon: lng, format: "jsonv2", zoom: 18, "accept-language": "pt-BR" },
+  });
+  const a = data.address ?? {};
+  const rua = [a.road ?? a.pedestrian ?? a.footway, a.house_number].filter(Boolean).join(", ");
+  const bairro = a.suburb ?? a.neighbourhood ?? a.city_district;
+  return [rua, bairro].filter(Boolean).join(" · ") || data.display_name?.split(",").slice(0, 2).join(",");
+}
