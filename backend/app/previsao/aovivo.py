@@ -55,7 +55,6 @@ class AoVivo:
         self.minutos = {}            # M -> [(id_veiculo, servico, registro)] já limpos
         self.erro = None             # última falha ao falar com a API (texto), None se a última deu certo
         self.ultimo = None           # último minuto recebido com sucesso
-        self.falhas = collections.Counter()
 
     def agora(self): return time.time()
 
@@ -75,7 +74,8 @@ class AoVivo:
             serv = next((s for s, _ in reversed(lista) if s), self.p.servico.get(v, ""))
             if any(not q[3] for _, q in lista):
                 antes = self.p.gps.get(v, [])[-5:]
-                s = infere_shape(self.p, serv, [q[:3] for q in antes] + [q[:3] for _, q in lista], antes[-1][3] if antes else "")
+                pontos = sorted([q[:3] for q in antes] + [q[:3] for _, q in lista])[-8:]   # em ordem de tempo: o passado pode chegar depois
+                s = infere_shape(self.p, serv, pontos, antes[-1][3] if antes else "")
                 lista = [(sv, q if q[3] else q[:3] + (s,) + q[4:]) for sv, q in lista]
             linhas += [(v, sv, q) for sv, q in lista]
         self.minutos[M] = linhas
@@ -88,18 +88,29 @@ class AoVivo:
         for v in gps: gps[v] = sorted(set(gps[v]))
         self.p.gps, self.p.servico = gps, servico   # troca de uma vez: as rotas leem sem trava
 
-    def roda(self, inicio=900):
-        """Laço do fundo: busca os últimos `inicio` s em ordem (a dedução do traçado precisa do passado) e depois cada minuto que fecha."""
+    def busca(self, M):
+        """Baixa e ingere o minuto M. True se deu certo; falha fica em `erro` e não derruba o laço."""
+        try:
+            self.ingere(M, baixa_minuto(M))
+            self.erro, self.ultimo = None, max(self.ultimo or 0, M)
+            return True
+        except Exception as e:   # a API devolve 500 de vez em quando, mais em minutos passados
+            self.erro = f"{type(e).__name__}: {e}"[:200]; print("ao vivo:", M, self.erro)
+            return False
+
+    def roda(self, inicio=900, intervalo=15):
+        """Laço do fundo, a cada `intervalo` s:
+        1. o minuto corrente (parcial, mas é o que a API mais entrega; a cada volta vem mais completo);
+        2. o minuto que acabou de fechar, até conseguir uma vez inteiro;
+        3. um minuto do passado (`inicio` s) que ainda falta, do mais novo para o mais velho, uma tentativa só.
+        Assim a tela tem ônibus logo depois de subir, mesmo com a API instável."""
+        completos, tentados = set(), set()
         while True:
-            fechado = int((time.time() - ATRASO) // 60 * 60) - 60
-            falta = [M for M in range(fechado - inicio + 60, fechado + 60, 60) if M not in self.minutos]
-            if not falta:
-                time.sleep(5); continue
-            try:
-                self.ingere(falta[0], baixa_minuto(falta[0]))
-                self.erro, self.ultimo = None, max(self.ultimo or 0, falta[0])
-            except Exception as e:   # API fora ou resposta estranha: guarda o que já tem e tenta de novo
-                self.erro = f"{type(e).__name__}: {e}"[:200]; print("ao vivo:", self.erro)
-                self.falhas[falta[0]] += 1
-                if self.falhas[falta[0]] >= 3: self.minutos[falta[0]] = []   # desiste do minuto e segue para o próximo
-                time.sleep(10)
+            agora = time.time(); M = int(agora // 60 * 60)
+            self.busca(M)
+            if M - 60 not in completos and agora - M >= ATRASO and self.busca(M - 60): completos.add(M - 60)
+            velho = next((m for m in range(M - 120, M - inicio, -60) if m not in self.minutos and m not in tentados), None)
+            if velho is not None:
+                tentados.add(velho); self.busca(velho)
+            tentados -= {m for m in tentados if m < M - inicio}; completos -= {m for m in completos if m < M - inicio}
+            time.sleep(max(0, intervalo - (time.time() - agora)))
