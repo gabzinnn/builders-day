@@ -95,3 +95,20 @@ def test_replay_nunca_diz_hoje(tmp_path):
     for p in PERGUNTAS.values():
         r = responder(p, d, usar_modelo=False)
         assert "hoje" not in r.model_dump_json(include={"conclusao", "blocos"}).lower(), p
+
+
+def test_resposta_estranha_do_modelo_nunca_derruba_o_chat(tmp_path, monkeypatch):
+    """Reproduz o 500 no ar: o modelo mandou `responder` sem argumentos ou com `blocos` como objeto."""
+    for estranha in ([("responder", None)], [("responder", {"conclusao": "x", "blocos": {"tipo": "texto", "texto": "oi"}})]):
+        d = Dados(estado(tmp_path))
+        cli = ClienteFalso([estranha] + [[("responder", {"conclusao": "ok", "blocos": []})]] * 6)
+        monkeypatch.setattr(agente, "_cliente", lambda: cli)
+        r = responder("pergunta livre qualquer", d, None, quem="x")
+        Resposta.model_validate(r.model_dump())
+
+
+def test_agente_que_explode_cai_no_roteador(tmp_path, monkeypatch):
+    def explode(p, d): raise RuntimeError("falha inesperada")
+    monkeypatch.setattr(agente, "perguntar", explode)
+    r = responder("quais linhas mais atrasaram?", Dados(estado(tmp_path)), None, quem="x")
+    assert r.roteamento != "agente" and r.conclusao

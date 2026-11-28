@@ -16,6 +16,7 @@ import datetime as dt
 import json
 import os
 import re
+import traceback
 import threading
 import time
 import uuid
@@ -311,14 +312,18 @@ def responder(pergunta: str, d: Dados, auditoria: Auditoria | None = None, quem:
     if analise is None and usar_modelo:
         # Pergunta livre: o agente pesquisa nos dados com ferramentas de leitura (app/prefeitura/agente.py).
         from app.prefeitura import agente
-        res = agente.perguntar(pergunta, d)
-        if res is not None:
-            r = Resposta(id=uuid.uuid4().hex[:12], pergunta=pergunta[:500], criado_em=iso(time.time()), modo=d.modo, horario_dos_dados=d.horario,
-                         conclusao=res["conclusao"], blocos=res["blocos"], consultas=res["consultas"], sugestoes=res["sugestoes"] or SEGUINTES["boletim"],
-                         verificado=res["verificado"], roteamento="agente", modelo_ia=res["uso"]["modelo"])
-            _replay_sem_hoje(r)
-            _auditar(auditoria, r, quem, res["uso"])
-            return r
+        try:
+            res = agente.perguntar(pergunta, d)
+            if res is not None:
+                r = Resposta(id=uuid.uuid4().hex[:12], pergunta=pergunta[:500], criado_em=iso(time.time()), modo=d.modo, horario_dos_dados=d.horario,
+                             conclusao=res["conclusao"], blocos=res["blocos"], consultas=res["consultas"], sugestoes=res["sugestoes"] or SEGUINTES["boletim"],
+                             verificado=res["verificado"], roteamento="agente", modelo_ia=str(res["uso"].get("modelo") or ""))
+                _replay_sem_hoje(r)
+                _auditar(auditoria, r, quem, res["uso"])
+                return r
+        except Exception as e:   # nunca 500: cai no roteador antigo e registra só o tipo do erro (sem dados)
+            print("prefeitura: agente quebrou, usando o roteador:", type(e).__name__, str(e)[:200])
+            traceback.print_exc(limit=4)
     if analise is None:
         analise, roteamento = (pelo_modelo(pergunta) if usar_modelo else None), "modelo"
         if analise is None: analise, roteamento = por_palavras(pergunta), "palavras"
