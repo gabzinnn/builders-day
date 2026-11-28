@@ -4,11 +4,12 @@ import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Atualizado } from "@/components/Atualizado";
-import { buscarAlertas, registrarDecisao } from "@/lib/api";
+import { buscarAlertas, buscarCaos, provocarCaos, registrarDecisao } from "@/lib/api";
 import { PREVIEW } from "@/lib/preview";
 import { supabase } from "@/lib/supabase";
-import type { Alerta, Decisao, DecisaoRegistrada } from "@/lib/tipos";
+import type { Alerta, CasoCaos, Decisao, DecisaoRegistrada } from "@/lib/tipos";
 import { CartaoAlerta } from "./CartaoAlerta";
+import { PainelCaos } from "./PainelCaos";
 
 const ATUALIZA_MS = 30_000;
 type Filtro = "pendentes" | "decididos" | "todos";
@@ -30,6 +31,8 @@ export default function Operador() {
     if (!supabase) router.replace("/operador/login");
   }, [router]);
 
+  const [ativosCaos, setAtivosCaos] = useState<CasoCaos[]>([]);
+  const [semReplay, setSemReplay] = useState(false);   // o servidor respondeu 503: sem replay não há caos
   const [atualizadoEm, setAtualizadoEm] = useState<number>();
   const [carregando, setCarregando] = useState(false);
 
@@ -44,6 +47,25 @@ export default function Operador() {
     const id = setInterval(carregar, ATUALIZA_MS); // o detector e a triagem trazem alertas novos o tempo todo
     return () => clearInterval(id);
   }, [pronto, carregar]);
+
+  // Casos de caos já ativos (de outro operador, ou de antes de recarregar a página).
+  useEffect(() => {
+    if (!pronto) return;
+    buscarCaos().then(setAtivosCaos).catch(() => { /* o painel continua; o erro aparece quando a pessoa tentar provocar */ });
+  }, [pronto]);
+
+  async function provocar(servico: string): Promise<CasoCaos> {
+    try {
+      const caso = await provocarCaos(servico);
+      setAtivosCaos((a) => [caso, ...a.filter((x) => !(x.servico === caso.servico && x.inicio === caso.inicio))]);
+      setCarregando(true);
+      carregar();   // a fila é atualizada de 30 em 30 s; já puxa uma vez agora
+      return caso;
+    } catch (e) {
+      if ((e as { status?: number }).status === 503) setSemReplay(true);
+      throw e;
+    }
+  }
 
   async function decidir(a: Alerta, d: Decisao, texto: string) {
     await registrarDecisao(a.id_evento, d, texto);
@@ -80,6 +102,8 @@ export default function Operador() {
           <b className="text-azul-noite">{pendentes.length}</b> para decidir{olhar > 0 && <>, <b className="text-atencao">{olhar} precisam do seu olhar</b></>} · {lista.length - pendentes.length} já decididos
         </p>
       )}
+      <PainelCaos ativos={ativosCaos} semReplay={semReplay} onProvocar={provocar} />
+
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
       <div role="radiogroup" aria-label="Filtrar alertas" className="inline-flex rounded-p border border-linha bg-white p-0.5 text-sm">
         {FILTROS.map((f) => (

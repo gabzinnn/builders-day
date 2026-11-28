@@ -1,6 +1,6 @@
 // DADOS DE EXEMPLO, só para ver a tela do operador sem o backend ligado.
 // Só valem com NEXT_PUBLIC_PREVIEW=1 (nunca definido no deploy). Regra do evento: nada fixo fingindo ser ao vivo.
-import type { Alerta } from "./tipos";
+import type { Alerta, CasoCaos } from "./tipos";
 
 export const PREVIEW = process.env.NEXT_PUBLIC_PREVIEW === "1";
 
@@ -34,4 +34,20 @@ export const alertasExemplo: Alerta[] = [
     descricao: "Linha 629: 18 min sem ônibus no ponto Irajá.", evidencia: "Mediana de 7 min.",
     situacao_triagem: "indisponivel", precisa_olho_humano: true, triagem: null, passos: [], revisao: null,
   },
+  {
+    ...base, id_evento: "EX-0004", detectado_em: "2026-01-03T14:12:00Z", tipo: "buraco", servico: "483", confianca: 0.9, caos: true,
+    descricao: "Linha 483: 11 min sem ônibus no ponto Igrejinha. A mediana é de 4 min. (provocado pelo modo caos)",
+    evidencia: "Último ônibus a passar: EX-00031 às 14:01:20Z. Mediana de 4 min medida na última hora.",
+    situacao_triagem: "ok", precisa_olho_humano: false,
+    triagem: { modelo_triagem: "exemplo", confianca_triagem: 0.91, recomendacao: "avisar", nivel_comunicacao: "aviso_ativo", acao_operacional: "verificar_veiculo",
+      texto_sugerido: "Linha 483 com intervalo bem maior que o normal no ponto Igrejinha.", justificativa: "O intervalo é quase o triplo do normal e não há ônibus previsto logo." },
+    passos: [{ ordem: 1, ferramenta: "intervalo_no_ponto", entrada: { servico: "483" }, resumo_saida: "11 min desde a última passagem; mediana 4 min.", erro: false }],
+    revisao: null,
+  },
 ];
+
+export const casoCaosExemplo = (servico: string): CasoCaos => ({
+  servico, shape_id: "exemplo", stop_id: "P6", ponto: "Igrejinha", veiculos_removidos: ["EX-01234", "EX-05678", "EX-09999"],
+  inicio: "2026-01-03T14:01:30Z", volta: 1, pedido_por: "você (exemplo)", buraco_previsto_vezes_o_normal: 3.1, intervalo_normal_min: 4, buraco_aparece_em_min: 5.4,
+});
+
