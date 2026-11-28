@@ -10,18 +10,19 @@ import { RelogioSimulado } from "@/components/RelogioSimulado";
 import { buscarEstado } from "@/lib/api";
 import { PREVIEW } from "@/lib/preview";
 import { useRelogioSimulado } from "@/lib/relogio";
-import { ehOperador, SEM_ACESSO, supabase } from "@/lib/supabase";
+import { ehPrefeitura, SEM_ACESSO_PREFEITURA, supabase } from "@/lib/supabase";
 import { Chat } from "./Chat";
+import { Operadores } from "./Operadores";
 import { Auditoria, Boletim, Incidentes, Ocorrencias, Recomendacoes, SaudeDados, VisaoGeral } from "./Paineis";
 
 const ABAS = [
   { id: "chat", nome: "Pergunte aos dados" }, { id: "visao", nome: "Visão geral" }, { id: "ocorrencias", nome: "Ocorrências" },
   { id: "incidentes", nome: "Incidentes" }, { id: "recomendacoes", nome: "Recomendações" }, { id: "auditoria", nome: "Auditoria" },
-  { id: "saude", nome: "Saúde dos dados" }, { id: "boletim", nome: "Boletim" },
+  { id: "saude", nome: "Saúde dos dados" }, { id: "boletim", nome: "Boletim" }, { id: "operadores", nome: "Operadores" },
 ] as const;
 type Aba = (typeof ABAS)[number]["id"];
 
-// Área da Prefeitura: login de operador (o mesmo do /operador). Quem barra de verdade é o guard do backend (401/403).
+// Área da Prefeitura: login próprio (papel "prefeitura", não é operador). Quem barra de verdade é o guard do backend (401/403).
 export default function Prefeitura() {
   const [sessao, setSessao] = useState<boolean | undefined>(PREVIEW ? true : supabase ? undefined : false);
   // Links do chat abrem uma aba: ?aba=ocorrencias&linha=371. As abas só aparecem depois da sessão, então ler a URL aqui não quebra a hidratação.
@@ -33,7 +34,7 @@ export default function Prefeitura() {
 
   useEffect(() => {
     supabase?.auth.getSession().then(({ data }) => {
-      if (data.session && !ehOperador(data.session.user)) return window.location.replace(`${SEM_ACESSO}&area=prefeitura`);   // passageiro: sem acesso
+      if (data.session && !ehPrefeitura(data.session.user)) return window.location.replace(SEM_ACESSO_PREFEITURA);   // operador ou passageiro: sem acesso
       setSessao(!!data.session);
     });
     buscarEstado().then((e) => setHorario(e.modos.replay?.horario)).catch(() => {});
@@ -51,8 +52,8 @@ export default function Prefeitura() {
 
       {sessao === undefined && <Carregando>Verificando a sua sessão</Carregando>}
       {sessao === false && (
-        <Mensagem tom="info" titulo="Entre com a conta de operador para ver a Área da Prefeitura.">
-          <Link href="/operador/login?area=prefeitura" className="mt-2 inline-flex min-h-10 items-center gap-2 rounded-p bg-azul-rio px-4 py-2 font-semibold text-white hover:bg-azul-noite">
+        <Mensagem tom="info" titulo="Entre com a conta da Prefeitura para ver esta área.">
+          <Link href="/prefeitura/login" className="mt-2 inline-flex min-h-10 items-center gap-2 rounded-p bg-azul-rio px-4 py-2 font-semibold text-white hover:bg-azul-noite">
             <LogIn size={16} strokeWidth={1.5} aria-hidden="true" /> Entrar
           </Link>
         </Mensagem>
@@ -79,6 +80,7 @@ export default function Prefeitura() {
           {aba === "auditoria" && <Auditoria />}
           {aba === "saude" && <SaudeDados />}
           {aba === "boletim" && <Boletim />}
+          {aba === "operadores" && <Operadores />}
         </>
       )}
     </div>

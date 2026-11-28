@@ -4,7 +4,7 @@ from types import SimpleNamespace as NS
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.guards import operador
+from app.guards import prefeitura as operador
 from app.prefeitura.blocos import Resposta
 from app.prefeitura.chat import PERGUNTAS, Auditoria, por_palavras, responder
 from app.prefeitura.dados import Dados
@@ -96,3 +96,22 @@ def test_precisao_nao_trava_com_o_replay_ocupado(tmp_path):
     k = Dados(est).kpis()
     solta.set()
     assert t.time() - inicio < 4 and k["precisao_2min_pct"] is None and k["ocorrencias_do_dia"] == 6
+
+
+def test_cadastro_de_operador_so_pela_prefeitura(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    import app.routes.admin as admin
+    chamadas = []
+    monkeypatch.setattr(admin, "_supabase_admin", lambda m, c, corpo=None: chamadas.append((m, c, corpo)) or
+                        {"id": "u1", "email": corpo["email"], "user_metadata": corpo["user_metadata"], "app_metadata": corpo["app_metadata"], "created_at": "x"})
+    from app.main import app as api
+    from app.guards import prefeitura
+    api.dependency_overrides[prefeitura] = lambda: "Rita (time)"
+    try:
+        r = TestClient(api).post("/admin/operadores", json={"nome": "João", "email": "Joao@Exemplo.com", "senha": "abc12345"})
+        assert r.status_code == 201 and r.json()["email"] == "joao@exemplo.com" and "senha" not in r.json()
+        assert chamadas[0][2]["app_metadata"] == {"papel": "operador"} and chamadas[0][2]["email_confirm"] is True
+        assert TestClient(api).post("/admin/operadores", json={"nome": "J", "email": "x", "senha": "1"}).status_code == 422
+    finally:
+        api.dependency_overrides.clear()
+    assert TestClient(api).post("/admin/operadores", json={"nome": "João", "email": "j@e.com", "senha": "abc12345"}).status_code in (401, 503)

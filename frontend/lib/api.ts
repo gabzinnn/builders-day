@@ -20,9 +20,9 @@ api.interceptors.response.use(
     const detalhe = erro.response?.data?.detail; // o backend responde em português e explica o que fazer
     erro.status = status;
     if (status === 401) erro.mensagem = "Sua sessão expirou. Entre de novo.";
-    else if (status === 403) erro.mensagem = "Esta conta não tem acesso de operador.";
+    else if (status === 403) erro.mensagem = typeof detalhe === "string" ? detalhe : "Esta conta não tem acesso a esta área.";
     else if (status === 429) erro.mensagem = typeof detalhe === "string" ? detalhe : "Muitas consultas. Tente de novo em instantes.";
-    else if (status === 404 || status === 409 || status === 503) erro.mensagem = typeof detalhe === "string" ? detalhe : "Não foi possível fazer isso agora.";
+    else if (status === 404 || status === 409 || status === 502 || status === 503) erro.mensagem = typeof detalhe === "string" ? detalhe : "Não foi possível fazer isso agora.";
     else erro.mensagem = "Não foi possível falar com o servidor. Tente de novo.";
     console.error(erro);
     return Promise.reject(erro);
@@ -224,7 +224,7 @@ export async function apagarConta() {
   await api.delete("/conta");
 }
 
-// Área da Prefeitura (/admin/*): login e papel de operador (guard exigir_admin). Somente leitura; toda resposta diz o modo.
+// Área da Prefeitura (/admin/*): login com o papel "prefeitura" (guard exigir_admin), separado do operador. Somente leitura; toda resposta diz o modo.
 export type ModoDados = { modo: Modo; horario_dos_dados: string };
 export type BlocoAdmin =
   | { tipo: "texto"; texto: string; formato: "normal" | "boletim" }
@@ -259,6 +259,9 @@ export type Saude = ModoDados & {
     qualidade_ultimo_minuto: { minuto?: string; registros?: number; duplicados?: number; descartados?: number; sem_shape_id?: number; linhas_sem_shape_id?: number } };
 };
 
+// Conta de operador criada pela Prefeitura (só nome, e-mail e data; a senha nunca volta).
+export type Operador = { id: string; nome: string; email: string; criado_em: string };
+
 export const admin = {
   kpis: async () => (await api.get<Kpis>("/admin/kpis")).data,
   ocorrencias: async (filtros: { linha?: string; tipo?: string; gravidade?: string; ultimas_horas?: number }) =>
@@ -269,6 +272,8 @@ export const admin = {
   saude: async () => (await api.get<Saude>("/admin/saude")).data,
   boletim: async () => (await api.get<ModoDados & { texto: string; numeros: Record<string, number> }>("/admin/boletim")).data,
   perguntas: async () => (await api.get<{ perguntas: string[] }>("/admin/chat/perguntas")).data.perguntas,
+  operadores: async () => (await api.get<{ operadores: Operador[] }>("/admin/operadores")).data.operadores,
+  criarOperador: async (novo: { nome: string; email: string; senha: string }) => (await api.post<Operador>("/admin/operadores", novo)).data,
   perguntar: async (pergunta: string) => (await api.post<RespostaChat>("/admin/chat", { pergunta }, { timeout: 60_000 })).data,
 };
 
