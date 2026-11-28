@@ -9,6 +9,12 @@ Toda decisão grande fica aqui, da mais nova para a mais antiga. Formato: data, 
 **Segurança e custo:** sem chave do provedor escolhido, nada é chamado e a tela diz o motivo ("LLM_PROVIDER=gemini, mas GEMINI_API_KEY não está configurada"); sem crédito (429), chave inválida ou rede fora, o erro vira `ErroLLM` com texto claro e sem a chave, e o fluxo cai no fallback de sempre (operadora decide sem parecer, Bora pede para usar a busca, Prefeitura volta para as palavras-chave). Teto global `LLM_MAX_CHAMADAS_HORA` (padrão 400), timeouts de 15 a 30 s. `GET /` mostra provedor, modelos e se há chave (nunca o valor).
 **Aprovado por:** pedido do Gabriel na thread, 28/11/2026.
 
+## D-013 · "Pergunte aos dados" vira um agente com ferramentas de leitura · 28/11/2026
+
+**Decisão:** pergunta livre no chat da /prefeitura é respondida por um agente (Claude Haiku 5.5, loop de tool use da API Anthropic em `backend/app/prefeitura/agente.py`) que pesquisa nos dados com ferramentas somente leitura e escreve a resposta em blocos do esquema da D-009. Sem SQL livre, sem dado pessoal, até 30 linhas por consulta, 6 rodadas, 120 mil tokens e ~38 s por pergunta. Números recontados no registro cru antes do selo "verificado". As 6 perguntas prontas seguem como atalho; sem chave ou com falha, volta o roteador antigo.
+**Motivo:** o Gabriel pediu um chat real que pesquisa nos dados do banco, não só um escolhedor de análise pronta. Haiku 5.5 pelo custo e pela latência (a tela espera até 60 s); dá para trocar por `MODELO_PREFEITURA_AGENTE`.
+**Aprovado por:** pedido do Gabriel na thread, 28/11/2026.
+
 ## D-012 · Publicamos o nosso feed GTFS-realtime (Trip Updates) · 28/11/2026
 
 **Decisão:** `GET /previsao/gtfs-rt/trip-updates` publica as nossas previsões no padrão GTFS-realtime (Trip Updates, protobuf). Cada ônibus com posição vira um TripUpdate com `route_id` do GTFS estático, o veículo e a chegada prevista (`arrival.time`) nos próximos 12 pontos. `?formato=json` mostra o mesmo conteúdo legível. O feed é refeito no máximo a cada 30 s (cache em memória) e usa o mesmo cálculo da tela (`Previsor.preve`). No replay o horário do feed é o simulado (o JSON diz `simulado: true`).

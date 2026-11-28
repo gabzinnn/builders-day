@@ -103,4 +103,4 @@ class Resposta(BaseModel):
     consultas: list[Consulta]          # "Como cheguei nisso"
     sugestoes: list[str] = Field(max_length=2)
     verificado: bool                   # todos os números recalculados e iguais
-    roteamento: str                    # "modelo" (Claude escolheu a análise) ou "palavras" (sem IA)
+    roteamento: str                    # "agente" (Claude pesquisou com ferramentas), "pronta", "modelo" (só escolheu a análise) ou "palavras"

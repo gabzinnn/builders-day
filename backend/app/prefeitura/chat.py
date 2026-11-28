@@ -1,6 +1,8 @@
 """Chat "Pergunte aos dados" da Área da Prefeitura.
 
 Como funciona (docs/prefeitura.md):
+0. Pergunta livre: o agente (app/prefeitura/agente.py) pesquisa nos dados com ferramentas de leitura e responde em blocos.
+   As 6 perguntas prontas continuam como atalho (análises abaixo). Sem chave ou se o agente falhar, cai no item 1.
 1. A pergunta vira uma das análises somente leitura abaixo. Quem escolhe é o Claude (ferramenta `escolher_analise`,
    sem acesso a dado nenhum) ou, sem chave ou se ele falhar, um roteador por palavras.
 2. A análise roda as consultas (consultar_eventos, consultar_decisoes, consultar_previsoes, agregar, comparar_periodos)
@@ -283,7 +285,17 @@ class Auditoria:
 
 def responder(pergunta: str, d: Dados, auditoria: Auditoria | None = None, quem: str = "", usar_modelo: bool = True) -> Resposta:
     analise = next((a for a, texto in PERGUNTAS.items() if texto == pergunta.strip()), None)
-    roteamento = "pronta"
+    roteamento, uso = "pronta", None
+    if analise is None and usar_modelo:
+        # Pergunta livre: o agente pesquisa nos dados com ferramentas de leitura (app/prefeitura/agente.py).
+        from app.prefeitura import agente
+        res = agente.perguntar(pergunta, d)
+        if res is not None:
+            r = Resposta(id=uuid.uuid4().hex[:12], pergunta=pergunta[:500], criado_em=iso(time.time()), modo=d.modo, horario_dos_dados=d.horario,
+                         conclusao=res["conclusao"], blocos=res["blocos"], consultas=res["consultas"], sugestoes=res["sugestoes"] or SEGUINTES["boletim"],
+                         verificado=res["verificado"], roteamento="agente")
+            _auditar(auditoria, r, quem, res["uso"])
+            return r
     if analise is None:
         analise, roteamento = (pelo_modelo(pergunta) if usar_modelo else None), "modelo"
         if analise is None: analise, roteamento = por_palavras(pergunta), "palavras"
@@ -296,7 +308,12 @@ def responder(pergunta: str, d: Dados, auditoria: Auditoria | None = None, quem:
     verificado = verificar(blocos, d) if any(isinstance(b, Numero) for b in blocos) else True
     r = Resposta(id=uuid.uuid4().hex[:12], pergunta=pergunta[:500], criado_em=iso(time.time()), modo=d.modo, horario_dos_dados=d.horario,
                  conclusao=conclusao, blocos=blocos, consultas=consultas, sugestoes=sugestoes[:2], verificado=verificado, roteamento=roteamento)
+    _auditar(auditoria, r, quem, uso)
+    return r
+
+
+def _auditar(auditoria: Auditoria | None, r: Resposta, quem: str, uso: dict | None):
     if auditoria:
         auditoria.gravar({"id": r.id, "criado_em": r.criado_em, "pergunta": r.pergunta, "conclusao": r.conclusao, "verificado": r.verificado,
-                          "roteamento": r.roteamento, "modo": r.modo, "consultas": [c.model_dump() for c in r.consultas], "quem": quem})
-    return r
+                          "roteamento": r.roteamento, "modo": r.modo, "consultas": [c.model_dump() for c in r.consultas], "quem": quem,
+                          **({"uso": uso} if uso else {})})
