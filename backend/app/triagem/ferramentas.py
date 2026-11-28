@@ -63,3 +63,29 @@ def executar(fontes: Fontes, nome: str, entrada: dict) -> dict:
 def resumir(saida: dict, limite: int = 300) -> str:
     texto = json.dumps(saida, ensure_ascii=False)
     return texto if len(texto) <= limite else texto[: limite - 1] + "…"
+
+
+def investigar(chamar, mensagens: list, fontes: Fontes, passos: list, saidas: list, max_ferramentas: int):
+    """Loop de ferramentas compartilhado pelos agentes (triagem e revisor).
+
+    `chamar(mensagens, sem_ferramentas)` faz o pedido ao modelo. O modelo escolhe as ferramentas até
+    responder sem pedir nenhuma; depois de `max_ferramentas` chamadas, elas são desligadas.
+    Cada chamada vira um Passo em `passos` e a saída vai para `saidas` (a guarda usa).
+    Devolve a resposta final, ou None se o modelo recusou ou estourou o tamanho. Erro da API sobe.
+    """
+    from app.triagem.modelos import Passo   # evita import circular
+    while True:
+        resposta = chamar(mensagens, len(passos) >= max_ferramentas)
+        if resposta.stop_reason in ("refusal", "max_tokens"): return None
+        mensagens.append({"role": "assistant", "content": resposta.content})
+        chamadas = [b for b in resposta.content if b.type == "tool_use"]
+        if not chamadas: return resposta
+        resultados = []
+        for c in chamadas:
+            saida = executar(fontes, c.name, c.input)
+            saidas.append(saida)
+            passos.append(Passo(ordem=len(passos) + 1, ferramenta=c.name, entrada=c.input,
+                                resumo_saida=resumir(saida), erro="erro" in saida))
+            resultados.append({"type": "tool_result", "tool_use_id": c.id,
+                               "content": json.dumps(saida, ensure_ascii=False), "is_error": "erro" in saida})
+        mensagens.append({"role": "user", "content": resultados})

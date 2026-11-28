@@ -37,6 +37,16 @@ class Passo(BaseModel):
     erro: bool = False
 
 
+class Revisao(BaseModel):
+    """Parecer do revisor: outro modelo tenta derrubar a recomendação da triagem com evidência."""
+    modelo_revisor: str
+    situacao: Literal["ok", "indisponivel"]
+    concorda: bool | None = None
+    forca: float | None = None         # 0 a 1: quanto a evidência contra pesa
+    argumento: str = ""
+    passos: list[Passo] = []
+
+
 class Triagem(BaseModel):
     id_evento: str
     avaliado_em: str           # UTC, termina em Z
@@ -45,6 +55,7 @@ class Triagem(BaseModel):
     parecer: Parecer | None    # None quando a IA não respondeu
     passos: list[Passo]
     problemas_guarda: list[str] = []
+    revisao: Revisao | None = None
 
 
 # Schema da resposta final (structured outputs). Limites numéricos são conferidos depois, em código.
@@ -61,5 +72,16 @@ SCHEMA_PARECER = {
     },
     "required": ["confianca_triagem", "recomendacao", "nivel_comunicacao", "texto_sugerido",
                  "justificativa", "acao_operacional", "precisa_olho_humano"],
+    "additionalProperties": False,
+}
+
+SCHEMA_REVISAO = {
+    "type": "object",
+    "properties": {
+        "concorda": {"type": "boolean"},
+        "forca": {"type": "number"},
+        "argumento": {"type": "string"},
+    },
+    "required": ["concorda", "forca", "argumento"],
     "additionalProperties": False,
 }

@@ -28,6 +28,7 @@ def _alerta(reg, id_evento):
             "acao_operacional": parecer["acao_operacional"]},
         "precisa_olho_humano": bool(parecer and parecer["precisa_olho_humano"]) or (tri or {}).get("situacao") != "ok",
         "passos": (tri or {}).get("passos", []),       # "O que o agente investigou"
+        "revisao": (tri or {}).get("revisao"),         # parecer do revisor (outro modelo)
         "problemas_guarda": (tri or {}).get("problemas_guarda", []),
         "decisao": dec,
     }
