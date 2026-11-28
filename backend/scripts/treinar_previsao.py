@@ -10,7 +10,7 @@ Uso: python -m scripts.treinar_previsao [--dias 2026-11-07 2026-11-14 2026-11-21
 import argparse, collections, csv, gzip, os, pickle
 import numpy as np
 from app.config import DATA_DIR
-from app.previsao.modelo import Previsor, calibra, carrega_gtfs, le_chegadas, treina, ts
+from app.previsao.modelo import Previsor, calibra, carrega_catalogo, carrega_gtfs, le_chegadas, treina, ts
 
 RAIZ = DATA_DIR
 OFICIAL = os.path.join(RAIZ, "oficial", "mobilidade")
@@ -55,7 +55,8 @@ def melhor_deslocamento(r):
 
 
 correcao = {k: melhor_deslocamento(v) for k, v in residuos.items() if len(v) >= MIN_AMOSTRAS}
-modelo = {**base, "perfis": treina(gtfs, le_chegadas(map(arq, a.dias))), "correcao": correcao}
+modelo = {**base, "perfis": treina(gtfs, le_chegadas(map(arq, a.dias))), "correcao": correcao,
+          "catalogo": carrega_catalogo(os.path.join(OFICIAL, "referencias", "gtfs_schedule.zip"))}
 pickle.dump(modelo, open(a.saida, "wb"))
 for est in ("terminal", "parado", "andando"):
     print(est, " ".join(f"{f}:{correcao[(est, f)]:+.0f}s" for f in range(26) if (est, f) in correcao))
