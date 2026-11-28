@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { buscarEndereco, type Lugar } from "@/lib/geocodificar";
 
-export function BuscaEndereco({ onEscolher }: { onEscolher: (lugar: Lugar) => void }) {
+export function BuscaEndereco({ onEscolher, rotulo = "Ou digite um endereço", placeholder = "Ex.: Rua Dias da Cruz, Méier" }: {
+  onEscolher: (lugar: Lugar) => void; rotulo?: string; placeholder?: string;
+}) {
   const [texto, setTexto] = useState("");
   const [carregando, setCarregando] = useState(false);
   const [opcoes, setOpcoes] = useState<Lugar[]>();
@@ -26,8 +28,8 @@ export function BuscaEndereco({ onEscolher }: { onEscolher: (lugar: Lugar) => vo
   return (
     <div className="sm:col-span-2">
       <div role="search" className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
-        <label className="min-w-0 text-sm font-medium">Ou digite um endereço
-          <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); buscar(); } }} autoComplete="street-address" placeholder="Ex.: Rua Dias da Cruz, Méier"
+        <label className="min-w-0 text-sm font-medium">{rotulo}
+          <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); buscar(); } }} autoComplete="street-address" placeholder={placeholder}
             className="mt-1 block min-h-12 w-full rounded-p border border-linha bg-white px-3 py-2 text-azul-noite" />
         </label>
         <button type="button" onClick={buscar} disabled={carregando} className="min-h-12 rounded-p bg-azul-rio px-5 py-2 font-semibold text-white hover:bg-azul-noite disabled:opacity-60">

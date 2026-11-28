@@ -6,10 +6,10 @@ Uma pessoa por área. Antes de criar uma branch, olhe aqui e no GitHub (ver "Ant
 | --- | --- | --- | --- | --- |
 | Backend previsão + tela do passageiro (Nível 1) | gaabrielpereiraa | `feat/previsao-nivel1` | #11 | feita; coordenadas para o mapa em `feat/previsao-coordenadas` (juuj-carneiro, campos novos opcionais) |
 | Frontend: componentes, operador, visual da tela do passageiro (mapa da rota pendente) | juuj-carneiro | `feat/frontend-operador-fila` | | #13, #14, #16, #21, #24 e #27 feitos; fila do operador ligada ao back (/eventos e /triagem); falta mostrar /avisos no passageiro |
-| Detector de eventos (Nível 2) | antoniolenzcesar | `feat/detector-eventos` | | buraco, comboio e desvio por regras, rodando no replay (#18, #20); falta atraso |
+| Detector de eventos (Nível 2) | antoniolenzcesar | `feat/detector-eventos` | | buraco, comboio, desvio e atraso por regras, no replay (#18, #20, #29); viagem que não saiu fica para depois (precisa do horário do GTFS) |
 | Triagem (Nível 3) | antoniolenzcesar | `feat/triagem-agente` | | triagem + revisor (outro modelo) no replay (#20, #22); aviso aprovado ao passageiro (#25); registro no Supabase (#26, Gabriel) |
 | Modo ao vivo (GPS da SMTR) na previsão e na tela | gaabrielpereiraa | `feat/previsao-ao-vivo` | #23 | feita (D-005); detector e triagem seguem no replay |
 | Mapa com fundo CARTO (chave na Vercel) | gaabrielpereiraa | `fix/mapa-carto` | #30 | feita |
 | Supabase: banco, login do operador, papel no guard | gaabrielpereiraa | `feat/supabase-operador` | | tabelas `eventos`, `triagens` e `decisoes` com RLS; `Registro` grava no Supabase; guard exige papel de operador; operador de teste criado |
-| Rotas origem → destino (extra 2.3): planejador no backend e a tela "onde você está / para onde vai" | juuj-carneiro | `feat/previsao-rotas`, depois `feat/frontend-rotas` | | só rotas diretas, sem baldeação; pedido do juuj-carneiro |
+| Rotas origem → destino (extra 2.3): planejador no backend e a tela "onde você está / para onde vai" | juuj-carneiro | `feat/previsao-rotas` (#31, feita), `feat/frontend-rotas` | | back das rotas feito; tela em andamento; só rotas diretas, sem baldeação; pedido do juuj-carneiro |
 | Deploy | gaabrielpereiraa | `chore/modelo-versionado` | | Railway e Vercel publicam sozinhos da `main`; modelo versionado (D-004) |
