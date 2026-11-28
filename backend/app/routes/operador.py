@@ -41,11 +41,15 @@ def _alerta(reg, id_evento):
 
 
 @router.get("/eventos")
-def eventos(request: Request, quem: str = Depends(operador), limite: int = 50):
-    """Fila: sem decisão primeiro; dentro dela, o que precisa de olho humano; depois os mais novos."""
+def eventos(request: Request, quem: str = Depends(operador), limite: int = 50, todas: bool = False):
+    """Fila: sem decisão primeiro; dentro dela, o que precisa de olho humano; depois os mais novos.
+    Pendentes só da volta atual do replay (o registro guarda as execuções anteriores, que ficam no eventos.csv
+    mas não poluem a fila); `todas=true` mostra tudo. Decididos aparecem sempre."""
     reg = request.app.state.registro
+    op = getattr(request.app.state, "operacao", None)
+    atual = f"{op.execucao}-v{op.volta}-" if op else ""
     fila = [_alerta(reg, i) for i in reg.eventos if i in reg.triagens]   # só o que a triagem já viu
-    pendentes = [a for a in fila if a["decisao"] is None]
+    pendentes = [a for a in fila if a["decisao"] is None and (todas or a["id_evento"].startswith(atual))]
     pendentes.sort(key=lambda a: a["detectado_em"], reverse=True)
     pendentes.sort(key=lambda a: not a["precisa_olho_humano"])
     decididos = sorted((a for a in fila if a["decisao"]), key=lambda a: a["decisao"]["decidido_em"], reverse=True)
