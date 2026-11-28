@@ -191,3 +191,51 @@ export async function apagarConta() {
   if (PREVIEW) { contaExemplo.consentido_em = ""; contaExemplo.rotinas = []; return; }
   await api.delete("/conta");
 }
+
+// Área da Prefeitura (/admin/*): login e papel de operador (guard exigir_admin). Somente leitura; toda resposta diz o modo.
+export type ModoDados = { modo: Modo; horario_dos_dados: string };
+export type BlocoAdmin =
+  | { tipo: "texto"; texto: string; formato: "normal" | "boletim" }
+  | { tipo: "numero"; rotulo: string; valor: number | null; unidade: string; chave: string; verificado: boolean; variacao_pct: number | null }
+  | { tipo: "grafico"; titulo: string; forma: "barras" | "linhas"; unidade: string; alt: string; series: { nome: string; pontos: { rotulo: string; valor: number | null }[] }[] }
+  | { tipo: "tabela"; titulo: string; colunas: string[]; linhas: (string | number | null)[][] }
+  | { tipo: "mapa"; titulo: string; alt: string; marcadores: { lat: number; lng: number; rotulo: string; peso: number }[] }
+  | { tipo: "fontes"; itens: { nome: string; detalhe: string }[] }
+  | { tipo: "acao"; rotulo: string; acao: "abrir_fila" | "abrir_ocorrencias" | "exportar_boletim"; alvo: string };
+export type RespostaChat = {
+  id: string; pergunta: string; criado_em: string; modo: Modo; horario_dos_dados: string; conclusao: string; blocos: BlocoAdmin[];
+  consultas: { ferramenta: string; parametros: Record<string, unknown>; resumo: string }[]; sugestoes: string[]; verificado: boolean; roteamento: string;
+};
+export type Ocorrencia = {
+  id_evento: string; detectado_em: string; hora: string; tipo: string; tipo_nome: string; linha: string; id_veiculo: string; stop_id: string; ponto: string;
+  lat: number | null; lng: number | null; descricao: string; evidencia: string; confianca: number; gravidade: "baixa" | "media" | "alta"; causa_provavel: string;
+  ia: { situacao: string; modelo: string; recomendacao: string | null; confianca: number | null; texto_sugerido: string; justificativa: string; acao_operacional: string | null };
+  revisor: { situacao: string | null; modelo: string; concorda: boolean | null; argumento: string } | null;
+  humano: { decisao: string; operador: string; decidido_em: string; texto_final: string } | null;
+};
+export type Kpis = ModoDados & {
+  precisao_2min_pct: number | null; precisao_amostra: number; ocorrencias_do_dia: number; linhas_afetadas: number; concordancia_ia_humano_pct: number | null;
+  decisoes: number; meta_concordancia_pct: number; por_hora: { rotulo: string; valor: number }[]; por_tipo: Record<string, number>;
+  mapa: { lat: number; lng: number; rotulo: string }[];
+};
+export type Incidente = { causa_provavel: string; regiao: string; ocorrencias: number; linhas: string[]; inicio: string; fim: string; gravidade: string; lat: number | null; lng: number | null; ids: string[] };
+export type Recomendacao = { acao: "reforco" | "desvio" | "aviso"; linha: string; titulo: string; justificativa: string; fontes: string[] };
+export type ItemAuditoria = { quando: string; tipo: "decisao" | "chat"; id: string; resumo: string; quem: string; verificado?: boolean };
+export type Saude = ModoDados & {
+  modo_padrao: Modo; modos: Modo[]; replay_horario: string;
+  aovivo: { ultimo_minuto?: string | null; veiculos?: number; erro?: string | null; atraso_do_gps_s: number | null; falhas_24h: number;
+    qualidade_ultimo_minuto: { minuto?: string; registros?: number; duplicados?: number; descartados?: number; sem_shape_id?: number; linhas_sem_shape_id?: number } };
+};
+
+export const admin = {
+  kpis: async () => (await api.get<Kpis>("/admin/kpis")).data,
+  ocorrencias: async (filtros: { linha?: string; tipo?: string; gravidade?: string; ultimas_horas?: number }) =>
+    (await api.get<ModoDados & { total: number; ocorrencias: Ocorrencia[] }>("/admin/ocorrencias", { params: filtros })).data,
+  incidentes: async () => (await api.get<ModoDados & { incidentes: Incidente[] }>("/admin/incidentes")).data,
+  recomendacoes: async () => (await api.get<ModoDados & { recomendacoes: Recomendacao[] }>("/admin/recomendacoes")).data,
+  auditoria: async () => (await api.get<ModoDados & { trilha: ItemAuditoria[] }>("/admin/auditoria")).data,
+  saude: async () => (await api.get<Saude>("/admin/saude")).data,
+  boletim: async () => (await api.get<ModoDados & { texto: string; numeros: Record<string, number> }>("/admin/boletim")).data,
+  perguntas: async () => (await api.get<{ perguntas: string[] }>("/admin/chat/perguntas")).data.perguntas,
+  perguntar: async (pergunta: string) => (await api.post<RespostaChat>("/admin/chat", { pergunta }, { timeout: 45_000 })).data,
+};
