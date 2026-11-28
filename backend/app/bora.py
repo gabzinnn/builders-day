@@ -8,6 +8,7 @@ LGPD: sem conta e sem guardar a conversa. A posição do aparelho (opcional) é 
 nunca vai para o modelo: ele só vê "minha_posicao". Preferências vêm do navegador a cada pedido.
 """
 import bisect
+import collections
 import json
 import os
 import re
@@ -41,8 +42,8 @@ uma linha (para onde vai, quantos ônibus estão rodando agora, se há aviso), a
 Ferramentas: buscar_lugar (nome de ponto, praça, terminal), buscar_endereco (rua e número, bairro, lugar
 conhecido, quando buscar_lugar não achar), pontos_perto_de_mim (se a pessoa liberou a localização),
 rotas_diretas e rotas_com_baldeacao (peça as DUAS juntas, na mesma resposta, uma vez por par de lugares),
-proximos_onibus, info_da_linha e avisos_da_linha. Origem e destino de rota: stop_id de buscar_lugar, o id
-"end:..." de buscar_endereco, ou "minha_posicao".
+proximos_onibus, info_da_linha e avisos_da_linha. Origem e destino de rota: stop_id ou id "end:..." de buscar_lugar
+(o candidato pelo_mapa é o bairro ou lugar no mapa; prefira-o para bairro), o id "end:..." de buscar_endereco, ou "minha_posicao".
 - Se a origem não foi dita e a pessoa liberou a localização, use "minha_posicao". Se não liberou, pergunte.
 - Lugar com candidatos bem diferentes ou nenhum: PERGUNTE qual é (pergunta_de_volta=true).
 - Respeite as preferências (linhas a evitar, caminhada máxima, mais rápido ou menos caminhada).
@@ -131,8 +132,19 @@ class FontesBora:
         if len(alvo) < 3: raise ValueError("nome curto demais")
         ix, nomes = indice(self.p), self.p.catalogo["nomes"]
         achados = [(sid, n) for sid, n in nomes.items() if alvo in _sem_acento(n) and sid in ix["coords"]]
-        achados.sort(key=lambda x: len(x[1]))
-        return {"lugar": lugar, "candidatos": [{"stop_id": sid, "nome": n} for sid, n in achados[:6]], "total": len(achados)}
+        # Nome de ponto engana para bairro ("Botafogo" acha "Fazenda Botafogo", em Acari; "Centro" acha "Centro Metropolitano",
+        # na Barra). Um candidato por lugar (~1 km): primeiro o nome igual ao dito, depois onde há mais pontos com esse nome.
+        grupos = collections.defaultdict(list)
+        for sid, n in achados:
+            la, lo = ix["coords"][sid]; grupos[(round(la / 0.01), round(lo / 0.01))].append((sid, n))
+        def nota(g): return (-max(_sem_acento(n).strip() == alvo for _, n in g), -len(g))
+        cands = [{"stop_id": min(g, key=lambda x: len(x[1]))[0], "nome": min(g, key=lambda x: len(x[1]))[1], "pontos_com_esse_nome": len(g)}
+                 for g in sorted(grupos.values(), key=nota)[:5]]
+        try:   # o mapa (OpenStreetMap) acerta bairro e lugar conhecido: vem primeiro, se responder
+            mapa = self.buscar_endereco(f"{lugar}, Rio de Janeiro")["candidatos"][:1]
+            cands = [{"id": c["id"], "nome": c["nome"], "pelo_mapa": True} for c in mapa] + cands
+        except (LookupError, ValueError, KeyError): pass
+        return {"lugar": lugar, "candidatos": cands, "total": len(achados)}
 
     def _guardar(self, rotas, de=None, para=None):
         """Guarda as rotas para a tela; `_de`/`_para` (origem e destino reais) servem aos trechos a pé do mapa."""
